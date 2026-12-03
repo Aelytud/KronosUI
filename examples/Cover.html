@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · Cover</title>
+<meta name="kronos-card" content="group=Overview;height=288">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg-000); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .field { position:absolute; inset:0; margin:0; font-family:var(--font-mono); font-size:12px; line-height:14px; white-space:pre; color:var(--ink); opacity:.16; pointer-events:none;
+           -webkit-mask-image:linear-gradient(90deg, transparent 22%, #000 70%); mask-image:linear-gradient(90deg, transparent 22%, #000 70%); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:520px; }
+  .name { margin:0; font-size:120px; line-height:.9; font-weight:600; letter-spacing:-.035em; color:var(--ink); }
+  .tag { margin:var(--space-3) 0 0 6px; font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<pre class="field" aria-hidden="true">-----                    -------                                            \           /                            /    \          |    
+                                -------                                       \         |                            |      |          |    
+                                       \----                                   \         |                          |       |          |    
+                                          |/                                    |        |                          ||      |         /     
+                                        //                                      ||        \                         \   //         /      
+                                      //                                         |         \\-                        ---/         /      /
+----                                 /                                            |            -----\                            //      / 
+   \\                             |                                             |                   \\                        //     //  
+      \\--                         |                                             |                      \\                  ///     //    
+           ------\                 |                                              ||                        \\           ///      ///     
+                  \               |                         -----------------     \---------------\          ----------/       ///     //
+                   \              |                    -----                 \\                    \\                      ///      //  
+                    \|            ||                ////                        ||                      \\                  ///      //    
+                     |            |             ////                            |                          \              //       //      
+-----------\          |          ||          ///                                |           ///---\        \           //       //     ///
+            \         |         |          /                                  |           //       \         \        //       //     //   
+              \       |         |         /                                   |          /          |         \     //       //    ///     
+                |       |        |        /                                    |         |           |          \---//       //   ///    ///
+---             |       |       |        //                                    |         |            |                    //    //   ///   
+   \\          |      |       //       //                                     |        |              \                ///    //   //     /
+     \|        ||     /       /        //                                     |        |                \           ////    //   //    /// 
+      |        /     /      //       //                                       |        |                  -----------      //   //    //    </pre>
+<div class="words">
+<h1 class="name">Kronos</h1>
+<p class="tag">Interfaces for systems that run through time: quiet, exact, made to be used every day.</p>
+</div>
+</div>
+</body>
+</html>

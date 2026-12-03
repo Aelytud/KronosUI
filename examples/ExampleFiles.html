@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · ExampleFiles</title>
+<meta name="kronos-card" content="group=Examples;height=720;width=1360">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+function FilesNav() {
+    return h(U.Sidebar, { className: 'is-secondary', header: [h('div', { key: 'h', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 10px' } }, h('span', { className: 'u-wordmark', style: { fontSize: 14 } }, 'Files'), h(U.Button, { size: 'sm', variant: 'ghost', icon: 'plus', label: 'New folder' })), h(U.Input, { key: 's', icon: 'search', placeholder: 'Search', hotkey: 'mod+k' }), h(U.Segmented, { key: 'g', block: true, items: [{ value: 'f', label: 'Folders' }, { value: 't', label: 'Tags' }] })] },
+      h(U.Tree, null,
+        h(U.TreeRow, { active: true, meta: '128' }, 'Media'),
+        h(U.TreeRow, { depth: 1, meta: '64' }, 'DaVinci projects'),
+        h(U.TreeRow, { depth: 2, meta: '41' }, 'Rushes'),
+        h(U.TreeRow, { depth: 2, meta: '9', lastChild: true }, 'Exports'),
+        h(U.TreeRow, { depth: 1, meta: '52' }, 'Photos'),
+        h(U.TreeRow, { depth: 1, meta: '12', lastChild: true }, 'Music'),
+        h(U.TreeRow, { meta: '31' }, 'School'),
+        h(U.TreeRow, { depth: 1, meta: '18' }, 'Modul 254'),
+        h(U.TreeRow, { depth: 1, meta: '13', lastChild: true }, 'Directoryservice'),
+        h(U.TreeRow, { meta: '7' }, 'Homelab'),
+        h(U.TreeRow, { depth: 1, meta: '7', lastChild: true }, 'Configs')));
+  }
+  function Nav(active) {
+    var it = function (label, extra) { return h(U.NavItem, Object.assign({ key: label, active: active === label }, extra || {}), label); };
+    return h(U.Sidebar, {
+        header: h(U.WorkspaceSwitcher, { name: 'unyct', sub: 'homelab' }),
+        footer: h(U.UserRow, { name: 'Elia', email: 'elia@unyct.com' }) },
+      h(U.NavGroup, null, it('Search', { shortcut: 'mod+k', onClick: function () { window.dispatchEvent(new Event('kronos:command')); } }), it('Alerts', { count: 3 })),
+      h(U.NavGroup, { title: 'Infrastructure' }, it('Hosts', { shortcut: 'g h' }), it('Workloads', { count: 24 }), it('Network'), it('Storage'), it('Backups')),
+      h(U.NavGroup, { title: 'Access' }, it('Identity'), it('Secrets')));
+  }
+  function SL() { return h(U.StatusLine, { session: 'unyct', left: [{ text: '1:hosts', active: true }, { text: '2:workloads' }, { text: '3:logs' }], right: [{ text: 'mgmt-02 degraded', tone: 'warning' }, { text: 'pve-02  up 41d  load 0.42' }, { text: '22:14' }] }); }
+  function Logo() { return h('svg', { className: 'u-logo', viewBox: '0 0 22 22', 'aria-label': 'unyct' }, h('rect', { x: 2, y: 2, width: 18, height: 18, rx: 4, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }), h('rect', { x: 2, y: 17, width: 7, height: 3, rx: 1, fill: 'var(--accent)' }), h('path', { d: 'M7 6.5v3.5a4 4 0 0 0 8 0V6.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' })); }
+  function Rail(active) {
+    return h(U.IconRail, { logo: h(Logo), items: [
+      { icon: 'home', label: 'Overview', active: active === 'Overview' }, { icon: 'server', label: 'Hosts', active: active === 'Hosts', alert: true }, { icon: 'box', label: 'Workloads', active: active === 'Workloads' },
+      { icon: 'chart', label: 'Monitoring', active: active === 'Monitoring' }, { icon: 'network', label: 'Network', active: active === 'Network' }, { icon: 'folder', label: 'Files', active: active === 'Files' }, { icon: 'shield', label: 'Identity', active: active === 'Identity' }],
+      footer: h('a', { href: '#', className: 'u-rail-item', 'data-tip': 'Settings', 'aria-label': 'Settings' }, h(U.Icon, { name: 'settings' })) });
+  }
+  var CMD_GROUPS = [
+    { title: 'Go to', items: [{ label: 'Hosts', shortcut: 'g h' }, { label: 'Workloads', shortcut: 'g w' }, { label: 'Monitoring', shortcut: 'g m' }, { label: 'Backups', shortcut: 'g b' }] },
+    { title: 'mgmt-02', items: [{ label: 'Open console', shortcut: 'mod+o' }, { label: 'Restart' }] },
+    { title: 'Actions', items: [{ label: 'New VM on pve-02', shortcut: 'c' }, { label: 'Sync all Argo CD apps' }, { label: 'Switch theme' }] }];
+  function Shell(rail, nav, main) {
+    return h('div', { className: 'u-app' + (nav ? '' : ' no-sidebar') }, Rail(rail), nav || null, h('main', { className: 'u-main' }, main), SL(), h(U.ShortcutHelp), h(U.CommandMenu, { overlay: true, groups: CMD_GROUPS }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(Shell('Files', FilesNav(), h('div', { className: 'u-main-col' },
+    h(U.PageHeader, { breadcrumbs: [{ label: 'Files' }, { label: 'Media' }], title: 'Media', meta: [{ value: '128', label: 'files' }, { value: '1.4 TB', label: 'on nas-01' }, { value: 'SMB', label: '\\\\nas-01\\media' }], actions: [h(U.Button, { key: 'u', icon: 'plus' }, 'Upload'), h(U.Button, { key: 's', variant: 'primary' }, 'Share')] }),
+    h('div', { className: 'u-board', style: { gridTemplateColumns: '1fr 1fr 1fr' } },
+      [['DaVinci projects', '64 files · 1.1 TB', 0.79], ['Photos', '52 files · 240 GB', 0.17], ['Music', '12 files · 18 GB', 0.04]].map(function (f) {
+        return h(U.Panel, { key: f[0], title: f[0] }, h(U.Progress, { label: f[1], meta: Math.round(f[2] * 100) + ' %', value: f[2] * 100 }));
+      })),
+    h('div', { className: 'u-main-body' },
+      h(U.Section, { title: 'Recently uploaded' },
+        h(U.Table, { columns: [
+          { key: 'n', label: 'File', render: function (r) { return h('span', { className: 'u-name' }, r.n); } },
+          { key: 'f', label: 'Folder', muted: true },
+          { key: 'u', label: 'By', muted: true },
+          { key: 's', label: 'Size', num: true, muted: true },
+          { key: 'd', label: 'Uploaded', num: true, muted: true }],
+          rows: [{ id: 1, n: 'A001_C014_1201.braw', f: 'Rushes', u: 'elia', s: '18.2 GB', d: '2 h ago' }, { id: 2, n: 'A001_C013_1201.braw', f: 'Rushes', u: 'elia', s: '16.9 GB', d: '2 h ago' }, { id: 3, n: 'gs3-teaser-v4.mp4', f: 'Exports', u: 'elia', s: '412 MB', d: 'yesterday' }, { id: 4, n: 'chur-nebel-0412.dng', f: 'Photos', u: 'max', s: '48 MB', d: '3 d ago' }, { id: 5, n: 'm254-lernjournal.pdf', f: 'Modul 254', u: 'elia', s: '2.1 MB', d: '5 d ago' }] }))))));
+</script>
+</body>
+</html>

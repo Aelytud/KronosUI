@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · CopyValue</title>
+<meta name="kronos-card" content="group=Data;height=170">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: Object.assign({ padding: 24 }, { background: 'var(--bg-100)', minHeight: '100vh' }) }, h('div', { style: { maxWidth: 380 } },
+    h(U.KeyValue, { items: [{ label: 'Address', value: h(U.CopyValue, { value: '10.10.20.12', label: 'address' }) }, { label: 'MAC', value: h(U.CopyValue, { value: 'bc:24:11:4a:02:7e', label: 'MAC' }) }, { label: 'kubeconfig', value: h(U.CopyValue, { value: 'k8s-mgmt.yaml', copy: 'apiVersion: v1', label: 'kubeconfig', mono: false }) }] }))));
+</script>
+</body>
+</html>

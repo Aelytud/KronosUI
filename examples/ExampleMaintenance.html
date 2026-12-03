@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · ExampleMaintenance</title>
+<meta name="kronos-card" content="group=Examples;height=720;width=1440">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: { position: 'relative', isolation: 'isolate', height: 720, background: 'var(--bg-000)', display: 'flex', flexDirection: 'column', padding: 48 } },
+    h(U.AsciiField, { pattern: 'flow', fade: 'left', animate: true, lens: true, seed: 21, opacity: .1 }),
+    h('span', { className: 'u-wordmark', style: { position: 'relative' } }, 'unyct'),
+    h('div', { style: { position: 'relative', flex: 1, display: 'flex', alignItems: 'center' } },
+      h('div', { style: { width: 460, display: 'flex', flexDirection: 'column', gap: 20 } },
+        h(U.Status, { tone: 'info' }, 'Scheduled maintenance'),
+        h('h1', { style: { margin: 0, fontSize: 32, lineHeight: '38px', fontWeight: 600, letterSpacing: '-0.02em' } }, 'git.unyct.com is being upgraded.'),
+        h('p', { style: { margin: 0, fontSize: 15, lineHeight: '24px' } }, 'GitLab moves from 17.5 to 17.6 and its database to a new disk. Pushes and CI are paused; nothing is lost.'),
+        h(U.KeyValue, { items: [{ label: 'Started', value: 'today 22:00' }, { label: 'Expected back', value: 'about 22:40' }, { label: 'Status page', value: h(U.CopyValue, { value: 'status.unyct.com', label: 'status page', mono: false }) }] }),
+        h(U.Steps, { vertical: true, running: true, current: 1, items: [{ label: 'Backup to pbs-01', hint: 'done in 6 min' }, { label: 'Move database to nvme-02', detail: '18 of 42 GB copied.' }, { label: 'Upgrade to 17.6' }, { label: 'Checks and reopen' }] }))),
+    h('span', { style: { position: 'relative', fontSize: 13, color: 'var(--ink-muted)' } }, 'Updated 22:14 · this page refreshes by itself')));
+</script>
+</body>
+</html>

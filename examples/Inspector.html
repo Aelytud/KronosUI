@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · Inspector</title>
+<meta name="kronos-card" content="group=Data;height=760">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+function Insp() {
+    return h(U.Inspector, { title: 'mgmt-02', status: h(U.Status, { tone: 'warning' }, 'Degraded'), subtitle: 'VM 1002 · pve-02 · 10.10.20.12',
+      actions: [h(U.Button, { key: 's', size: 'sm', icon: 'terminal' }, 'Console'), h(U.Button, { key: 'r', size: 'sm' }, 'Restart'), h(U.Button, { key: 'm', size: 'sm', icon: 'more', label: 'More' })] },
+      h(U.Callout, { tone: 'warning', word: 'etcd' }, '3 revisions behind the leader since 21:58.'),
+      h(U.Section, { title: 'Resources' },
+        h(U.Progress, { label: 'CPU', meta: '64 % of 4 cores', value: 64 }),
+        h(U.Progress, { label: 'Memory', meta: '11.2 / 16 GB', value: 11.2, max: 16 }),
+        h(U.Progress, { label: 'Disk', meta: '71 / 128 GB', value: 71, max: 128 })),
+      h(U.Section, { title: 'Details' }, h(U.KeyValue, { items: [{ label: 'OS', value: 'Debian 13' }, { label: 'Role', value: 'RKE2 server' }, { label: 'MAC', value: 'bc:24:11:4a:02:7e', mono: true }, { label: 'VLAN', value: '20' }, { label: 'Last backup', value: 'today 03:12' }] })),
+      h(U.Section, { title: 'Activity' }, h(U.Timeline, { dense: true, items: [
+        { time: '21:58', title: 'etcd fell behind', detail: '3 revisions', tone: 'warning' },
+        { time: '19:42', title: 'Restarted', actor: 'elia', tone: 'success' },
+        { time: '03:12', title: 'Backed up', actor: 'pbs-01', meta: '41 GB · 6 min', tone: 'success' }] })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: Object.assign({ display: 'flex', justifyContent: 'flex-end', height: 760 }, { background: 'var(--bg-100)', minHeight: '100vh' }) }, Insp()));
+</script>
+</body>
+</html>

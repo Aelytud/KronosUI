@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · IconRail</title>
+<meta name="kronos-card" content="group=Navigation;height=420">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+function Logo() { return h('svg', { className: 'u-logo', viewBox: '0 0 22 22', 'aria-label': 'unyct' }, h('rect', { x: 2, y: 2, width: 18, height: 18, rx: 4, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }), h('rect', { x: 2, y: 17, width: 7, height: 3, rx: 1, fill: 'var(--accent)' }), h('path', { d: 'M7 6.5v3.5a4 4 0 0 0 8 0V6.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' })); }
+  function Rail(active) {
+    return h(U.IconRail, { logo: h(Logo), items: [
+      { icon: 'home', label: 'Overview', active: active === 'Overview' }, { icon: 'server', label: 'Hosts', active: active === 'Hosts', alert: true }, { icon: 'box', label: 'Workloads', active: active === 'Workloads' },
+      { icon: 'chart', label: 'Monitoring', active: active === 'Monitoring' }, { icon: 'network', label: 'Network', active: active === 'Network' }, { icon: 'folder', label: 'Files', active: active === 'Files' }, { icon: 'shield', label: 'Identity', active: active === 'Identity' }],
+      footer: h('a', { href: '#', className: 'u-rail-item', 'data-tip': 'Settings', 'aria-label': 'Settings' }, h(U.Icon, { name: 'settings' })) });
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: { display: 'flex', height: 420 } }, Rail('Hosts')));
+</script>
+</body>
+</html>

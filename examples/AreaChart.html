@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kronos · AreaChart</title>
+<meta name="kronos-card" content="group=Charts;height=420">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'graphite';
+  // Inside the gallery, focus and scrolling must stay in this frame.
+  if (window !== window.top) {
+    var focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) { focus.call(this, Object.assign({}, o, { preventScroll: true })); };
+    Element.prototype.scrollIntoView = function () {
+      var p = this.parentElement;
+      while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (!p) return;
+      var r = this.getBoundingClientRect(), b = p.getBoundingClientRect();
+      if (r.top < b.top) p.scrollTop -= b.top - r.top; else if (r.bottom > b.bottom) p.scrollTop += r.bottom - b.bottom;
+    };
+  }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../src/kronos.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="../src/kronos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var U = window.Kronos, h = React.createElement;
+var hours = []; for (var i = 0; i < 96; i++) hours.push(i % 16 === 0 ? String(i / 4).padStart(2, '0') + ':00' : '');
+  function tipAt(i) { return 'Today ' + String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0'); }
+  function noise(i, s) { var r = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return r - Math.floor(r); }
+  var wan = [], wout = [], prev = [];
+  for (var i = 0; i < 96; i++) {
+    wan.push(Math.round(210 + 170 * Math.sin(i / 15 - 1) + 70 * (noise(i, 1) - .5) + (i > 78 ? (i - 78) * 19 : 0)));
+    wout.push(Math.round(70 + 45 * Math.sin(i / 15 - .6) + 30 * (noise(i, 2) - .5) + (i > 80 ? (i - 80) * 6 : 0)));
+    prev.push(Math.round(190 + 150 * Math.sin(i / 15 - 1.3) + 40 * (noise(i, 3) - .5))); }
+  var hostCpu = [[0.0, 30], [1.3, 44], [2.1, 22]].map(function (p, k) { var a = []; for (var i = 0; i < 96; i++) a.push(Math.max(2, Math.min(99, Math.round(p[1] + 18 * Math.sin(i / 11 + p[0]) + 16 * (noise(i, k + 5) - .5) + (k === 1 && i > 60 && i < 74 ? 38 : 0))))); return a; });
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: Object.assign({ padding: 24 }, { background: 'var(--bg-100)', minHeight: '100vh' }) }, h(U.AreaChart, { label: 'CPU per host', unit: '%', labels: hours, tipLabel: tipAt, height: 220, thresholds: [{ value: 80, tone: 'warning', label: '80 %' }, { value: 95, tone: 'danger', label: '95 %' }], annotations: [{ at: 60, label: 'kairos 0.9.2' }], series: [{ name: 'pve-01', data: hostCpu[0] }, { name: 'pve-02', data: hostCpu[1] }, { name: 'pve-03', data: hostCpu[2] }] })));
+</script>
+</body>
+</html>
