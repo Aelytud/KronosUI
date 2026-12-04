@@ -1,76 +1,66 @@
 ![Kronos](docs/images/cover.png)
 
-# Kronos
+# KronosUI
 
-A universal UI base for infrastructure tools: consoles, dashboards, docs and logins. Quiet, exact and built to be used every day. It should feel like a well-kept terminal, not a SaaS template: warm greys, text instead of decoration, tables instead of card grids, and a tmux-style status line at the bottom of every app.
+A universal Svelte 5 + TypeScript UI system (`@aelytud/kronos-ui`) for Aelytud infrastructure tools (`Keto-Workspace`, `Autoland`, `Halcyon-Panel`, `Homemanager`, and future apps). Warm dark/light themes, self-hosted IBM Plex typography, keyboard-first navigation (`⌘K`), a tmux-style status line, and a shared `<KronosShell>` across every application.
 
-Named after the Titan of the golden age, long merged in tradition with Chronos, time itself. Time is what these tools show: uptime, logs, timelines, what changed and when.
+## Structure
 
-![Monitoring dashboard](docs/images/monitoring.png)
-
-## What's inside
-
-| Path | Content |
+| Path | Description |
 | --- | --- |
-| `docs/guidelines.md` | The design concept: principles, themes, colour, type, motion, data visualisation, keyboard, ASCII art, copy |
-| `docs/components/` | One page per component and example screen |
-| `tokens/tokens.json` | Design tokens: six themes, spacing, radius, size, type |
-| `tokens/tokens.css` | The tokens as CSS variables, generated from `tokens.json` |
-| `src/kronos.js` | The React components, exported on `window.Kronos` |
-| `src/kronos.css` | Styles for every component and the `u-*` layout helpers |
-| `src/kronos.d.ts` | Types and props of every component |
-| `examples/` | Live examples of every component and eleven full screens, `index.html` is the gallery |
-| `tools/build.py` | Builds `tokens.css` and the gallery |
+| [`tokens/tokens.json`](tokens/tokens.json) | Single source of truth for all 6 themes (`graphite`, `ink`, `coal`, `paper`, `ash`, `frost`), spacing, radii, shadows, and typography |
+| [`scripts/build-tokens.ts`](scripts/build-tokens.ts) | Generates `tokens.css`, Tailwind v4 `@theme` (`tailwind.css`), and self-hosted `@fontsource` `fonts.css` |
+| [`src/lib/`](src/lib) | Packaged `@aelytud/kronos-ui` library (Svelte 5 components, `KronosShell`, theme sync, hotkey engine, toast store) |
+| [`src/cli/kronos-lint.ts`](src/cli/kronos-lint.ts) | `kronos-lint` CLI enforcing `docs/guidelines.md` rules |
+| [`src/routes/`](src/routes) | Live SvelteKit playground (`npm run dev`) |
+| [`docs/`](docs) | Design guidelines (`docs/guidelines.md`) and component documentation |
 
-## Quick start
-
-Kronos runs on React 18 as plain scripts, no build step needed.
-
-```html
-<html lang="en" data-theme="graphite">
-<head>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="kronos/tokens/tokens.css">
-  <link rel="stylesheet" href="kronos/src/kronos.css">
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-  <script src="kronos/src/kronos.js"></script>
-</head>
-<body>
-  <div id="root"></div>
-  <script>
-    var K = window.Kronos, h = React.createElement;
-    ReactDOM.createRoot(document.getElementById('root')).render(
-      h(K.Button, { variant: 'primary', shortcut: 'mod+enter' }, 'Deploy gitlab'));
-  </script>
-</body>
-</html>
-```
-
-- **Themes:** `data-theme` on `<html>` takes `graphite` (default), `ink`, `coal`, `paper`, `ash` or `frost`.
-- **Components:** everything is on `window.Kronos`. `src/kronos.d.ts` lists the props, `docs/components/` explains when to use what.
-- **Shortcuts:** pass combos like `mod+k` to the component that owns the action; `Kronos.useHotkey(combo, fn)` for anything else.
-- **Other stacks** (Nuxt, Go templates, plain HTML): use the CSS variables and the `u-*` classes; the markup of the examples is the reference. See [Integration](docs/guidelines.md#integration).
-
-## Examples
+## Development
 
 ```sh
-python3 -m http.server -d . 8080
-# open http://localhost:8080/examples/
+npm install
+npm run build
+npm run check
+npm run lint:kronos
+npm run dev
 ```
 
-The gallery shows every component and screen in the theme picked at the top. Each example also opens on its own, with `?theme=paper` and so on. ExampleHosts is the reference screen, ExampleMonitoring the reference dashboard.
+## Using in Aelytud Apps
 
-![Hosts](docs/images/hosts.png)
+### 1. Local multi-repo development (works on exFAT, NTFS, Linux, macOS)
 
-![Login](docs/images/login.png)
-
-## Changing tokens
-
-Edit `tokens/tokens.json`, then rebuild the CSS and the gallery:
+Build a local tarball in `KronosUI`:
 
 ```sh
-python3 tools/build.py
+npm run pack:local
 ```
 
-Never hard-code a colour in an app or in `src/kronos.css`: everything comes from tokens, so a seventh theme is only a tokens change. New examples go into `examples/` with a `<meta name="kronos-card" content="group=…;height=…">` tag; `build.py` picks them up for the gallery.
+Then install it in the target app (`web/package.json`):
+
+```json
+{
+  "dependencies": {
+    "@aelytud/kronos-ui": "file:../../KronosUI/.local-pkgs/aelytud-kronos-ui-0.1.0.tgz"
+  }
+}
+```
+
+*(Using a packed `.tgz` avoids filesystem symlinks completely, so local development works identically on exFAT external drives and inside Docker builds.)*
+
+### 2. GitLab npm Package Registry (production / CI)
+
+1. Tag a release in `KronosUI` (e.g. `v0.1.0`). `.gitlab-ci.yml` verifies and publishes `@aelytud/kronos-ui` to GitLab's npm Package Registry.
+2. In each app, configure `.npmrc` (see `.npmrc.example`) with your GitLab group npm endpoint and depend on `"@aelytud/kronos-ui": "^0.1.0"`.
+
+### App entry CSS (`src/app.css`)
+
+```css
+@import "@aelytud/kronos-ui/styles.css";
+@import "tailwindcss";
+@import "@aelytud/kronos-ui/tailwind.css";
+```
+
+## Linting & Themes
+
+- Themes: `graphite` (default), `ink`, `coal`, `paper`, `ash`, `frost` set via `data-theme` on `<html>`.
+- Run `npx kronos-lint src` in any app to enforce Kronos guidelines (no raw hex colors outside `tokens.json`, no `transition: all`, no `uppercase` / `tracking-`, no `outline: none`, max `z-index: 50`).

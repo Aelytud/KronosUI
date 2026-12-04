@@ -1,0 +1,95 @@
+import {
+  DEFAULT_KRONOS_THEME,
+  KRONOS_THEME_COOKIE,
+  KRONOS_THEME_STORAGE_KEY,
+  KRONOS_THEMES,
+  isKronosTheme,
+  type KronosThemeId
+} from '../tokens.js';
+
+export interface InitThemeOptions {
+  cookieDomain?: string;
+  preferredTheme?: string | null;
+}
+
+let currentTheme = $state<KronosThemeId>(DEFAULT_KRONOS_THEME);
+let configuredCookieDomain: string | undefined;
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]+)`));
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+function writeCookie(name: string, value: string, domain?: string): void {
+  if (typeof document === 'undefined') return;
+  const parts = [
+    `${name}=${encodeURIComponent(value)}`,
+    'Path=/',
+    'Max-Age=31536000',
+    'SameSite=Lax'
+  ];
+  if (domain) {
+    parts.push(`Domain=${domain}`);
+  }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    parts.push('Secure');
+  }
+  document.cookie = parts.join('; ');
+}
+
+function applyThemeToDom(theme: KronosThemeId): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = theme;
+  }
+}
+
+export function getKronosTheme(): KronosThemeId {
+  return currentTheme;
+}
+
+export function setKronosTheme(theme: KronosThemeId, cookieDomain?: string): void {
+  currentTheme = theme;
+  applyThemeToDom(theme);
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(KRONOS_THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage quota / private mode errors
+    }
+  }
+  writeCookie(KRONOS_THEME_COOKIE, theme, cookieDomain ?? configuredCookieDomain);
+}
+
+export function initKronosTheme(options: InitThemeOptions = {}): KronosThemeId {
+  configuredCookieDomain = options.cookieDomain;
+
+  let resolved: KronosThemeId = DEFAULT_KRONOS_THEME;
+  const domTheme =
+    typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
+  const cookieTheme = readCookie(KRONOS_THEME_COOKIE);
+  const storageTheme =
+    typeof localStorage !== 'undefined' ? localStorage.getItem(KRONOS_THEME_STORAGE_KEY) : null;
+
+  if (isKronosTheme(options.preferredTheme)) {
+    resolved = options.preferredTheme;
+  } else if (isKronosTheme(cookieTheme)) {
+    resolved = cookieTheme;
+  } else if (isKronosTheme(storageTheme)) {
+    resolved = storageTheme;
+  } else if (isKronosTheme(domTheme)) {
+    resolved = domTheme;
+  } else if (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: light)').matches
+  ) {
+    resolved = 'paper';
+  }
+
+  currentTheme = resolved;
+  applyThemeToDom(resolved);
+  return resolved;
+}
+
+export { KRONOS_THEMES, type KronosThemeId };

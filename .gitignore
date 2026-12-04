@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.svelte-kit/
+build/
+src/lib/styles/generated/
+.local-pkgs/
+.env
+.env.*
+!.env.example
+*.tgz
+.npmrc

@@ -1,0 +1,64 @@
+{
+  "name": "@aelytud/kronos-ui",
+  "version": "0.1.0",
+  "description": "Svelte 5 component library, design tokens, and unified Aelytud platform shell for KronosUI",
+  "type": "module",
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
+    },
+    "./styles.css": "./dist/styles/index.css",
+    "./tokens.css": "./dist/styles/generated/tokens.css",
+    "./tailwind.css": "./dist/styles/generated/tailwind.css",
+    "./fonts.css": "./dist/styles/generated/fonts.css",
+    "./tokens.json": "./tokens/tokens.json"
+  },
+  "bin": {
+    "kronos-lint": "./dist/kronos-lint.js"
+  },
+  "files": [
+    "dist",
+    "tokens/tokens.json"
+  ],
+  "scripts": {
+    "build:tokens": "tsx scripts/build-tokens.ts",
+    "build:lib": "npm run build:tokens && svelte-kit sync && svelte-package -i src/lib -o dist && tsc -p tsconfig.cli.json",
+    "build:playground": "npm run build:tokens && vite build",
+    "build": "npm run build:lib && npm run build:playground",
+    "pack:local": "npm run build:lib && node -e \"require('fs').mkdirSync('.local-pkgs',{recursive:true})\" && npm pack --pack-destination .local-pkgs",
+    "check": "npm run build:tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint:kronos": "node dist/kronos-lint.js src/routes",
+    "dev": "npm run build:tokens && vite dev"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/ibm-plex-sans": "^5.2.5",
+    "@fontsource/ibm-plex-sans-condensed": "^5.2.5",
+    "bits-ui": "^1.8.0"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.8",
+    "@sveltejs/kit": "^2.21.0",
+    "@sveltejs/package": "^2.3.12",
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/node": "^22.15.0",
+    "svelte": "^5.28.0",
+    "svelte-check": "^4.1.6",
+    "tailwindcss": "^4.1.4",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

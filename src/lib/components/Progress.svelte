@@ -1,0 +1,24 @@
+<script lang="ts">
+  interface Props {
+    value: number;
+    max?: number;
+    label: string;
+    meta?: string;
+    live?: boolean;
+  }
+
+  let { value, max = 100, label, meta, live = false }: Props = $props();
+  const pct = $derived(max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
+</script>
+
+<div class="u-progress">
+  <div class="u-progress-head">
+    <span>{label}</span>
+    {#if meta}
+      <span class="u-progress-meta u-num">{meta}</span>
+    {/if}
+  </div>
+  <div class="u-progress-track" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+    <div class={['u-progress-fill', live ? 'is-live' : ''].filter(Boolean).join(' ')} style:width="{pct}%"></div>
+  </div>
+</div>

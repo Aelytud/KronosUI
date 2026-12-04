@@ -1,0 +1,7 @@
+# Registry configuration for @aelytud packages.
+# Copy to .npmrc (or ~/.npmrc) when publishing to or installing from your
+# self-hosted GitLab npm Package Registry. Never commit a real token.
+
+@aelytud:registry=https://gitlab.example.com/api/v4/groups/<GROUP_ID>/-/packages/npm/
+//gitlab.example.com/api/v4/groups/<GROUP_ID>/-/packages/npm/:_authToken=${GITLAB_NPM_TOKEN}
+//gitlab.example.com/api/v4/projects/<PROJECT_ID>/packages/npm/:_authToken=${GITLAB_NPM_TOKEN}
