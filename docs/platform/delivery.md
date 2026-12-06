@@ -25,7 +25,11 @@ kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
 
 Local multi-repo work against an unreleased KronosUI: temporarily switch to
 `path = "../KronosUI/crates/<crate>"` and `file:../../KronosUI/packages/ui/.local-pkgs/…tgz`;
-never release an app that way.
+never release an app that way. While an app is in that state its CI checks KronosUI out next to
+the repo at a pinned commit (`KRONOS_REF` in `ci.yml` / `.gitlab-ci.yml`) and packs the UI
+package there (`npm run pack:local`). The lockfile entry of the local tarball carries no
+`integrity`: gzip output differs between Node versions, so a hash of a locally built tarball
+would only match on the machine that built it.
 
 ## CI (identical jobs on GitHub Actions and GitLab CI)
 
