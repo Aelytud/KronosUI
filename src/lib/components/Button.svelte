@@ -93,7 +93,7 @@
       aria-label={label}
       aria-disabled={disabled || loading ? 'true' : undefined}
     >
-      {#if icon}<Icon name={icon} />{/if}
+      {#if loading}<Icon name="spinner" />{:else if icon}<Icon name={icon} />{/if}
       {#if children}{@render children()}{/if}
       {#if iconRight}<Icon name={iconRight} />{/if}
     </a>
@@ -107,7 +107,7 @@
       {onclick}
       {...rest}
     >
-      {#if icon}<Icon name={icon} />{/if}
+      {#if loading}<Icon name="spinner" />{:else if icon}<Icon name={icon} />{/if}
       {#if children}{@render children()}{/if}
       {#if iconRight}<Icon name={iconRight} />{/if}
     </button>

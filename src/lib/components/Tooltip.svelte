@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // Shared by every tooltip: the warm-up delay is skipped while one is or was just open.
+  let lastHiddenAt = 0;
+  let openCount = 0;
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Kbd from './Kbd.svelte';
@@ -27,6 +33,30 @@
 
   const isVisible = $derived((forcedOpen ?? hovering) && Boolean(label || shortcut));
 
+  // Keep the bubble inside the window: slide it sideways near an edge and
+  // flip a top tooltip below its anchor when there is no room above.
+  let popEl = $state<HTMLSpanElement | null>(null);
+  let nudge = $state(0);
+  let flipped = $state(false);
+  $effect(() => {
+    if (!isVisible || !popEl) {
+      nudge = 0;
+      flipped = false;
+      return;
+    }
+    void coords;
+    const r = popEl.getBoundingClientRect();
+    const raw = r.left - nudge;
+    const right = raw + r.width;
+    const vw = window.innerWidth;
+    nudge = raw < 8 ? 8 - raw : right > vw - 8 ? vw - 8 - right : 0;
+    if (side === 'top' && !flipped && r.top < 4 && wrapper) {
+      const a = wrapper.getBoundingClientRect();
+      coords = { x: a.left + a.width / 2, y: a.bottom + 8 };
+      flipped = true;
+    }
+  });
+
   function updateCoords(): void {
     if (!wrapper) return;
     const rect = wrapper.getBoundingClientRect();
@@ -42,16 +72,24 @@
   function showWithDelay(): void {
     if (delayTimer) clearTimeout(delayTimer);
     updateCoords();
+    // Once one tooltip was shown, the next ones open at once while the pointer scans
+    // across a toolbar or the rail; after a pause the delay is back.
+    const warm = Date.now() - lastHiddenAt < 600 || openCount > 0;
     delayTimer = setTimeout(() => {
       updateCoords();
       hovering = true;
-    }, 400);
+      openCount += 1;
+    }, warm ? 0 : 400);
   }
 
   function hideImmediately(): void {
     if (delayTimer) {
       clearTimeout(delayTimer);
       delayTimer = null;
+    }
+    if (hovering) {
+      openCount = Math.max(0, openCount - 1);
+      lastHiddenAt = Date.now();
     }
     hovering = false;
   }
@@ -81,8 +119,9 @@
 {#if isVisible}
   <span
     role="tooltip"
-    class={['u-tooltip-pop', `is-${side}`].join(' ')}
-    style:left="{coords.x}px"
+    bind:this={popEl}
+    class={['u-tooltip-pop', `is-${flipped ? 'bottom' : side}`].join(' ')}
+    style:left="{coords.x + nudge}px"
     style:top="{coords.y}px"
   >
     {#if label}<span>{label}</span>{/if}

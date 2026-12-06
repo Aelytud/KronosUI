@@ -61,10 +61,11 @@
       {@const keys = step.split('+')}
       <span class="u-kbd-step">
         {#each keys as k, idx}
-          {#if idx > 0 && !isMac}
-            <span class="u-kbd-plus">+</span>
-          {/if}
-          <span class="u-kbd-key">
+          <span
+            class={['u-kbd-key', idx < keys.length - 1 && !hasGlyph(k) ? 'is-mod' : '']
+              .filter(Boolean)
+              .join(' ')}
+          >
             {#if hasGlyph(k)}
               <svg
                 class="u-key-glyph"

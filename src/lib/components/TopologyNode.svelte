@@ -1,7 +1,36 @@
-<script lang="ts">
-  import type { Tone, TopoNodeKind } from '../platform/types.js';
-  import Status from './Status.svelte';
+<script lang="ts" module>
+  import type { Tone } from '../platform/types.js';
 
+  export interface TopoDetail {
+    label: string;
+    value: string;
+    tone?: Tone;
+    mono?: boolean;
+    /** 0..100: draws a small bar under the leader, coloured by load. */
+    meter?: number;
+  }
+
+  /** Height of a collapsed node, and of each part of an expanded one; layouts size from these. */
+  export const TOPO_NODE = { w: 184, h: 48, head: 30, row: 22, pad: 10 } as const;
+
+  /** Height of a node with `rows` detail rows when expanded. */
+  export function topoNodeHeight(rows: number, expanded: boolean): number {
+    if (!expanded || rows === 0) return TOPO_NODE.h;
+    return TOPO_NODE.h + TOPO_NODE.head + rows * TOPO_NODE.row + TOPO_NODE.pad;
+  }
+</script>
+
+<script lang="ts">
+  import type { RailIconName, TopoNodeKind } from '../platform/types.js';
+  import Icon from './Icon.svelte';
+  import { getTopologyContext } from './Topology.svelte';
+
+
+  /**
+   * A node on the Topology map, built like a component card: a ringed shell around an inner
+   * card with icon, name, address and a count, and a chevron that opens a details section in
+   * place (label, dotted leader, value). Clicking the card selects it; the chevron only folds.
+   */
   interface Props {
     x: number;
     y: number;
@@ -10,9 +39,14 @@
     kind?: TopoNodeKind;
     kindLabel?: string;
     addr?: string;
-    facts?: string;
+    /** State in its tone colour, shown in the header and in the details. */
     status?: { tone?: Tone; label: string };
-    meters?: Array<{ label: string; value: number }>;
+    /** Count next to the name (guests, clients, ports in use). */
+    count?: number;
+    /** Rows shown when expanded. */
+    details?: TopoDetail[];
+    expanded?: boolean;
+    ontoggle?: () => void;
     selected?: boolean;
     dim?: boolean;
     onclick?: () => void;
@@ -21,102 +55,100 @@
   let {
     x,
     y,
+    id,
     name,
     kind = 'server',
     kindLabel,
     addr,
-    facts,
     status,
-    meters = [],
+    count,
+    details = [],
+    expanded = false,
+    ontoggle,
     selected = false,
     dim = false,
     onclick
   }: Props = $props();
 
-  const KIND_PATHS: Record<TopoNodeKind, string[]> = {
-    cloud: ['M5.5 13h7.5a3 3 0 0 0 .3-6A4 4 0 0 0 5.5 8 2.5 2.5 0 0 0 5.5 13z'],
-    firewall: ['M9 2L14 4.2v4.5c0 3.3-2.1 5.4-5 6.3-2.9-.9-5-3-5-6.3V4.2z'],
-    switch: ['M2.5 6h13v6h-13z', 'M5 9h1.5', 'M8.5 9h1.5', 'M12 9h1.5'],
-    server: ['M3 3.5h12v4.5H3z', 'M3 10h12v4.5H3z', 'M5 5.8h.5', 'M5 12.2h.5'],
-    nas: ['M4 3h10v12H4z', 'M6.5 6h5', 'M6.5 9h5', 'M6.5 12h5'],
-    cluster: ['M9 2.5L14.5 5.5v6L9 14.5 3.5 11.5v-6z', 'M9 8.5v6', 'M3.5 5.5L9 8.5l5.5-3'],
-    gpu: ['M4 5h10v8H4z', 'M7 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', 'M11 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z']
+  const KIND_ICON: Record<TopoNodeKind, RailIconName> = {
+    cloud: 'cloud',
+    firewall: 'shield',
+    switch: 'switch',
+    server: 'server',
+    nas: 'database',
+    cluster: 'layers',
+    ap: 'wifi',
+    clients: 'monitor',
+    gpu: 'cpu'
   };
 
-  const toneClass = $derived(
-    status?.tone === 'warning'
-      ? 'is-warning'
-      : status?.tone === 'danger'
-        ? 'is-danger'
-        : ''
-  );
+  const topo = getTopologyContext();
+  const key = $derived(id ?? name);
+  const h = $derived(topoNodeHeight(details.length, expanded));
+  $effect(() => topo?.register(key, { x, y, w: TOPO_NODE.w, h, tone: status?.tone }));
+  const mark = $derived(topo?.mark(key) ?? '');
+  const col = $derived(topo?.column(x) ?? 0);
+  const alert = $derived(status?.tone === 'warning' || status?.tone === 'danger');
+  const canExpand = $derived(details.length > 0 && Boolean(ontoggle));
 </script>
 
-<button
-  type="button"
+<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+<div
   class={[
     'u-node',
     selected ? 'is-selected' : '',
-    toneClass,
-    dim ? 'is-dim' : ''
+    status?.tone ? `is-${status.tone}` : '',
+    expanded ? 'is-expanded' : '',
+    dim || mark === 'dim' ? 'is-dim' : '',
+    mark === 'lit' ? 'is-lit' : ''
   ]
     .filter(Boolean)
     .join(' ')}
   style:left="{x}px"
   style:top="{y}px"
-  {onclick}
+  style:height="{h}px"
+  style:--col={col}
+  onmouseenter={() => topo?.hover(key)}
+  onmouseleave={() => topo?.hover(null)}
 >
-  <span class="u-node-icon">
-    <svg viewBox="0 0 18 18" aria-hidden="true">
-      {#each KIND_PATHS[kind] as d}
-        <path {d} />
-      {/each}
-    </svg>
-    {#if status?.tone === 'warning' || status?.tone === 'danger'}
-      <span class="u-node-badge" aria-hidden="true">
-        <svg viewBox="0 0 14 14">
-          <circle cx="7" cy="7" r="5" />
-          <path d="M7 4.5v3M7 9.5v.2" />
-        </svg>
-      </span>
-    {/if}
-  </span>
-
-  <span class="u-node-text">
-    <span class="u-node-name">{name}</span>
-    {#if addr}
-      <span class="u-node-addr">{addr}</span>
-    {/if}
-  </span>
-
-  {#if status || meters.length > 0 || facts}
-    <div class={['u-node-card', y > 220 ? 'is-top' : 'is-bottom', x > 620 ? 'is-end' : ''].filter(Boolean).join(' ')}>
-      <div class="u-node-card-head">
-        <span>{kindLabel ?? kind}</span>
-        {#if status}
-          <Status tone={status.tone}>{status.label}</Status>
-        {/if}
-      </div>
-      {#each meters as m}
-        <div class="u-node-meter">
-          <span class="u-node-meter-label">{m.label}</span>
-          <span class="u-node-meter-track">
-            <span
-              class={[
-                'u-node-meter-fill',
-                m.value >= 85 ? 'is-danger' : m.value >= 65 ? 'is-warning' : ''
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style:width="{Math.min(100, Math.max(0, m.value))}%"
-            ></span>
+  <div class="u-node-inner">
+    <div class="u-node-head">
+      <button type="button" class="u-node-main" {onclick} onfocus={() => topo?.hover(key)} onblur={() => topo?.hover(null)} aria-pressed={selected}>
+        <span class="u-node-icon"><Icon name={KIND_ICON[kind]} /></span>
+        <span class="u-node-text">
+          <span class="u-node-name">
+            <span class="u-node-name-text">{name}</span>
+            {#if count !== undefined && count > 1}<span class="u-node-count">{count}</span>{/if}
           </span>
-          <span class="u-node-meter-value">{m.value}%</span>
-        </div>
-      {/each}
-      {#if facts}
-        <div class="u-node-card-foot">{facts}</div>
+          {#if alert && status}
+            <span class="u-node-addr is-tone">{status.label}</span>
+          {:else if addr}
+            <span class="u-node-addr">{addr}</span>
+          {/if}
+        </span>
+      </button>
+      {#if canExpand}
+        <button type="button" class="u-node-chev" aria-expanded={expanded} aria-label={expanded ? `Collapse ${name}` : `Expand ${name}`} onclick={ontoggle}>
+          <Icon name="chevron-down" />
+        </button>
       {/if}
     </div>
-  {/if}
-</button>
+
+    {#if expanded && details.length}
+      <div class="u-node-details">
+        <div class="u-node-section">{kindLabel ?? kind}</div>
+        {#each details as d, i (d.label)}
+          <div class="u-node-row" style:--i={i}>
+            <span class="u-node-row-label">{d.label}</span>
+            <span class="u-node-leader" aria-hidden="true">
+              {#if d.meter !== undefined}
+                <i class={d.meter >= 85 ? 'is-danger' : d.meter >= 65 ? 'is-warning' : ''} style:width="{Math.max(2, Math.min(100, d.meter))}%"></i>
+              {/if}
+            </span>
+            <span class={['u-node-row-value', d.mono ? 'is-mono' : '', d.tone ? `is-${d.tone}` : ''].filter(Boolean).join(' ')}>{d.value}</span>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </div>
+</div>

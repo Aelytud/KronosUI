@@ -1,6 +1,9 @@
-<script lang="ts" generics="R extends Record<string, unknown>">
-  import type { Snippet } from 'svelte';
+<script lang="ts" generics="R extends object">
+  import { onMount, type Snippet } from 'svelte';
+  import { flip } from 'svelte/animate';
+  import { flash, MOVE, reducedMotion } from '../platform/motion.js';
   import type { TableColumn } from '../platform/types.js';
+  import Icon from './Icon.svelte';
 
   interface Props {
     columns: TableColumn<R>[];
@@ -12,21 +15,38 @@
     onrowclick?: (row: R) => void;
     rowActions?: Snippet<[R]>;
     empty?: Snippet;
+    /** Show placeholder rows shaped like the columns until data arrives. */
+    loading?: boolean;
+    /** How many placeholder rows; defaults to 8. */
+    skeletonRows?: number;
+    /** A quiet line under the rows: counts, what is hidden, what the filter does. */
+    footer?: Snippet;
     class?: string;
   }
 
   let {
     columns,
     rows,
-    rowKey = (row: R, idx: number) => (row.id as string | number | undefined) ?? idx,
+    rowKey = (row: R, idx: number) => ((row as Record<string, unknown>).id as string | number | undefined) ?? idx,
     dense = false,
     selected = null,
     defaultSort,
     onrowclick,
     rowActions,
     empty,
+    loading = false,
+    skeletonRows = 8,
+    footer,
     class: className = ''
   }: Props = $props();
+
+  // Rows cascade in on the first render only; later rows appear without delay.
+  let settled = $state(false);
+  onMount(() => {
+    const t = window.setTimeout(() => (settled = true), 400);
+    return () => window.clearTimeout(t);
+  });
+  const moveOpts = { ...MOVE, duration: reducedMotion() ? 0 : MOVE.duration };
 
   let sortOverride = $state<{ key: string; dir: 'asc' | 'desc' } | null>(null);
   const sortState = $derived(sortOverride ?? defaultSort ?? null);
@@ -38,17 +58,28 @@
     } else {
       sortOverride = { key: col.key, dir: 'asc' };
     }
+    if (holding) {
+      heldOrder = [];
+      queueMicrotask(() => {
+        if (holding) heldOrder = naturalRows.map((row, i) => rowKey(row, i));
+      });
+    }
   }
 
-  const sortedRows = $derived.by(() => {
+  // While the pointer or focus is in the table, live re-sorting is held back so a row
+  // never moves away under the cursor. Clicking a header sorts at once.
+  let holding = $state(false);
+  let heldOrder: (string | number)[] = [];
+
+  const naturalRows = $derived.by(() => {
     if (!sortState) return rows;
     const col = columns.find((c) => c.key === sortState?.key);
     if (!col) return rows;
 
     const dir = sortState.dir === 'asc' ? 1 : -1;
     return rows.slice().sort((a, b) => {
-      const va = col.sortValue ? col.sortValue(a) : (a[col.key] as string | number | undefined) ?? '';
-      const vb = col.sortValue ? col.sortValue(b) : (b[col.key] as string | number | undefined) ?? '';
+      const va = col.sortValue ? col.sortValue(a) : ((a as Record<string, unknown>)[col.key] as string | number | undefined) ?? '';
+      const vb = col.sortValue ? col.sortValue(b) : ((b as Record<string, unknown>)[col.key] as string | number | undefined) ?? '';
       if (typeof va === 'number' && typeof vb === 'number') {
         return (va - vb) * dir;
       }
@@ -56,50 +87,76 @@
     });
   });
 
+  const sortedRows = $derived.by(() => {
+    const natural = naturalRows;
+    if (!holding || heldOrder.length === 0) return natural;
+    const rank = new Map(heldOrder.map((k, i) => [k, i]));
+    return natural
+      .map((row, i) => ({ row, r: rank.get(rowKey(row, i)) ?? Number.MAX_SAFE_INTEGER, i }))
+      .sort((a, b) => a.r - b.r || a.i - b.i)
+      .map((x) => x.row);
+  });
+
+  function hold(on: boolean): void {
+    if (on === holding) return;
+    heldOrder = on ? sortedRows.map((row, i) => rowKey(row, i)) : [];
+    holding = on;
+  }
+
+  function liveValue(col: TableColumn<R>, row: R): unknown {
+    return col.text ? col.text(row) : (row as Record<string, unknown>)[col.key];
+  }
+
   function formatCell(col: TableColumn<R>, row: R): string {
     if (col.text) return String(col.text(row));
-    const raw = row[col.key];
+    const raw = (row as Record<string, unknown>)[col.key];
     return raw === undefined || raw === null ? '–' : String(raw);
   }
 </script>
 
-<div class={['u-table-wrap', className].filter(Boolean).join(' ')}>
-  <table class={['u-table', dense ? 'is-dense' : ''].filter(Boolean).join(' ')}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class={['u-table-wrap', className].filter(Boolean).join(' ')}
+  onpointerenter={() => hold(true)}
+  onpointerleave={() => hold(false)}
+  onfocusin={() => hold(true)}
+  onfocusout={(e) => {
+    if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) hold(false);
+  }}
+>
+  <table class={['u-table', dense ? 'is-dense' : '', onrowclick ? 'is-interactive' : ''].filter(Boolean).join(' ')}>
     <thead>
       <tr>
         {#each columns as col}
           {@const isSorted = sortState?.key === col.key}
           <th
+            scope="col"
             style:width={typeof col.width === 'number' ? `${col.width}px` : col.width}
+            aria-sort={col.sortable ? (isSorted ? (sortState?.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
             class={[
               col.num ? 'is-num' : '',
+              col.truncate ? 'is-truncate' : '',
+              col.optional ? 'is-optional' : '',
               col.sortable ? 'is-sortable' : '',
               isSorted ? 'is-sorted' : ''
             ]
               .filter(Boolean)
               .join(' ')}
-            onclick={() => toggleSort(col)}
           >
             {#if col.sortable}
-              <span class="u-th-sort">
-                <span>{col.label}</span>
-                <svg
-                  class={[
-                    'u-sort-mark',
-                    isSorted && sortState?.dir === 'asc' ? 'is-asc' : '',
-                    isSorted && sortState?.dir === 'desc' ? 'is-desc' : ''
-                  ]
+              <button type="button" class="u-th-sort" onclick={() => toggleSort(col)}>
+                <span class="u-th-label">{col.label}</span>
+                <Icon
+                  name="arrow-up"
+                  weight="bold"
+                  size={12}
+                  class={['u-sort-mark', isSorted ? 'is-on' : '', isSorted && sortState?.dir === 'desc' ? 'is-desc' : '']
                     .filter(Boolean)
                     .join(' ')}
-                  viewBox="0 0 7 10"
-                  aria-hidden="true"
-                >
-                  <path class="u-sort-up" d="M1 4L3.5 1.5L6 4" />
-                  <path class="u-sort-down" d="M1 6L3.5 8.5L6 6" />
-                </svg>
-              </span>
+                />
+              </button>
             {:else}
-              {col.label}
+              <span class="u-th-label">{col.label}</span>
             {/if}
           </th>
         {/each}
@@ -109,8 +166,23 @@
       </tr>
     </thead>
     <tbody>
-      {#if sortedRows.length === 0}
-        <tr>
+      {#if loading}
+        {#each Array(skeletonRows) as _, r}
+          <tr class="is-skel" aria-hidden="true">
+            {#each columns as col, c}
+              {@const w = col.num ? 36 + ((r * 7 + c * 13) % 5) * 8 : 42 + ((r * 17 + c * 29) % 9) * 6}
+              <td class={[col.num ? 'is-num' : '', col.optional ? 'is-optional' : ''].filter(Boolean).join(' ')}>
+                <span class="u-skel is-text" style:width="{Math.min(w, 92)}%" style:max-width="{col.num ? 72 : 220}px" style:--d="{Math.min(r, 10) * 35}ms"></span>
+                {#if c === 0 && col.render}
+                  <span class="u-skel is-text u-skel-sub" style:width="{30 + ((r * 11) % 4) * 8}%" style:max-width="120px" style:--d="{Math.min(r, 10) * 35}ms"></span>
+                {/if}
+              </td>
+            {/each}
+            {#if rowActions}<td class="u-td-actions"></td>{/if}
+          </tr>
+        {/each}
+      {:else if sortedRows.length === 0}
+        <tr class="is-empty">
           <td colspan={columns.length + (rowActions ? 1 : 0)} class="u-table-empty">
             {#if empty}
               {@render empty()}
@@ -124,15 +196,14 @@
           {@const key = rowKey(row, idx)}
           {@const isSelected = selected !== null && key === selected}
           <tr
-            class={[
-              onrowclick ? 'is-clickable' : '',
-              isSelected ? 'is-selected' : ''
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            animate:flip={moveOpts}
+            style:--row-delay={settled ? null : `${Math.min(idx, 14) * 16}ms`}
+            class={[onrowclick ? 'is-clickable' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ')}
+            aria-selected={onrowclick ? isSelected : undefined}
             tabindex={onrowclick ? 0 : undefined}
             onclick={() => onrowclick?.(row)}
             onkeydown={(e) => {
+              if (e.target !== e.currentTarget) return;
               if (onrowclick && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 onrowclick(row);
@@ -141,16 +212,21 @@
           >
             {#each columns as col}
               <td
+                use:flash={col.live ? liveValue(col, row) : undefined}
                 class={[
                   col.mono ? 'is-mono' : '',
                   col.num ? 'is-num' : '',
-                  col.muted ? 'is-muted' : ''
+                  col.muted ? 'is-muted' : '',
+                  col.truncate ? 'is-truncate' : '',
+                  col.optional ? 'is-optional' : ''
                 ]
                   .filter(Boolean)
                   .join(' ')}
               >
                 {#if col.render}
                   {@render col.render(row)}
+                {:else if col.truncate}
+                  <span class="u-cell-truncate" title={formatCell(col, row)}>{formatCell(col, row)}</span>
                 {:else}
                   {formatCell(col, row)}
                 {/if}
@@ -168,4 +244,7 @@
       {/if}
     </tbody>
   </table>
+  {#if footer && !loading}
+    <div class="u-table-foot">{@render footer()}</div>
+  {/if}
 </div>

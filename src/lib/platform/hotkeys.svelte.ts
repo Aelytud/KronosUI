@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 export interface HotkeyRegistration {
   id: number;
   combo: string;
@@ -73,7 +75,11 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 let nextId = 1;
-const registry = $state<HotkeyRegistration[]>([]);
+// Plain array: registering from inside an $effect must not make that effect
+// depend on the registry. `version` lets ShortcutHelp re-read it reactively.
+const registry: HotkeyRegistration[] = [];
+let version = $state(0);
+const bump = () => untrack(() => (version += 1));
 let pendingStep: string | null = null;
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 let listenerAttached = false;
@@ -148,15 +154,18 @@ export function registerHotkey(
     handler
   };
   registry.push(entry);
+  bump();
 
   return () => {
-    const idx = registry.findIndex((item) => item.id === entry.id);
+    const idx = registry.indexOf(entry);
     if (idx >= 0) {
       registry.splice(idx, 1);
+      bump();
     }
   };
 }
 
 export function getRegisteredHotkeys(): readonly HotkeyRegistration[] {
-  return registry;
+  void version;
+  return registry.slice();
 }

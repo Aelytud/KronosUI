@@ -1,7 +1,22 @@
 <script lang="ts">
-  import type { BarDatum, ChartThreshold } from '../platform/types.js';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import uPlot from 'uplot';
+  import type { BarDatum, BarStack, ChartThreshold } from '../platform/types.js';
   import AsciiField from './AsciiField.svelte';
-  import Skeleton from './Skeleton.svelte';
+  import ChartSkeleton from './ChartSkeleton.svelte';
+  import { compact, fmtValue } from './chart-kit.js';
+  import {
+    alphaColor,
+    calcSeriesStats,
+    overlaysPlugin,
+    publishCursor,
+    readChartPalette,
+    subscribeCursor,
+    watchThemeChange,
+    yAxisSize,
+    type ChartPalettePreset,
+    type ResolvedChartPalette
+  } from './uplot-kit.js';
 
   interface Props {
     data: BarDatum[];
@@ -12,7 +27,13 @@
     series?: string;
     color?: string;
     thresholds?: ChartThreshold[];
+    /** Stack each bar from `data[i].parts` (Grafana logs volume by level). */
+    stack?: BarStack[];
     legend?: boolean;
+    /** Cross-panel crosshair sync group (`false` to disable). */
+    syncGroup?: string | false;
+    /** Grafana series color palette preset. */
+    palette?: ChartPalettePreset;
     loading?: boolean;
     emptyTitle?: string;
     emptyDescription?: string;
@@ -20,213 +41,491 @@
 
   let {
     data,
-    every = 4,
+    every = 1,
     unit = '',
     height = 200,
     label,
     series = 'Value',
-    color = 'var(--series-1)',
+    color,
     thresholds = [],
+    stack = [],
     legend = true,
+    syncGroup = 'kronos',
+    palette = 'classic',
     loading = false,
     emptyTitle = 'No data recorded',
     emptyDescription = 'Buckets appear as requests are served.'
   }: Props = $props();
 
   const uid = $props.id();
-  const SVG_W = 640;
-  const PAD_L = 44;
-  const PAD_R = 12;
-  const PAD_T = 14;
-  const PAD_B = 24;
 
+  let chartRootEl = $state<HTMLDivElement | null>(null);
+  let mountEl = $state<HTMLDivElement | null>(null);
+  let measuredW = $state(0);
   let hoverIdx = $state<number | null>(null);
+  /** The pointer is over this chart (not a cursor synced from a sibling). */
+  let hoverLocal = $state(false);
+  let pinned = $state(false);
+  let plotHostEl = $state<HTMLDivElement | null>(null);
+  let pointerY = $state(0);
+  let tipW = $state(0);
+  let tipH = $state(0);
+  let zoomRange = $state<[number, number] | null>(null);
+  let resolvedPal = $state<ResolvedChartPalette>(readChartPalette(null));
 
-  const plotW = $derived(SVG_W - PAD_L - PAD_R);
-  const plotH = $derived(Math.max(70, height - PAD_T - PAD_B));
+  let uInst: uPlot | null = null;
+  let axisW = $state(48);
+  let lastStructureKey = '';
+  let syncingExternal = false;
 
-  const maxVal = $derived.by(() => {
-    const raw = Math.max(
-      1,
-      ...data.map((d) => d.value),
-      ...thresholds.map((t) => t.value)
-    );
-    const exp = Math.pow(10, Math.floor(Math.log10(raw)));
-    const step = Math.ceil(raw / exp / 4) * exp || 1;
-    return Math.ceil(raw / (step || 1)) * (step || 1);
-  });
+  const visLo = $derived(zoomRange ? Math.max(0, Math.floor(zoomRange[0])) : 0);
+  const visHi = $derived(zoomRange ? Math.min(Math.max(0, data.length - 1), Math.ceil(zoomRange[1])) : Math.max(0, data.length - 1));
+  const isZoomed = $derived(
+    zoomRange !== null && data.length > 2 && (visLo > 0 || visHi < data.length - 1)
+  );
 
-  function yAt(v: number): number {
-    return PAD_T + plotH - (v / (maxVal || 1)) * plotH;
+  function baseColor(): string {
+    if (color && !color.startsWith('var(')) return color;
+    return resolvedPal.series[0];
   }
 
-  const slotW = $derived(data.length > 0 ? plotW / data.length : plotW);
-  const barW = $derived(Math.max(3, slotW * 0.8));
+  function cssKeyColor(): string {
+    return color ?? 'var(--series-1)';
+  }
 
-  function barTone(value: number): 'warning' | 'danger' | null {
-    const sorted = thresholds.slice().sort((a, b) => b.value - a.value);
-    for (const th of sorted) {
-      if (value >= th.value) return th.tone;
+  function toneOf(value: number): 'warning' | 'danger' | null {
+    const hit = thresholds.slice().sort((a, b) => b.value - a.value).find((t) => value >= t.value);
+    return hit?.tone ?? null;
+  }
+
+  const stacked = $derived(stack.length > 0);
+
+  function stackColor(st: BarStack): string {
+    if (st.color && !st.color.startsWith('var(')) return st.color;
+    const name = st.tone === 'muted' ? '--data-muted' : st.tone ? `--${st.tone}` : (st.color?.slice(4, -1) ?? '--series-1');
+    const v = chartRootEl ? getComputedStyle(chartRootEl).getPropertyValue(name).trim() : '';
+    return v || resolvedPal.series[0];
+  }
+
+  function stackCss(st: BarStack): string {
+    if (st.color) return st.color;
+    return st.tone === 'muted' ? 'var(--data-muted)' : `var(--${st.tone ?? 'series-1'})`;
+  }
+
+  /** Cumulative sum of the first k+1 parts of bar i. */
+  function cum(i: number, k: number): number {
+    const parts = data[i]?.parts ?? [];
+    let sum = 0;
+    for (let j = 0; j <= k; j++) sum += parts[j] ?? 0;
+    return sum;
+  }
+
+  function buildAlignedData(): uPlot.AlignedData {
+    const x = Array.from({ length: data.length }, (_, i) => i);
+    if (!stacked) return [x, data.map((d) => d.value)];
+    // Tallest (all layers) first, so each lower layer paints over it: a visual stack.
+    const ys = stack.map((_, n) => {
+      const k = stack.length - 1 - n;
+      return data.map((_, i) => cum(i, k));
+    });
+    return [x, ...ys];
+  }
+
+  // Custom bar path builder that keeps Grafana bars crisp + colors bars exceeding thresholds
+  function buildPlot(): void {
+    if (!mountEl || data.length === 0) return;
+    uInst?.destroy();
+    uInst = null;
+
+    resolvedPal = readChartPalette(chartRootEl);
+    const width = Math.max(260, measuredW || mountEl.clientWidth || 640);
+    const yAxisW = yAxisSize([...data.map((d) => d.value), ...thresholds.map((t) => t.value)], unit, false);
+    axisW = yAxisW;
+    const barPaths = uPlot.paths.bars?.({ size: [0.72, 26], radius: 0.08 });
+
+    const opts: uPlot.Options = {
+      width,
+      height,
+      legend: { show: false },
+      padding: [10, 18, 0, 0],
+      cursor: {
+        drag: { x: true, y: false, setScale: true },
+        points: { show: false }
+      },
+      scales: {
+        x: {
+          time: false,
+          range: (_u, min, max) => [min - 0.5, max + 0.5]
+        },
+        y: {
+          auto: true,
+          range: (_u, min, max) => [Math.min(0, min), Math.max(max, ...thresholds.map((t) => t.value * 1.05), 1) * 1.08]
+        }
+      },
+      axes: [
+        {
+          stroke: () => resolvedPal.inkMuted,
+          font: `400 11.5px ${resolvedPal.fontSans}`,
+          gap: 6,
+          size: 26,
+          grid: {
+            show: true,
+            stroke: () => alphaColor(resolvedPal.ink, 0.05),
+            width: 1
+          },
+          ticks: { show: false },
+          splits: (u) => {
+            const min = Math.max(0, Math.ceil(u.scales.x?.min ?? 0));
+            const max = Math.min(data.length - 1, Math.floor(u.scales.x?.max ?? data.length - 1));
+            const span = Math.max(1, max - min);
+            const targetCols = Math.max(3, Math.floor((width - yAxisW) / 90));
+            const step = Math.max(every, Math.ceil(span / targetCols));
+            const out: number[] = [];
+            for (let i = min; i <= max; i += step) out.push(i);
+            return out;
+          },
+          values: (_u, splits) => splits.map((v) => data[Math.round(v)]?.label ?? '')
+        },
+        {
+          stroke: () => resolvedPal.inkMuted,
+          font: `400 11.5px ${resolvedPal.fontSans}`,
+          gap: 8,
+          size: yAxisW,
+          grid: {
+            show: true,
+            stroke: () => alphaColor(resolvedPal.ink, 0.08),
+            width: 1
+          },
+          ticks: { show: false },
+          values: (_u, splits) =>
+            splits.map((v) => (v === 0 ? `0${unit ? ` ${unit}` : ''}` : `${compact(v)}${unit ? ` ${unit}` : ''}`))
+        }
+      ],
+      series: [
+        { label: 'Bucket' },
+        ...(stacked
+          ? stack.map((_, n) => {
+              const st = stack[stack.length - 1 - n]!;
+              return {
+                label: st.name,
+                paths: barPaths,
+                stroke: () => stackColor(st),
+                width: 1,
+                // Opaque, so lower layers don't bleed through the ones painted under them.
+                fill: () => stackColor(st),
+                points: { show: false }
+              } satisfies uPlot.Series;
+            })
+          : [
+              {
+                label: series,
+                paths: barPaths,
+                stroke: () => baseColor(),
+                width: 1,
+                fill: () => alphaColor(baseColor(), 0.72),
+                points: { show: false }
+              } satisfies uPlot.Series
+            ])
+      ],
+      plugins: [
+        overlaysPlugin({
+          getPalette: () => resolvedPal,
+          getThresholds: () => thresholds,
+          getAnnotations: () => [],
+          getUnit: () => unit,
+          getHoverIdx: () => hoverIdx,
+          getBarCount: () => data.length
+        }),
+        // Highlight threshold-crossing bars + hovered bar crisply in Canvas2D
+        {
+          hooks: {
+            drawSeries: [
+              (u, si) => {
+                if (si !== 1 || thresholds.length === 0 || stacked) return;
+                const ctx = u.ctx;
+                const { left, top, width: bw, height: bh } = u.bbox;
+                const xMin = u.scales.x?.min ?? -0.5;
+                const xMax = u.scales.x?.max ?? data.length - 0.5;
+                const span = Math.max(1, xMax - xMin);
+                const slot = bw / span;
+                const w = Math.max(2, Math.min(26, slot * 0.72));
+                const baseY = u.valToPos(Math.max(0, u.scales.y?.min ?? 0), 'y', true);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(left, top, bw, bh);
+                ctx.clip();
+
+                for (let i = 0; i < data.length; i++) {
+                  const val = data[i]!.value;
+                  const tone = toneOf(val);
+                  if (!tone && hoverIdx !== i) continue;
+                  const c = tone ? (tone === 'danger' ? resolvedPal.danger : resolvedPal.warning) : baseColor();
+                  const cx = u.valToPos(i, 'x', true);
+                  const ty = u.valToPos(val, 'y', true);
+                  const h = Math.max(1.5, baseY - ty);
+                  ctx.fillStyle = alphaColor(c, hoverIdx === i ? 0.96 : 0.78);
+                  ctx.fillRect(cx - w / 2, ty, w, h);
+                  ctx.strokeStyle = c;
+                  ctx.lineWidth = window.devicePixelRatio || 1;
+                  ctx.strokeRect(cx - w / 2, ty, w, h);
+                }
+                ctx.restore();
+              }
+            ]
+          }
+        }
+      ],
+      hooks: {
+        setCursor: [
+          (u) => {
+            if (pinned) return;
+            const idx = u.cursor.idx;
+            const valid = typeof idx === 'number' && idx >= 0 && idx < data.length ? idx : null;
+            hoverIdx = valid;
+            if (!syncingExternal) hoverLocal = valid !== null;
+            if (typeof u.cursor.top === 'number' && u.cursor.top >= 0) pointerY = u.cursor.top;
+            if (!syncingExternal) publishCursor(syncGroup, uid, valid);
+          }
+        ],
+        setScale: [
+          (u, key) => {
+            if (key !== 'x') return;
+            const mn = u.scales.x?.min ?? 0;
+            const mx = u.scales.x?.max ?? data.length - 1;
+            if (mn <= 0.5 && mx >= data.length - 1.5) zoomRange = null;
+            else zoomRange = [mn, mx];
+          }
+        ]
+      }
+    };
+
+    mountEl.innerHTML = '';
+    uInst = new uPlot(opts, buildAlignedData(), mountEl);
+    lastStructureKey = `${series}::${palette}::${height}::${color ?? ''}::${stack.map((st) => st.name).join('|')}`;
+  }
+
+  function resetZoom(): void {
+    zoomRange = null;
+    if (uInst && data.length > 0) {
+      uInst.setScale('x', { min: -0.5, max: data.length - 0.5 });
     }
-    return null;
   }
 
-  const stats = $derived.by(() => {
-    if (data.length === 0) return { mean: '–', max: '–', last: '–' };
-    const values = data.map((d) => d.value);
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const max = Math.max(...values);
-    const last = values[values.length - 1] ?? 0;
-    const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-    const u = unit ? ` ${unit}` : '';
-    return { mean: `${fmt(mean)}${u}`, max: `${fmt(max)}${u}`, last: `${fmt(last)}${u}` };
+  $effect(() => {
+    void data;
+    void thresholds;
+    void palette;
+    void height;
+    void color;
+    void stack;
+    void loading;
+
+    if (loading || data.length === 0 || !mountEl) {
+      if (uInst) {
+        uInst.destroy();
+        uInst = null;
+        lastStructureKey = '';
+      }
+      return;
+    }
+
+    const structKey = `${series}::${palette}::${height}::${color ?? ''}::${stack.map((st) => st.name).join('|')}`;
+    untrack(() => {
+      if (!uInst || structKey !== lastStructureKey) {
+        buildPlot();
+      } else {
+        uInst.setData(buildAlignedData(), !isZoomed);
+      }
+    });
   });
 
-  const hoveredDatum = $derived(hoverIdx !== null ? data[hoverIdx] : undefined);
+  $effect(() => {
+    const w = measuredW;
+    if (!uInst || w <= 0) return;
+    untrack(() => {
+      uInst?.setSize({ width: Math.max(260, w), height });
+    });
+  });
+
+  onMount(() => {
+    const stopTheme = watchThemeChange(() => {
+      resolvedPal = readChartPalette(chartRootEl);
+      uInst?.redraw();
+    });
+    const stopSync = subscribeCursor(syncGroup, (src, idx) => {
+      if (src === uid || !uInst || pinned) return;
+      syncingExternal = true;
+      hoverLocal = false;
+      try {
+        if (idx === null || idx < 0 || idx >= data.length) {
+          uInst.setCursor({ left: -10, top: -10 }, false);
+          hoverIdx = null;
+        } else {
+          const left = uInst.valToPos(idx, 'x');
+          uInst.setCursor({ left, top: -1 }, false);
+          hoverIdx = idx;
+        }
+      } finally {
+        syncingExternal = false;
+      }
+    });
+    return () => {
+      stopTheme();
+      stopSync();
+    };
+  });
+
+  /* ---------- Click-to-pin, Esc to release or leave the zoom ---------- */
+  function onPlotClick(): void {
+    if (pinned) pinned = false;
+    else if (hoverIdx !== null && hoverLocal) pinned = true;
+  }
+  function onWindowDown(event: PointerEvent): void {
+    if (pinned && plotHostEl && !plotHostEl.contains(event.target as Node)) {
+      pinned = false;
+      hoverIdx = null;
+      hoverLocal = false;
+    }
+  }
+  function onWindowKey(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    if (pinned) {
+      pinned = false;
+      hoverIdx = null;
+      hoverLocal = false;
+    } else if (isZoomed) {
+      resetZoom();
+    }
+  }
+
+  onDestroy(() => {
+    uInst?.destroy();
+    uInst = null;
+  });
+
+  const hovered = $derived(hoverIdx !== null ? data[hoverIdx] : undefined);
+  const hoveredTone = $derived(hovered ? toneOf(hovered.value) : null);
+
+  const tipPos = $derived.by(() => {
+    if (hoverIdx === null || !hovered || !uInst) return { x: 0, y: 0 };
+    const bboxLeftCss = uInst.bbox.left / (window.devicePixelRatio || 1);
+    const bboxTopCss = uInst.bbox.top / (window.devicePixelRatio || 1);
+    const hx = bboxLeftCss + uInst.valToPos(hoverIdx, 'x');
+    const w = measuredW || 640;
+    const right = hx + 16 + tipW <= w;
+    const x = right ? hx + 16 : hx - 16 - tipW;
+    const y = Math.max(4, Math.min(height - tipH, bboxTopCss + pointerY - tipH / 2));
+    return { x: Math.max(4, x), y };
+  });
+
+  const stats = $derived.by(() =>
+    calcSeriesStats(
+      data.map((d) => d.value),
+      visLo,
+      visHi
+    )
+  );
 </script>
 
-<div class={['u-chart', 'u-bars', 'is-live', hoverIdx !== null ? 'has-focus' : ''].filter(Boolean).join(' ')}>
+<svelte:window onpointerdown={onWindowDown} onkeydown={onWindowKey} />
+
+<div
+  bind:this={chartRootEl}
+  class={['u-chart', 'u-bars', 'is-live', hoverIdx !== null && 'has-focus', pinned && 'is-pinned'].filter(Boolean).join(' ')}
+  data-palette={palette}
+  bind:clientWidth={measuredW}
+>
   {#if loading}
-    <div class="u-chart-skel" style:height="{height}px">
-      {#each [0, 1, 2] as _}
-        <div class="u-chart-skel-row"><Skeleton width={28} /><i></i></div>
-      {/each}
-      <Skeleton class="u-chart-skel-plot" height="45%" />
-    </div>
+    <ChartSkeleton kind="bars" {height} series={stack?.length ?? 1} legend={legend ? 'line' : false} />
   {:else if data.length === 0}
     <div class="u-chart-empty" style:height="{height}px">
       <AsciiField pattern="grain" fade="edges" />
       <p><b>{emptyTitle}</b> — {emptyDescription}</p>
     </div>
   {:else}
-    <div style="position: relative;">
-      <svg
-        viewBox="0 0 {SVG_W} {height}"
-        style="width: 100%; height: auto;"
-        role="img"
-        aria-label={label}
-      >
-        <defs>
-          <linearGradient id="{uid}-bar-main" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color={color} stop-opacity="0.55" />
-            <stop offset="100%" stop-color={color} stop-opacity="0.12" />
-          </linearGradient>
-          <linearGradient id="{uid}-bar-warn" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--warning)" stop-opacity="0.55" />
-            <stop offset="100%" stop-color="var(--warning)" stop-opacity="0.12" />
-          </linearGradient>
-          <linearGradient id="{uid}-bar-danger" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--danger)" stop-opacity="0.55" />
-            <stop offset="100%" stop-color="var(--danger)" stop-opacity="0.12" />
-          </linearGradient>
-        </defs>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div
+      class="u-ts-plot"
+      bind:this={plotHostEl}
+      onpointerleave={() => {
+        hoverLocal = false;
+        if (pinned) return;
+        hoverIdx = null;
+        publishCursor(syncGroup, uid, null);
+      }}
+      onclick={onPlotClick}
+      ondblclick={() => {
+        pinned = false;
+        resetZoom();
+      }}
+    >
+      <div class="u-uplot-host" bind:this={mountEl} role="img" aria-label={label}></div>
 
-        {#each thresholds as th}
-          {@const ty = yAt(th.value)}
-          <rect
-            class="u-th-band is-{th.tone}"
-            x={PAD_L}
-            y={PAD_T}
-            width={plotW}
-            height={Math.max(0, ty - PAD_T)}
-          />
-        {/each}
+      {#if isZoomed}
+        <div class="u-chart-zoom" style:left="{axisW + 8}px">
+          <span class="u-chart-zoom-info">{data[visLo]?.label ?? ''} – {data[visHi]?.label ?? ''}</span>
+          <button type="button" class="u-chart-reset" onclick={resetZoom}>Reset zoom</button>
+        </div>
+      {/if}
 
-        {#each [0, 0.5, 1] as f, idx}
-          {@const val = Math.round(maxVal * f)}
-          {@const y = yAt(val)}
-          <line
-            class={['u-grid', idx === 0 ? 'is-base' : ''].filter(Boolean).join(' ')}
-            x1={PAD_L}
-            x2={PAD_L + plotW}
-            y1={y}
-            y2={y}
-          />
-          <text class="u-axis" x={PAD_L - 6} y={y + 4} text-anchor="end">
-            {val}{unit ? ` ${unit}` : ''}
-          </text>
-        {/each}
-
-        {#each data as d, i}
-          {@const bx = PAD_L + i * slotW + (slotW - barW) / 2}
-          {@const by = yAt(d.value)}
-          {@const bh = Math.max(1, yAt(0) - by)}
-          {@const tone = barTone(d.value)}
-          {@const edgeColor = tone ? `var(--${tone})` : color}
-          {@const fillGrad = tone === 'danger' ? `${uid}-bar-danger` : tone === 'warning' ? `${uid}-bar-warn` : `${uid}-bar-main`}
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <g
-            class={['u-bar', hoverIdx === i ? 'is-hover' : ''].filter(Boolean).join(' ')}
-            onmouseenter={() => (hoverIdx = i)}
-            onmouseleave={() => (hoverIdx = null)}
-          >
-            <rect
-              class={['u-bar-hit', hoverIdx === i ? 'is-on' : ''].filter(Boolean).join(' ')}
-              x={PAD_L + i * slotW}
-              y={PAD_T}
-              width={slotW}
-              height={plotH}
-            />
-            <rect
-              class="u-bar-body"
-              x={bx}
-              y={by}
-              width={barW}
-              height={bh}
-              fill="url(#{fillGrad})"
-            />
-            <path
-              class="u-bar-edge"
-              d="M{bx},{by} H{bx + barW}"
-              style:stroke={edgeColor}
-            />
-          </g>
-          {#if d.label && i % every === 0}
-            <text class="u-axis" x={PAD_L + i * slotW + slotW / 2} y={height - 6} text-anchor="middle">
-              {d.label}
-            </text>
-          {/if}
-        {/each}
-
-        {#each thresholds as th}
-          {@const ty = yAt(th.value)}
-          <g class="u-th is-{th.tone}">
-            <line x1={PAD_L} x2={PAD_L + plotW} y1={ty} y2={ty} />
-            {#if th.label}
-              <text x={PAD_L + plotW - 4} y={ty - 4} text-anchor="end">{th.label}</text>
-            {/if}
-          </g>
-        {/each}
-      </svg>
-
-      {#if hoverIdx !== null && hoveredDatum}
-        {@const leftPct = ((PAD_L + hoverIdx * slotW + slotW / 2) / SVG_W) * 100}
-        {@const flip = hoverIdx > data.length / 2}
+      {#if hoverIdx !== null && hovered && (hoverLocal || pinned)}
         <div
-          class="u-tip"
-          style:top="10px"
-          style:left={flip ? undefined : `calc(${leftPct}% + 8px)`}
-          style:right={flip ? `calc(${100 - leftPct}% + 8px)` : undefined}
+          class={['u-viz-tip', pinned && 'is-pinned']}
+          bind:offsetWidth={tipW}
+          bind:offsetHeight={tipH}
+          style:transform="translate3d({tipPos.x.toFixed(0)}px, {tipPos.y.toFixed(0)}px, 0)"
+          role="tooltip"
         >
-          <div class="u-tip-title">{hoveredDatum.tip ?? hoveredDatum.label ?? `Bucket ${hoverIdx + 1}`}</div>
-          <div class="u-tip-row">
-            <span class="u-key" style:background={color}></span>
-            <span>{series}</span>
-            <b>{hoveredDatum.value}{unit ? ` ${unit}` : ''}</b>
+          <div class="u-viz-tip-head">{hovered.tip ?? hovered.label ?? `Bucket ${hoverIdx + 1}`}</div>
+          <div class="u-viz-tip-body">
+            {#if stacked}
+              {#each stack.map((st, k) => ({ st, k })).reverse() as { st, k } (st.name)}
+                <div class="u-viz-tip-row">
+                  <span class="u-viz-key" style:--key={stackCss(st)}></span>
+                  <span class="u-viz-tip-name">{st.name}</span>
+                  <span class="u-viz-tip-val">{fmtValue(hovered.parts?.[k] ?? 0, unit)}</span>
+                </div>
+              {/each}
+              <div class="u-viz-tip-row is-total">
+                <span class="u-viz-key is-blank"></span>
+                <span class="u-viz-tip-name">Total</span>
+                <span class="u-viz-tip-val">{fmtValue(hovered.value, unit)}</span>
+              </div>
+            {:else}
+              <div class="u-viz-tip-row is-active">
+                <span class="u-viz-key" style:--key={hoveredTone ? `var(--${hoveredTone})` : cssKeyColor()}></span>
+                <span class="u-viz-tip-name">{series}</span>
+                <span class="u-viz-tip-val">{fmtValue(hovered.value, unit)}</span>
+              </div>
+            {/if}
           </div>
+          {#if pinned}
+            <div class="u-viz-tip-foot">Pinned · click or Esc to release</div>
+          {/if}
         </div>
       {/if}
     </div>
 
     {#if legend}
       <div class="u-bars-legend">
-        <span class="u-bars-name">
-          <span class="u-key" style:background={color}></span>
-          <span>{series}</span>
-        </span>
-        <span class="u-bars-stat"><span>Mean</span>{stats.mean}</span>
-        <span class="u-bars-stat"><span>Max</span>{stats.max}</span>
-        <span class="u-bars-stat"><span>Last</span>{stats.last}</span>
+        {#if stacked}
+          <span class="u-bars-name">
+            {#each stack as st (st.name)}
+              <span class="u-bars-layer"><span class="u-viz-key" style:--key={stackCss(st)}></span>{st.name}</span>
+            {/each}
+          </span>
+        {:else}
+          <span class="u-bars-name">
+            <span class="u-viz-key" style:--key={cssKeyColor()}></span>
+            <span>{series}</span>
+          </span>
+        {/if}
+        <span class="u-bars-stat"><span>Min</span>{fmtValue(stats.min, unit)}</span>
+        <span class="u-bars-stat"><span>Mean</span>{fmtValue(stats.mean, unit)}</span>
+        <span class="u-bars-stat"><span>p95</span>{fmtValue(stats.p95, unit)}</span>
+        <span class="u-bars-stat"><span>Max</span>{fmtValue(stats.max, unit)}</span>
+        <span class="u-bars-stat"><span>Last</span>{fmtValue(stats.last, unit)}</span>
       </div>
     {/if}
   {/if}

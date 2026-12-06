@@ -35,7 +35,7 @@ interface TokensJson {
   size: { tokens: FlatToken[] };
 }
 
-const DARK_THEMES = new Set(['graphite', 'ink', 'coal']);
+const DARK_THEMES = new Set(['true-dark', 'dark']);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const outDir = path.join(repoRoot, 'src', 'lib', 'styles', 'generated');
@@ -114,6 +114,7 @@ function main(): void {
   // 3. Generate src/lib/styles/generated/fonts.css
   const fontsCss = [
     '/* Self-hosted IBM Plex font imports for KronosUI (no external CDN). */',
+    '@import "@fontsource-variable/inter/index.css";',
     '@import "@fontsource/ibm-plex-sans/400.css";',
     '@import "@fontsource/ibm-plex-sans/500.css";',
     '@import "@fontsource/ibm-plex-sans/600.css";',

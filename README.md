@@ -2,17 +2,19 @@
 
 # KronosUI
 
-A universal Svelte 5 + TypeScript UI system (`@aelytud/kronos-ui`) for Aelytud infrastructure tools (`Keto-Workspace`, `Autoland`, `Halcyon-Panel`, `Homemanager`, and future apps). Warm dark/light themes, self-hosted IBM Plex typography, keyboard-first navigation (`⌘K`), a tmux-style status line, and a shared `<KronosShell>` across every application.
+A universal Svelte 5 + TypeScript UI system (`@aelytud/kronos-ui`) for Aelytud infrastructure tools (`Keto-Workspace`, `Autoland`, `Halcyon-Panel`, `Homemanager`, and future apps). Cloudflare- and UniFi-derived dark/light themes, self-hosted Inter and IBM Plex Mono, keyboard-first navigation (`⌘K`), a tmux-style status line, and a shared `<KronosShell>` across every application.
 
 ## Structure
 
 | Path | Description |
 | --- | --- |
-| [`tokens/tokens.json`](tokens/tokens.json) | Single source of truth for all 6 themes (`graphite`, `ink`, `coal`, `paper`, `ash`, `frost`), spacing, radii, shadows, and typography |
+| [`tokens/tokens.json`](tokens/tokens.json) | Single source of truth for all 3 themes (`true-dark`, `light`, `dark`), spacing, radii, shadows, and typography |
 | [`scripts/build-tokens.ts`](scripts/build-tokens.ts) | Generates `tokens.css`, Tailwind v4 `@theme` (`tailwind.css`), and self-hosted `@fontsource` `fonts.css` |
 | [`src/lib/`](src/lib) | Packaged `@aelytud/kronos-ui` library (Svelte 5 components, `KronosShell`, theme sync, hotkey engine, toast store) |
 | [`src/cli/kronos-lint.ts`](src/cli/kronos-lint.ts) | `kronos-lint` CLI enforcing `docs/guidelines.md` rules |
-| [`src/routes/`](src/routes) | Live SvelteKit playground (`npm run dev`) |
+| [`src/routes/`](src/routes) | Example console built only from the kit (`npm run dev`): network, compute, edge and observability pages |
+| [`src/demo/`](src/demo) | Client side of the example: typed API calls, a reactive cache fed by server-sent events, formatting |
+| [`mock/`](mock) | Mock backend served by Vite under `/api` (REST + `/api/stream` SSE): two sites, devices, clients, hosts, DNS, analytics and alert rules, ticking every 2 s |
 | [`docs/`](docs) | Design guidelines (`docs/guidelines.md`) and component documentation |
 
 ## Development
@@ -62,5 +64,5 @@ Then install it in the target app (`web/package.json`):
 
 ## Linting & Themes
 
-- Themes: `graphite` (default), `ink`, `coal`, `paper`, `ash`, `frost` set via `data-theme` on `<html>`.
+- Themes: `true-dark` (default), `light`, `dark` set via `data-theme` on `<html>`.
 - Run `npx kronos-lint src` in any app to enforce Kronos guidelines (no raw hex colors outside `tokens.json`, no `transition: all`, no `uppercase` / `tracking-`, no `outline: none`, max `z-index: 50`).

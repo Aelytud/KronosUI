@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Button from './Button.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     total: number;
@@ -37,29 +37,43 @@
   }
 </script>
 
-<div class="u-pager" aria-label="Pagination">
-  <span class="u-pager-info u-num">
-    {startItem}–{endItem} of {total}
+<nav class="u-pager" aria-label="Pagination">
+  <span class="u-pager-info">
+    <b>{startItem}–{endItem}</b> of {total}
   </span>
   <span class="u-spacer"></span>
-  <Button size="sm" variant="ghost" disabled={page <= 1} onclick={() => go(page - 1)}>
-    Prev
-  </Button>
-  {#each tokens as tok}
-    {#if tok === 'gap'}
-      <span class="u-pager-gap" aria-hidden="true">…</span>
-    {:else}
-      <button
-        type="button"
-        class={['u-pager-page', page === tok ? 'is-on' : ''].filter(Boolean).join(' ')}
-        aria-current={page === tok ? 'page' : undefined}
-        onclick={() => go(tok)}
-      >
-        {tok}
-      </button>
-    {/if}
-  {/each}
-  <Button size="sm" variant="ghost" disabled={page >= totalPages} onclick={() => go(page + 1)}>
-    Next
-  </Button>
-</div>
+  <span class="u-pager-group">
+    <button
+      type="button"
+      class="u-pager-step"
+      aria-label="Previous page"
+      disabled={page <= 1}
+      onclick={() => go(page - 1)}
+    >
+      <Icon name="chevron-left" />
+    </button>
+    {#each tokens as tok}
+      {#if tok === 'gap'}
+        <span class="u-pager-gap" aria-hidden="true">…</span>
+      {:else}
+        <button
+          type="button"
+          class={['u-pager-page', page === tok ? 'is-on' : ''].filter(Boolean).join(' ')}
+          aria-current={page === tok ? 'page' : undefined}
+          onclick={() => go(tok)}
+        >
+          {tok}
+        </button>
+      {/if}
+    {/each}
+    <button
+      type="button"
+      class="u-pager-step"
+      aria-label="Next page"
+      disabled={page >= totalPages}
+      onclick={() => go(page + 1)}
+    >
+      <Icon name="chevron" />
+    </button>
+  </span>
+</nav>

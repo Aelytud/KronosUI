@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   interface Props {
     label?: string;
     hint?: string;
@@ -63,12 +64,14 @@
       disabled={disabled || (min !== undefined && value <= min)}
       onclick={() => apply(value - step)}
     >
-      −
+      <Icon name="minus" size={14} />
     </button>
+    <span class="u-number-value">
     <input
       id={inputId}
       type="number"
       class="is-mono"
+      style:width="{Math.max(2, String(value).length) + 1}ch"
       {value}
       {step}
       {min}
@@ -79,6 +82,7 @@
     {#if unit}
       <span class="u-input-suffix">{unit}</span>
     {/if}
+    </span>
     <button
       type="button"
       class="u-number-btn"
@@ -86,7 +90,7 @@
       disabled={disabled || (max !== undefined && value >= max)}
       onclick={() => apply(value + step)}
     >
-      +
+      <Icon name="plus" size={14} />
     </button>
   </div>
   {#if error}

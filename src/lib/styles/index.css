@@ -1,3 +1,10 @@
 @import "./generated/fonts.css";
 @import "./generated/tokens.css";
 @import "./kronos.css";
+@import "./parts/shell.css";
+@import "./parts/surfaces.css";
+@import "./parts/controls.css";
+@import "./parts/overlays.css";
+@import "./parts/table.css";
+@import "./parts/charts.css";
+@import "./parts/icons.css";

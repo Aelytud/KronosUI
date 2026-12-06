@@ -1,12 +1,30 @@
 # Topology
 
-A network diagram, not a card grid: zones, devices and the links between them, drawn on a dotted canvas.
+A network diagram on a drawing-board canvas: devices as component cards, the links between them, and framed groups. Pan by dragging, zoom with the wheel or pinch, `F` or double-click fits.
 
-- **Zones** (`zones: [{ x, y, w, h, label }]`) group devices by network or role (“Compute · VLAN 20”): dashed outline, `radius-lg`, label top-left.
-- **Nodes** (`Node`) are 152 × 52: a device glyph tile (`cloud`, `firewall`, `switch`, `server`, `nas`, `cluster`, `gpu`, all custom SVG), the name and the address. Healthy nodes show no status at all; `warning`/`danger` add a glyph badge on the tile and tint the border; idle nodes have a muted glyph.
-- **Links** (`links: [{ from, to, points, speed, state, label, ports, rate }]`) route orthogonally with 8px corners. Thickness is the speed (`10g` 2.5px, `1g` 1px, `virtual` dotted), colour the state (`active` with a slow flow, `idle` quiet, `degraded` in `warning`). The label sits above horizontal and beside vertical runs.
-- **Hover a node:** after 350 ms a card shows kind, status, CPU/RAM bars (warning ≥ 75 %, danger ≥ 90 %) and a fact line; everything not connected to it fades, its links light up and show the node's port names (`sfp3`, `ens1f0`).
-- **Hover a link:** both port names appear and a tooltip gives `from port → to port`, speed and current rate.
-- Zoom controls bottom left, a legend of line styles bottom right. Two text styles inside a node, one colour (the status).
+```svelte
+<script>
+  import { Topology, TopologyNode, layoutTree, topoNodeHeight, TOPO_NODE } from '@aelytud/kronos-ui';
+</script>
+```
 
-Example: [`examples/Topology.html`](../../examples/Topology.html)
+- **Canvas:** a minor/major grid in world space (16 px, every fifth line stronger) that pans and scales with the view; minor lines fade out below ~70 % zoom.
+- **Layout:** `layoutTree(nodes, opts)` places a left-to-right tree. Runs of leaves under one parent (guests of a host) are packed into a framed grid (`packCols`, `packFrom`, `packGap`) with one drawn link to the frame; each leaf keeps a `ghost` link so hover paths still work. Pass `heights` for opened cards: the rest of the tree moves down and everything glides.
+- **Nodes** (`TopologyNode`, 184 × 48): a ringed shell around an inner card with icon, name, a count (shown from 2), and the address, or the state as a coloured word when it is `warning`/`danger`. A chevron opens a details section in place: label, dotted leader, value; `meter` rows draw a small load bar on the leader. Clicking the card selects it, the chevron only folds.
+- **Links** route orthogonally with rounded corners and end in a small arrow. Thickness is the speed (`10g`, `1g`, `virtual` dashed), colour the state (`active` with travelling packets, `idle` quiet, `degraded` in `warning`). Paths animate between layouts.
+- **Hover** a node: its upstream path and direct children light up, the rest dims. Hover a link: a tip with ports, speed and rate.
+- **Controls** bottom left: zoom, Fit, Legend, plus `extraControls` (e.g. Expand all). A minimap appears only when the graph does not fit.
+- Status is a coloured word, never a dot or a pill.
+
+| Topology prop | Notes |
+| --- | --- |
+| `width`, `height` | World size, usually from `layoutTree`. |
+| `links` | `TopoLink[]`: `from`, `to`, `points`, `speed`, `state`, `flow` (0..1), `rate`, `ghost`. |
+| `zones` | Group frames: `x`, `y`, `w`, `h`, `label`, `id` (lit/dimmed with hover paths). |
+| `legend` | Rows for the Legend popover. |
+| `activeNodeId` | Selected node; the view keeps it in sight. |
+| `fitKey` | Fit again when this changes (site, node count). |
+| `minimap` | Allow the minimap (default `true`). |
+| `extraControls` | Snippet after the built-in controls. |
+
+`bind:this` exposes `focusNode(id, zoom?)` and `fit()`.

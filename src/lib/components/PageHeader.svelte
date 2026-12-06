@@ -9,6 +9,8 @@
     title: string;
     breadcrumbs?: BreadcrumbItem[];
     meta?: MetaItem[];
+    /** Data for the meta line is still loading. */
+    loading?: boolean;
     description?: string;
     tabs?: TabItem[];
     activeTab?: string;
@@ -20,6 +22,7 @@
     title,
     breadcrumbs,
     meta,
+    loading = false,
     description,
     tabs,
     activeTab = $bindable(),
@@ -39,7 +42,7 @@
         <p class="u-page-desc">{description}</p>
       {/if}
       {#if meta && meta.length > 0}
-        <Meta items={meta} />
+        <Meta items={meta} {loading} />
       {/if}
     </div>
     {#if actions}

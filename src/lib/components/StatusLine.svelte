@@ -55,7 +55,7 @@
         .filter(Boolean)
         .join(' ')}
     >
-      {seg.text}
+      {#if seg.pulse}<span class="u-sl-pulse" aria-hidden="true"></span>{/if}{seg.text}
     </span>
   {/each}
 </footer>

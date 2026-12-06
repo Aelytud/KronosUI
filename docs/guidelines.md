@@ -38,45 +38,51 @@ It comes in six themes and has its own data-viz layer for dashboards. Start with
 
 ## Themes
 
-Six complete themes, each a full set of greys, text, accent, status and chart colours. Set `data-theme` on `<html>`; the user's choice is stored in authentik so every app follows it (ThemePicker, ExampleAppearance).
+Three themes, taken from the Cloudflare and UniFi consoles. Set `data-theme` on `<html>`; the user's choice is stored in authentik so every app follows it (ThemePicker, ExampleAppearance).
 
-| Theme | Mode | Character | Accent |
+| Theme | Mode | Character | Primary action |
 | --- | --- | --- | --- |
-| `graphite` (default) | dark | warm charcoal, monochrome | ink white |
-| `ink` | dark | neutral black, the IoT-console look | signal red |
-| `coal` | dark | cool slate (#212529 family) | ice blue |
-| `paper` | light | warm paper, monochrome | ink black |
-| `ash` | light | pale ash (#E5E5E5) with black ink (#1C1C1C) | red |
-| `frost` | light | frost white (#F1FAEE) with coal text | teal |
+| `true-dark` (default) | dark | Cloudflare: near-black canvas, ringed cards a step lighter, orange mark | Cloudflare blue |
+| `light` | light | Cloudflare: white cards on a faint grey canvas | Cloudflare blue |
+| `dark` | dark | UniFi: blue-grey slate | UniFi blue |
 
 - Every text token passes 4.5:1 on `bg-000`…`bg-200`, controls 3:1, in every theme.
-- `graphite` and `paper` are fully monochrome: the accent is the ink itself, so colour only ever means state. Pick `ink`, `coal`, `ash` or `frost` when an app wants a signal colour.
-- In `ink` and `ash` the accent is red, so `danger` moves to magenta there; status still always comes with a word.
-- “Follow system” pairs `graphite` (dark) with `paper` (light). Build and check every screen in at least one dark and one light theme.
-- Never hard-code a theme's colours in an app: everything comes from tokens, so a seventh theme is only a tokens change.
+- “Follow system” pairs `true-dark` with `light`. Build and check every screen in at least one dark and one light theme.
+- Never hard-code a theme's colours in an app: everything comes from tokens, so another theme is only a tokens change.
+
+## Layout (Cloudflare)
+
+- **Shell:** one full-height sidebar (260px) on the canvas, separated by a hairline. On top: brand + site switcher (58px, aligned with the top bar), then “Quick search… ⌘K” (opens the command menu), then the navigation: ungrouped items first, then one labelled group per area. Items are 34px, 13px/500, radius 8; the current one sits on `bg-200`. `badge` adds a dashed pill (“New”, “Beta”).
+- **Top bar:** 58px with breadcrumbs (`crumbs` on KronosShell; a crumb with `switcher` gets ⇕ and opens a picker) and the `topbar` snippet on the right for live state, alerts and the account. The tmux status line is off in this layout (`showStatusLine={false}`).
+- **Cards:** Panels and tables are ringed cards (`bg-100`, 1px `line-strong` ring, radius 8). The card head is a shade darker than the body, 52px, title 14px/500 in `ink-muted`. A table inside a Panel spans the full card width.
+- **Boards:** `.u-board` stacks cards with 16px gaps; `.u-board-row` puts a main card (2fr) beside a side card (1fr), one column below 1100px.
+- **Controls:** 32px, radius 8. Secondary buttons are a ring, not a border; the primary button is `inverse` (blue). Segmented controls are the Cloudflare tab bar: a recessed track and a raised current tab.
+- **Status:** a coloured dot and a word (“● Running”); busy states spin, live ones ping.
+- **Settings:** a Section's rows form one card, split by hairlines.
 
 ## Data visualisation
 
-Charts are tools for reading numbers, built like a Grafana panel rather than an illustration: dense, exact and colour-coded where colour carries information.
+Charts (`AreaChart` and `BarChart`) run on **uPlot** (high-DPI Canvas2D) with Grafana's TimeSeries/BarChart interaction model and UniFi's bi-directional traffic layout:
 
-- **Series colours.** Multi-series charts use `series-1` … `series-5` in fixed order: blue, orange, aqua, violet, magenta. The order was validated with the dataviz palette checker on every theme surface: adjacent colour-vision-deficiency ΔE ≥ 12.6, normal-vision ΔE ≥ 20, all ≥ 3:1 on dark grounds. On light grounds three slots sit below 3:1, so multi-series charts always carry the legend table with values. Comparison series (yesterday, last week) are `data-muted`, dashed. A series keeps its colour when others are hidden.
+- **Series palettes (`classic`, `cool`, `warm`).** Multi-series charts use Grafana's Classic Palette (`series-1` … `series-5`: green `#73bf69`, blue `#5794f2`, yellow `#fade2a`, purple `#b877d9`, orange `#ff9830` on dark themes; darkened accessible variants on `light`) by default, with `palette="cool"` (cyan/indigo/violet/teal/rose) and `palette="warm"` (amber/coral/gold/magenta/emerald) presets available on `AreaChart` and `BarChart`. Comparison series (yesterday, last week) are `data-muted`, dashed. A series keeps its colour when others are hidden.
 - **Status colours are never series.** `warning` and `danger` only appear as thresholds, threshold bands, bars that cross a threshold and failed buckets in a sparkline.
 - **Single-value visuals** (sparklines, donuts, BarList, Progress, KPI) stay in the theme's `data-1` / `data-muted` — they are the brand, charts are the instrument.
-- **TimeSeries (`AreaChart`):** 1.5px lines, linear (no smoothing), a light wash per series (14 % → 0, 22 % for a single series), dense data (15-minute buckets for 24 h). Y ticks are clean steps with the unit on every tick; time labels get a dotted vertical guide.
-  - `thresholds: [{ value, tone, label }]` draw a dashed line in the tone and tint the band above it.
-  - `annotations: [{ at, label }]` mark events (deploys, backups) with a dotted line and a marker on the axis.
-  - Legend table below: Series, Min, Mean, Max, Last. Hovering a row fades every other series to 18 %; clicking shows only that series (click again for all, Ctrl/⌘-click to toggle one).
-  - Hover: crosshair, a dot per series, a tooltip with the time and all values sorted high to low, and which threshold is crossed. The tooltip flips to the left half past the middle.
-- **BarChart:** drawn like Grafana bars: `series-1` fill fading from 55 % to 12 % with a 1.5px solid top edge, square corners, 80 % of the slot. Thresholds tint the region above their dashed line and colour every bar that crosses them. A legend row below gives Mean, Max and Last; hovering a bar lights its column and fades the others.
-- **Sparklines:** a smooth line with a soft fill and an end dot in `data-1`; `kind: 'bars'` for counts per bucket (backups, uptime per day), with buckets below the target in `danger`.
-- **Axes and grid** are hairlines in `line`, the zero line in `line-strong`, labels 13px `ink-muted`. No dual axes.
+- **TimeSeries (`AreaChart`):** rendered on Canvas2D via `uPlot` with high-density buckets (e.g. 5 min buckets for 24 h = 288 points), inline mode switcher (`Line`, `Smooth`, `Step`, `Bars`), drag-to-zoom brush selection (`Reset zoom` button + double-click reset), cross-panel synchronized crosshairs (`syncGroup`), and a floating Y-axis pointer value readout pill.
+  - `mirrored` renders UniFi-style bi-directional traffic: Download (`↓`) above `0` and Upload (`↑`) below `0` with positive Y-axis labels and tooltip values.
+  - `thresholds: [{ value, tone, label }]` draw a dashed line in the tone, pill label, and tint the band above it.
+  - `annotations: [{ at, label }]` mark events (deploys, backups) with a dotted line, baseline marker, and label pill.
+  - Legend table below: Name, Min, Mean, p95, Max, Last (all 5 stat columns sortable, dynamically scoped to the active zoom window). Hovering a row fades every other series to 16 %; clicking isolates that series (click again for all, Ctrl/⌘-click to toggle one).
+  - Hover: dashed vertical crosshair, ringed dots per series, a `VizTooltip` showing timestamp, sorted values, crossed thresholds, and click-to-pin sticky mode (`Esc` to release).
+- **BarChart:** `uPlot.paths.bars` with crisp 1 px edges, drag-to-zoom, cross-panel cursor sync, threshold-crossing bar coloring, Grafana `VizTooltip`, and `Min · Mean · p95 · Max · Last` legend.
+- **Sparklines:** a smooth line with a soft gradient fill and an end dot in `data-1`; `kind: 'bars'` for counts per bucket (backups, uptime per day), with buckets below the target in `danger`.
+- **Axes and grid** are hairlines in 8 % `ink` horizontal / 5.5 % vertical, labels 11.5px `ink-muted` with tabular numbers. No dual axes.
 - **Figures** use IBM Plex Sans Condensed 500 with tabular numbers: `figure-lg` 44px for the one headline number, `figure` 28px in the KpiStrip.
-- **Layout:** a ruled `.u-board` of Panels with one dominant chart and a MetricList (“Key metrics”) beside it: each metric with what it measures, its trend, value and delta against a named period. KpiStrip only for reporting views where three numbers are the whole story. A Panel's `menu` (View, Explore, Copy link, Download CSV) appears as `···` in its header on hover.
+- **Layout:** a `.u-board` of card Panels with one dominant chart and a MetricList (“Key metrics”) beside it: each metric with what it measures, its trend, value and delta against a named period. KpiStrip only for reporting views where three numbers are the whole story. A Panel's `menu` (View, Explore, Copy link, Download CSV) appears as `···` in its header on hover.
 - **Labels:** say what and where — “WAN traffic”, unit on the axis. Deltas name their period (“vs yesterday”) and colour only their arrow by meaning (`goodWhen: 'down'` for power, errors, latency).
 
 ## Colour
 
-All greys are tinted warm (OKLCH hue 75, chroma ≈ 0.006), so the dark theme reads as charcoal, not pure black, and the light theme as paper.
+Cloudflare greys are neutral (chroma 0), UniFi greys lean blue.
 
 | Role | Tokens | Rule |
 | --- | --- | --- |
@@ -91,11 +97,7 @@ All greys are tinted warm (OKLCH hue 75, chroma ≈ 0.006), so the dark theme re
 
 ## Typography
 
-IBM Plex Sans for UI, IBM Plex Mono for machine values. Plex is engineered for interfaces, has true tabular figures and is not the default of any app generator.
-
-```html
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-```
+Inter (variable, self-hosted through `@fontsource-variable/inter`) for UI, as in the Cloudflare dashboard, with a slight negative tracking; IBM Plex Mono for machine values.
 
 | Style | Size | Use |
 | --- | --- | --- |
@@ -197,9 +199,14 @@ Nothing snaps. Every change of state moves, briefly, and the duration follows th
 
 - Entries and exits both use `--ease-out` (fast start, soft landing): a closing list starts collapsing on the first frame instead of hesitating and then snapping shut. Things that move between two places use `--ease-in-out`.
 - Closing an attached list: the list rolls back up into its field, the field keeps its open shape until the list is gone, then its corners round off in 80 ms.
-- A changing value fades in place (`Ticker`, 120 ms), as on the Slider value. Numbers never roll or slide.
+- A changing value fades in place (`Ticker`, 120 ms), as on the Slider value. A live reading that is watched (WAN rate, CPU in a MetricList) counts to its new number over 420 ms (`Num animate`); counts and table cells never count.
+- A table cell whose state changes while the page is open washes once (`live` column, 1.2 s) so the change is seen without being read. Only columns that change rarely (state, status) are `live`; a column that changes every tick would shimmer.
+- Live tables do not re-sort under the pointer: while it rests on the table (or focus is inside), the order holds; it catches up when the pointer leaves. Rows slide to their new place (`animate:flip`, 220 ms).
 - Lists unroll out of their field, popovers rise 4px and fade, dialogs scale from 98.5 %, toasts rise 8px, accordions open by height, check marks draw their stroke, the tab underline and the segmented thumb slide to the new item.
-- Tooltips wait 400 ms before they appear, so passing the pointer over a toolbar does not flash them.
+- Tooltips wait 400 ms before they appear, so passing the pointer over a toolbar does not flash them. Once one is open, the next opens at once while the pointer scans along.
+- Three curves beyond the defaults: `--ease-spring` (3 % overshoot) only for small things a finger moves (switch thumb, radio dot, button release); `--ease-drawer` for surfaces that slide in (Inspector, 260 ms) and the active marker in rail and sidebar, which slides to the new page (`onNavigate(pageTransition)`).
+- Transitional states (Booting, Stopping, Updating) use `Status busy` — the glyph spins. `Status pulse` rings out of the glyph for what needs eyes now (firing alerts); never on healthy states. The status line's `live` dot breathes.
+- Reversible actions happen at once and offer Undo in the toast (`pushUndo`, 6 s, the countdown shows as a hairline and pauses under the pointer). Confirm dialogs are for what cannot be taken back.
 - Charts draw at their real size on the first frame; data transitions only start once the chart is on screen, so nothing morphs while a page loads.
 - Only `transform`, `opacity`, colours and `grid-template-rows` are animated; properties are always listed (no `transition: all`). `prefers-reduced-motion` reduces every duration to 1 ms and stops the topology flow and spinners.
 
@@ -250,5 +257,5 @@ The system's own wordmark is “Kronos” in IBM Plex Sans 600, `ink`, −0.035e
 - **Other stacks (Nuxt, Go templates, HTML):** use the `tokens/tokens.css` variables and the `u-*` classes from `src/kronos.css`; the markup of the examples is the reference. Layout helpers: `u-app`, `u-board`, `u-main`, `u-main-col`, `u-main-body`, `u-toolbar`, `u-spacer`, `u-prose`, `u-toc`, `u-name`, `u-num`, `u-unit`.
 - **Tailwind:** map the variables in `theme.extend`, reset the default palette (`--color-*: initial`) and set `borderRadius.full` to `var(--radius-md)`.
 - **Lint:** fail CI on `uppercase`, `tracking-`, `letter-spacing` below 20px, `transition: all`, raw hex outside `tokens/tokens.css`, `outline: none` and `z-index` above 50.
-- **Themes:** `data-theme="graphite|ink|coal|paper|ash|frost"` on `<html>`; `src/kronos.css` sets `color-scheme` for the light ones.
+- **Themes:** `data-theme="true-dark|light|dark"` on `<html>`; `src/kronos.css` sets `color-scheme` for the light one.
 - **Third-party apps** (authentik, Grafana, GitLab, OpenCloud, Vaultwarden): use their dark theme; where custom CSS is allowed, set Plex, the warm greys, the wordmark and `accent` for focus only.

@@ -28,9 +28,13 @@
   <Button
     size="sm"
     variant="ghost"
+    class="u-copy-btn"
     icon={copied ? 'check' : 'copy'}
     label={copied ? 'Copied' : label}
     tooltip={copied ? 'Copied' : label}
-    onclick={handleCopy}
+    onclick={(e: MouseEvent) => {
+      e.stopPropagation();
+      void handleCopy();
+    }}
   />
 </span>

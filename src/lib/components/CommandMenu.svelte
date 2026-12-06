@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { cubicIn, cubicOut } from 'svelte/easing';
+  import { fade, scale } from 'svelte/transition';
+  import { reducedMotion } from '../platform/motion.js';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
   import type { CommandGroup, CommandItem } from '../platform/types.js';
   import Icon from './Icon.svelte';
@@ -61,6 +64,10 @@
     if (overlay) closeMenu();
   }
 
+  function dur(ms: number): number {
+    return reducedMotion() ? 0 : ms;
+  }
+
   function handleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -75,6 +82,12 @@
       if (flatItems.length > 0) {
         activeFlatIndex = (activeFlatIndex - 1 + flatItems.length) % flatItems.length;
       }
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      activeFlatIndex = 0;
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      activeFlatIndex = Math.max(flatItems.length - 1, 0);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const target = flatItems[activeFlatIndex];
@@ -157,10 +170,17 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="u-cmd-scrim"
+    in:fade={{ duration: dur(140) }}
+    out:fade={{ duration: dur(100) }}
     onclick={(e) => {
       if (e.target === e.currentTarget) closeMenu();
     }}
   >
-    {@render menuCard()}
+    <div
+      in:scale={{ start: 0.97, opacity: 0, duration: dur(150), easing: cubicOut }}
+      out:scale={{ start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn }}
+    >
+      {@render menuCard()}
+    </div>
   </div>
 {/if}

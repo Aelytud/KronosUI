@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { cubicIn, cubicOut } from 'svelte/easing';
+  import { scale } from 'svelte/transition';
+  import { reducedMotion } from '../platform/motion.js';
   import type { SelectOption } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
@@ -6,6 +9,7 @@
     options: SelectOption[];
     value?: string[];
     label?: string;
+    optional?: boolean;
     hint?: string;
     placeholder?: string;
     mono?: boolean;
@@ -18,6 +22,7 @@
     options,
     value = $bindable([]),
     label,
+    optional = false,
     hint,
     placeholder = 'Select options…',
     mono = false,
@@ -30,6 +35,11 @@
   const triggerId = $derived(`k-ms-${fallbackId}`);
   let rootEl = $state<HTMLDivElement | null>(null);
   let open = $state(false);
+  let activeIndex = $state(-1);
+
+  function dur(ms: number): number {
+    return reducedMotion() ? 0 : ms;
+  }
 
   const selectedLabels = $derived(
     options.filter((o) => value.includes(o.value)).map((o) => o.label)
@@ -58,6 +68,36 @@
     onchange?.([]);
   }
 
+  function handleKeydown(event: KeyboardEvent): void {
+    if (disabled) return;
+    if (!open && (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      open = true;
+      activeIndex = 0;
+      return;
+    }
+    if (!open) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % Math.max(options.length, 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = (activeIndex - 1 + Math.max(options.length, 1)) % Math.max(options.length, 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      activeIndex = 0;
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      activeIndex = Math.max(options.length - 1, 0);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      const opt = options[activeIndex];
+      if (opt && !opt.disabled) {
+        event.preventDefault();
+        toggleValue(opt.value);
+      }
+    }
+  }
+
   $effect(() => {
     if (!open || typeof document === 'undefined') return;
     const onOutside = (e: MouseEvent) => {
@@ -79,7 +119,12 @@
 
 <div class={['u-field', className].filter(Boolean).join(' ')}>
   {#if label}
-    <label class="u-field-label" for={triggerId}>{label}</label>
+    <label class="u-field-label" for={triggerId}>
+      {label}
+      {#if optional}
+        <span class="u-field-optional u-muted">(optional)</span>
+      {/if}
+    </label>
   {/if}
   <div
     bind:this={rootEl}
@@ -99,7 +144,12 @@
       {disabled}
       aria-haspopup="listbox"
       aria-expanded={open}
-      onclick={() => !disabled && (open = !open)}
+      onclick={() => {
+        if (disabled) return;
+        open = !open;
+        if (open) activeIndex = 0;
+      }}
+      onkeydown={handleKeydown}
     >
       <span
         class={[
@@ -116,15 +166,24 @@
     </button>
 
     {#if open}
-      <div class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')} role="listbox" aria-multiselectable="true">
-        {#each options as opt}
+      <div
+        class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')}
+        role="listbox"
+        aria-multiselectable="true"
+        in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}
+        out:scale={{ start: 0.96, opacity: 0, duration: dur(100), easing: cubicIn }}
+      >
+        {#each options as opt, idx}
           {@const checked = value.includes(opt.value)}
           <button
             type="button"
             role="option"
             aria-selected={checked}
             disabled={opt.disabled}
-            class="u-menu-item"
+            class={['u-menu-item', idx === activeIndex ? 'is-highlighted' : ''].filter(Boolean).join(' ')}
+            onpointermove={() => {
+              if (activeIndex !== idx) activeIndex = idx;
+            }}
             onclick={() => toggleValue(opt.value)}
           >
             <span class={['u-check-box', 'u-check-box-sm', checked ? 'is-on' : ''].filter(Boolean).join(' ')}>

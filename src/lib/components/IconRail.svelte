@@ -42,6 +42,7 @@
             aria-current={item.active ? 'page' : undefined}
             class={['u-rail-item', item.active ? 'is-active' : ''].filter(Boolean).join(' ')}
           >
+            {#if item.active}<span class="u-active-pill" aria-hidden="true"></span>{/if}
             <Icon name={item.icon} />
             {#if item.alert}
               <span class="u-rail-alert" aria-hidden="true"></span>
@@ -55,6 +56,7 @@
             class={['u-rail-item', item.active ? 'is-active' : ''].filter(Boolean).join(' ')}
             onclick={item.onclick}
           >
+            {#if item.active}<span class="u-active-pill" aria-hidden="true"></span>{/if}
             <Icon name={item.icon} />
             {#if item.alert}
               <span class="u-rail-alert" aria-hidden="true"></span>

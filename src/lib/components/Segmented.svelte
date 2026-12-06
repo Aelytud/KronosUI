@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   interface SegmentedItem {
     value: string;
     label: string;
@@ -14,39 +15,59 @@
   let { items, value = $bindable(), block = false, onchange }: Props = $props();
 
   let container = $state<HTMLDivElement | null>(null);
-  let thumbStyle = $state<{ x: number; w: number; ready: boolean }>({ x: 0, w: 0, ready: false });
+  let thumb = $state<{ x: number; w: number; ready: boolean; moved: boolean }>({
+    x: 0,
+    w: 0,
+    ready: false,
+    moved: false
+  });
 
   const activeValue = $derived(value ?? items[0]?.value ?? '');
 
-  function selectItem(next: string): void {
+  function selectItem(next: string, focus = false): void {
     value = next;
     onchange?.(next);
+    if (focus) {
+      container?.querySelector<HTMLButtonElement>(`[data-seg="${CSS.escape(next)}"]`)?.focus();
+    }
   }
 
   function handleKeydown(event: KeyboardEvent): void {
     const idx = items.findIndex((i) => i.value === activeValue);
     if (idx < 0) return;
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      const next = items[(idx + 1) % items.length];
-      if (next) selectItem(next.value);
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      const prev = items[(idx - 1 + items.length) % items.length];
-      if (prev) selectItem(prev.value);
-    }
+    let next: SegmentedItem | undefined;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = items[(idx + 1) % items.length];
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = items[(idx - 1 + items.length) % items.length];
+    else if (event.key === 'Home') next = items[0];
+    else if (event.key === 'End') next = items[items.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectItem(next.value, true);
   }
 
-  $effect(() => {
-    const active = activeValue;
+  function measure(): void {
     if (!container) return;
-    const btn = container.querySelector<HTMLButtonElement>(`[data-seg="${CSS.escape(active)}"]`);
+    const btn = container.querySelector<HTMLButtonElement>(`[data-seg="${CSS.escape(activeValue)}"]`);
     if (!btn) return;
-    thumbStyle = {
-      x: btn.offsetLeft,
-      w: btn.offsetWidth,
-      ready: true
-    };
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    const prev = untrack(() => thumb);
+    if (prev.ready && prev.x === x && prev.w === w) return;
+    thumb = { x, w, ready: true, moved: prev.ready };
+  }
+
+  // Follow the selection, and re-measure when fonts or the layout change widths.
+  $effect(() => {
+    void activeValue;
+    void items.length;
+    untrack(() => measure());
+  });
+
+  $effect(() => {
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(container);
+    return () => ro.disconnect();
   });
 </script>
 
@@ -57,11 +78,11 @@
   tabindex="-1"
   onkeydown={handleKeydown}
 >
-  {#if thumbStyle.ready}
+  {#if thumb.ready}
     <span
-      class="u-seg-thumb"
-      style:width="{thumbStyle.w}px"
-      style:transform="translateX({thumbStyle.x}px)"
+      class={['u-seg-thumb', thumb.moved ? '' : 'is-first'].filter(Boolean).join(' ')}
+      style:width="{thumb.w}px"
+      style:transform="translateX({thumb.x}px)"
       aria-hidden="true"
     ></span>
   {/if}
@@ -72,7 +93,10 @@
       data-seg={item.value}
       role="radio"
       aria-checked={active}
-      class={['u-seg-item', active ? 'is-on' : ''].filter(Boolean).join(' ')}
+      tabindex={active ? 0 : -1}
+      class={['u-seg-item', active ? 'is-on' : '', active && !thumb.ready ? 'is-solo' : '']
+        .filter(Boolean)
+        .join(' ')}
       onclick={() => selectItem(item.value)}
     >
       {item.label}

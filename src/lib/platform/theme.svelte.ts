@@ -4,6 +4,7 @@ import {
   KRONOS_THEME_STORAGE_KEY,
   KRONOS_THEMES,
   isKronosTheme,
+  migrateThemeId,
   type KronosThemeId
 } from '../tokens.js';
 
@@ -68,9 +69,10 @@ export function initKronosTheme(options: InitThemeOptions = {}): KronosThemeId {
   let resolved: KronosThemeId = DEFAULT_KRONOS_THEME;
   const domTheme =
     typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
-  const cookieTheme = readCookie(KRONOS_THEME_COOKIE);
-  const storageTheme =
-    typeof localStorage !== 'undefined' ? localStorage.getItem(KRONOS_THEME_STORAGE_KEY) : null;
+  const cookieTheme = migrateThemeId(readCookie(KRONOS_THEME_COOKIE));
+  const storageTheme = migrateThemeId(
+    typeof localStorage !== 'undefined' ? localStorage.getItem(KRONOS_THEME_STORAGE_KEY) : null
+  );
 
   if (isKronosTheme(options.preferredTheme)) {
     resolved = options.preferredTheme;
@@ -84,7 +86,7 @@ export function initKronosTheme(options: InitThemeOptions = {}): KronosThemeId {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: light)').matches
   ) {
-    resolved = 'paper';
+    resolved = 'light';
   }
 
   currentTheme = resolved;

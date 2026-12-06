@@ -9,6 +9,13 @@
 
   let { value, max = 100, label, meta, live = false }: Props = $props();
   const pct = $derived(max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
+  // Grafana bar-gauge style steps: the fill turns amber from 80 % and red from 95 %.
+  const tone = $derived(pct >= 95 ? 'danger' : pct >= 80 ? 'warning' : null);
+  let ready = $state(false);
+  $effect(() => {
+    const id = requestAnimationFrame(() => (ready = true));
+    return () => cancelAnimationFrame(id);
+  });
 </script>
 
 <div class="u-progress">
@@ -18,7 +25,7 @@
       <span class="u-progress-meta u-num">{meta}</span>
     {/if}
   </div>
-  <div class="u-progress-track" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
-    <div class={['u-progress-fill', live ? 'is-live' : ''].filter(Boolean).join(' ')} style:width="{pct}%"></div>
+  <div class="u-progress-track" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label}>
+    <div class={['u-progress-fill', live && 'is-live', tone && `is-${tone}`]} style:width="{ready ? pct : 0}%"></div>
   </div>
 </div>

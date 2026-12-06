@@ -22,7 +22,13 @@
   const radius = $derived((size - stroke) / 2);
   const circumference = $derived(2 * Math.PI * radius);
   const ratio = $derived(max > 0 ? Math.min(1, Math.max(0, value / max)) : 0);
-  const dash = $derived(`${(ratio * circumference).toFixed(2)} ${circumference.toFixed(2)}`);
+  // Starts empty and sweeps to its value once mounted; later changes ease along the ring.
+  let ready = $state(false);
+  $effect(() => {
+    const id = requestAnimationFrame(() => (ready = true));
+    return () => cancelAnimationFrame(id);
+  });
+  const dash = $derived(`${((ready ? ratio : 0) * circumference).toFixed(2)} ${circumference.toFixed(2)}`);
 </script>
 
 <div class="u-donut" style:width="{size}px" style:height="{size}px" role="img" aria-label={label}>

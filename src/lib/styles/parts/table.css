@@ -1,0 +1,296 @@
+/* KronosUI part: table. Loaded after kronos.css, so rules here win.
+   Copied from Cloudflare's Kumo table (Workers & Pages "Deployments"):
+   card ring, 44px rows, 8px/16px cells, 13px text, hairline between rows,
+   whole row tints on hover. Sorting and selection follow UniFi in the same language. */
+
+.u-table-wrap {
+  --tbl-line: var(--line-strong);
+  --tbl-head: color-mix(in srgb, var(--bg-000) 55%, var(--bg-100));
+  --tbl-hover: color-mix(in srgb, var(--ink) 6%, var(--bg-100));
+  --tbl-press: color-mix(in srgb, var(--ink) 9%, var(--bg-100));
+  --tbl-sel: color-mix(in srgb, var(--inverse) 10%, var(--bg-100));
+  --tbl-sel-hover: color-mix(in srgb, var(--inverse) 15%, var(--bg-100));
+  --tbl-sel-line: color-mix(in srgb, var(--inverse) 22%, var(--tbl-line));
+  overflow: auto;
+  background: var(--bg-100);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--tbl-line), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.u-panel .u-table-wrap {
+  --tbl-head: transparent;
+  margin: 0 -16px;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.u-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+}
+
+/* ---------- header ---------- */
+.u-table th,
+.u-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--row);
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+  background: var(--tbl-head);
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--tbl-line);
+}
+.u-table th.is-num { text-align: right; }
+.u-table th.is-sortable { cursor: default; padding: 0 10px; }
+.u-table th.is-sortable:first-child { padding-left: 10px; }
+.u-table th.is-sortable:last-child { padding-right: 10px; }
+
+/* The header label is a button: 6px of padding gives a hover target without moving the text. */
+.u-th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.u-th-sort:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.u-th-sort:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.u-th-sort:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; color: var(--ink); }
+.u-table th.is-sorted .u-th-sort { color: var(--ink); }
+.u-table th.is-num .u-th-sort { flex-direction: row-reverse; }
+
+.u-sort-mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+  transform: translateY(1px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.u-sort-mark .u-sort-up, .u-sort-mark .u-sort-down { display: none; }
+.u-th-sort:hover .u-sort-mark { opacity: 0.45; transform: none; }
+.u-th-sort:focus-visible .u-sort-mark { opacity: 0.45; transform: none; }
+.u-table th .u-sort-mark.is-on { opacity: 1; transform: none; }
+.u-table th .u-sort-mark.is-on.is-desc { transform: rotate(180deg); }
+
+/* ---------- body ---------- */
+.u-table td {
+  height: var(--row);
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+  white-space: nowrap;
+  vertical-align: middle;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--tbl-line);
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+.u-table tbody tr:first-child td { border-top: 0; }
+.u-table th:first-child, .u-table td:first-child { padding-left: 16px; }
+.u-table th:last-child, .u-table td:last-child { padding-right: 16px; }
+.u-table.is-dense td { height: 36px; padding-top: 4px; padding-bottom: 4px; }
+.u-table.is-dense th { height: 36px; }
+
+.u-table td.is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.u-table td.is-mono { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); }
+.u-table td.is-muted { color: var(--ink-muted); }
+.u-table .u-name { font-weight: 500; color: var(--ink); }
+.u-table .u-muted { color: var(--ink-muted); }
+
+/* Long text takes the spare width and ends in an ellipsis. */
+.u-table td.is-truncate, .u-table th.is-truncate { width: 100%; max-width: 0; }
+.u-table td.is-truncate { overflow: hidden; text-overflow: ellipsis; }
+.u-cell-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Hover tints the whole row, like Kumo's group-hover. */
+.u-table tbody tr:hover > td { background: var(--tbl-hover); }
+.u-table tbody tr.is-empty:hover > td { background: transparent; }
+.u-table tr.is-clickable { cursor: pointer; }
+.u-table tr.is-clickable:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-table tbody tr.is-clickable:active > td { background: var(--tbl-press); transition-duration: 0ms; }
+
+/* Selected: a quiet tint of the primary colour on every cell, no bar, no grey slab. */
+.u-table tr.is-selected > td,
+.u-table tr.is-selected:first-child > td { background: var(--tbl-sel); }
+.u-table tbody tr.is-selected:hover > td { background: var(--tbl-sel-hover); }
+.u-table tbody tr.is-selected > td,
+.u-table tbody tr.is-selected + tr > td { border-top-color: var(--tbl-sel-line); }
+.u-table tbody tr:first-child.is-selected > td { border-top-color: transparent; }
+.u-table tr.is-selected td:first-child { box-shadow: none; }
+.u-table tr.is-selected .u-name { color: var(--ink); }
+
+/* Row actions: quiet until the row is hovered, focused or selected. */
+.u-table .u-td-actions { width: 1%; padding: 0 8px 0 0; text-align: right; }
+.u-table td.u-td-actions:last-child { padding-right: 8px; }
+.u-table th.u-td-actions:last-child { padding-right: 8px; }
+.u-table .u-td-actions > * { opacity: 0; transform: translateX(2px); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+.u-table tbody tr:hover .u-td-actions > *,
+.u-table tbody tr:focus-within .u-td-actions > *,
+.u-table tr.is-selected .u-td-actions > * { opacity: 1; transform: none; }
+.u-table .u-td-actions .u-btn-sm.u-btn-icon { width: 26px; height: 26px; border-radius: 6px; }
+
+/* Empty and footer */
+.u-table td.u-table-empty { height: 96px; text-align: center; color: var(--ink-muted); white-space: normal; }
+.u-table-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row);
+  padding: 6px 16px;
+  border-top: 1px solid var(--tbl-line);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.u-table-foot b { color: var(--ink); font-weight: 500; }
+.u-table-foot .u-pager { flex: 1; margin: 0 -6px 0 0; }
+
+/* ---------- cell parts ---------- */
+
+/* Cloudflare's Badge in a cell ("Build ↗", "main"): 22px pill with a hairline ring. */
+.u-cell-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--bg-300);
+  border-radius: 999px;
+  background: var(--bg-100);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  vertical-align: middle;
+  transition: box-shadow var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+.u-cell-tag .u-icon { width: 14px; height: 14px; }
+.u-cell-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+a.u-cell-tag, button.u-cell-tag { cursor: pointer; text-decoration: none; }
+a.u-cell-tag:hover, button.u-cell-tag:hover { box-shadow: 0 0 0 1px currentColor; }
+.u-cell-tag.is-warning { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 30%, var(--bg-300)); }
+.u-cell-tag.is-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--bg-300)); }
+.u-cell-tag.is-info { color: var(--info); border-color: color-mix(in srgb, var(--info) 30%, var(--bg-300)); }
+.u-cell-tag.is-success { color: var(--success); border-color: color-mix(in srgb, var(--success) 30%, var(--bg-300)); }
+
+/* Secondary line under a name (vendor, folder, comment). */
+.u-cell-stack { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.u-cell-stack > :last-child:not(:first-child) { font-size: 12px; line-height: 16px; color: var(--ink-muted); font-weight: 400; font-family: var(--font-sans); }
+
+/* Muted trailing meta inside a cell ("Ready 1m 20s"). */
+.u-cell-meta { margin-left: 6px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- CopyValue: hash + 26px copy button (Kumo CopyButton) ---------- */
+.u-copy { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; vertical-align: middle; }
+.u-copy-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-copy.is-mono .u-copy-value { font-family: var(--font-mono); font-size: 12.5px; }
+.u-copy .u-btn.u-copy-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink-muted);
+  opacity: 1;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.u-copy .u-btn.u-copy-btn .u-icon { width: 13px; height: 13px; }
+.u-copy .u-btn.u-copy-btn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.u-copy .u-btn.u-copy-btn:active { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.u-copy.is-done .u-btn.u-copy-btn { color: var(--success); }
+.u-copy.is-done .u-btn.u-copy-btn .u-icon { animation: u-copy-swap var(--dur-3) var(--ease-spring, var(--ease-out)); }
+@keyframes u-copy-swap { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+/* In a table the button stays quiet until the row is hovered. */
+.u-table .u-copy .u-btn.u-copy-btn { color: var(--ink-subtle); }
+.u-table tr:hover .u-copy .u-btn.u-copy-btn { color: var(--ink-muted); }
+.u-table .u-copy .u-btn.u-copy-btn:hover { color: var(--ink); }
+.u-table .u-copy.is-done .u-btn.u-copy-btn { color: var(--success); }
+.u-table tr:hover .u-copy-btn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+
+/* ---------- Method ---------- */
+.u-method { display: inline-block; min-width: 52px; font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); }
+.u-method.is-danger { color: var(--danger); }
+
+/* ---------- Pagination: "1–15 of 140" left, joined pager right ---------- */
+.u-pager { display: flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; line-height: 18px; }
+.u-pager-info { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.u-pager-info b { color: var(--ink); font-weight: 500; }
+.u-pager-group { display: inline-flex; align-items: center; gap: 2px; }
+.u-pager-page, .u-pager-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.u-pager-step .u-icon { width: 14px; height: 14px; }
+.u-pager-page:hover, .u-pager-step:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.u-pager-page:active, .u-pager-step:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.u-pager-page:focus-visible, .u-pager-step:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-pager-page.is-on, .u-pager-page.is-on:hover {
+  background: var(--bg-200);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.u-pager-step:disabled { color: var(--ink-subtle); opacity: 0.5; cursor: not-allowed; }
+.u-pager-gap { min-width: 20px; text-align: center; color: var(--ink-subtle); }
+
+@media (prefers-reduced-motion: reduce) {
+  .u-sort-mark, .u-td-actions > *, .u-copy .u-icon { transition: none !important; animation: none !important; }
+}
+
+/* Optional columns step aside when the table gets narrow (Inspector open, small window),
+   instead of pushing the last column out of view. */
+.u-table-wrap { container-type: inline-size; }
+@container (max-width: 980px) {
+  .u-table .is-optional { display: none; }
+}
+
+/* Cell tags read as an icon and a word, not a pill: no box, no fill. */
+.u-cell-tag { height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; gap: 6px; }
+.u-cell-tag .u-icon { color: var(--ink-subtle); }
+.u-cell-tag.is-warning .u-icon, .u-cell-tag.is-danger .u-icon, .u-cell-tag.is-info .u-icon, .u-cell-tag.is-success .u-icon { color: currentColor; }
+a.u-cell-tag:hover, button.u-cell-tag:hover { box-shadow: none; text-decoration: underline; }

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { MetricItem } from '../platform/types.js';
+  import Icon from './Icon.svelte';
+  import Num from './Num.svelte';
   import Sparkline from './Sparkline.svelte';
-  import Status from './Status.svelte';
 
   interface Props {
     label?: string;
@@ -22,9 +23,6 @@
     <div class="u-metric" role="listitem">
       <div class="u-metric-text">
         <span class="u-metric-label">
-          {#if item.status}
-            <Status tone={item.status.tone} />
-          {/if}
           <span>{item.label}</span>
         </span>
         {#if item.description}
@@ -46,12 +44,12 @@
       </div>
 
       <div class="u-metric-now">
-        <span class="u-metric-value">
-          {item.value}{#if item.unit}&#160;<span class="u-metric-unit">{item.unit}</span>{/if}
+        <span class="u-metric-value" style:color={item.status?.tone && item.status.tone !== "success" ? `var(--${item.status.tone})` : undefined}>
+          {#if item.number !== undefined}<Num value={item.number} animate format={item.format ?? ((n) => String(Math.round(n)))} />{:else}{item.value}{/if}{#if item.unit}&#160;<span class="u-metric-unit">{item.unit}</span>{/if}
         </span>
         {#if item.delta !== undefined}
           <span class={['u-delta', good === true ? 'is-good' : good === false ? 'is-bad' : ''].filter(Boolean).join(' ')}>
-            <span class="u-delta-arrow">{item.delta >= 0 ? '▲' : '▼'}</span>
+            <Icon name={item.delta >= 0 ? 'arrow-up' : 'arrow-down'} class="u-delta-arrow" />
             <span>{Math.abs(item.delta).toFixed(item.digits ?? 1)}{item.deltaUnit ?? '%'}</span>
             {#if item.period}
               <span class="u-delta-period">{item.period}</span>

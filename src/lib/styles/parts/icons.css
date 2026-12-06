@@ -1,0 +1,88 @@
+/* KronosUI part: icons. Loaded after kronos.css, so rules here win.
+   Glyphs are Phosphor (MIT), the family Cloudflare's dashboard uses: filled
+   outlines on a 256 grid, regular at 16px+, bold for 12-14px marks. */
+
+/* ---------- base ---------- */
+/* Filled, not stroked: reset the old stroke-icon rules from kronos.css. */
+.u-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-block;
+  /* In running text the glyph centre sits on the x-height centre. Flex parents ignore this. */
+  vertical-align: middle;
+  fill: currentColor;
+  stroke: none;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+.u-icon path { stroke: none; stroke-dasharray: none; }
+
+/* Two weights per icon; the context picks one through these custom properties. */
+.u-iw-r { display: var(--u-icon-r, inline); }
+.u-iw-b { display: var(--u-icon-b, none); }
+.u-icon.is-regular .u-iw-r, .u-icon.is-bold .u-iw-b { display: inline; }
+
+/* Size helpers: xs 12 and sm 14 switch to the bold cut, as Kumo does at those sizes. */
+.u-icon-xs, .u-icon.u-icon-xs { width: 12px; height: 12px; --u-icon-r: none; --u-icon-b: inline; }
+.u-icon-sm, .u-icon.u-icon-sm { width: 14px; height: 14px; }
+.u-icon-lg, .u-icon.u-icon-lg { width: 20px; height: 20px; }
+.u-icon-bold { --u-icon-r: none; --u-icon-b: inline; }
+
+/* ---------- sizes in context ---------- */
+/* Buttons: 16px in 14px text (md), 14px in 13px text (sm). Gap comes from the button. */
+.u-btn .u-icon { width: 16px; height: 16px; }
+.u-btn-sm .u-icon { width: 14px; height: 14px; }
+/* Inputs and selects: a 16px leading glyph; the trailing caret is 14px. */
+.u-input > .u-icon { width: 16px; height: 16px; }
+.u-select-chev, .u-input > .u-select-chev { width: 14px; height: 14px; }
+/* Nav rows: 16px, as Kumo's sidebar. */
+.u-nav-item > .u-icon, .u-menu-item > .u-icon, .u-cmd-item > .u-icon { width: 16px; height: 16px; }
+
+/* Small marks that would go hairline in the regular cut. */
+.u-check-box, .u-menu-check, .u-step-mark, .u-topbar-sep, .u-acc-chev {
+  --u-icon-r: none;
+  --u-icon-b: inline;
+}
+.u-topbar-sep { width: 12px; height: 12px; }
+
+/* ---------- motion ---------- */
+/* Check mark: wipes in left to right (short arm, then long arm). */
+.u-check-box .u-icon {
+  width: 12px;
+  height: 12px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-3) var(--ease-out);
+}
+.u-check-box-sm .u-icon { width: 10px; height: 10px; }
+.u-check input:checked + .u-check-box .u-icon,
+.u-check-box.is-on .u-icon {
+  clip-path: inset(0 0 0 0);
+  transition-delay: 40ms;
+}
+/* Menu and option checks appear with a small pop when the row becomes selected. */
+.u-menu-check .u-icon { width: 14px; height: 14px; animation: u-icon-pop var(--dur-3) var(--ease-spring) both; }
+@keyframes u-icon-pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+
+/* Disclosure chevrons rotate on the shared timing. */
+.u-i-chevron, .u-i-chevron-down, .u-i-chevron-up, .u-i-chevron-left {
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+
+/* Outbound arrows lean toward where they go. */
+.u-icon.u-i-external, .u-icon.u-i-arrow-up-right, .u-icon.u-i-external-link {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+:is(a, button):hover > .u-icon:is(.u-i-external, .u-i-arrow-up-right, .u-i-external-link) {
+  transform: translate(1px, -1px);
+}
+
+/* Spinner: steady turn; with reduced motion it breathes in place instead. */
+.u-icon.u-i-spinner { animation: u-icon-spin 700ms linear infinite; }
+@keyframes u-icon-spin { to { transform: rotate(360deg); } }
+@keyframes u-icon-breathe { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .u-icon.u-i-spinner { animation: u-icon-breathe 1.6s ease-in-out infinite !important; }
+  .u-check-box .u-icon { transition: none; }
+  .u-menu-check .u-icon { animation: none; }
+}

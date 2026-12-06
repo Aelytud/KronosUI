@@ -1,0 +1,640 @@
+/* KronosUI part: controls. Loaded after kronos.css, so rules here win.
+   Cloudflare (Kumo) control surface language across all 4 themes:
+   - 32px md / 28px sm, radius 8px (md) / 6px (sm)
+   - Secondary & inputs use a 1px ring (--line-strong / --control-border) instead of heavy borders
+   - Unified focus ring (--focus); selected text keeps the system highlight
+   - Unified selected/checked states across Segmented, Tabs, Switch, Checkbox, Radio,
+     Calendar, TimePicker, ThemePicker, Pagination
+*/
+
+/* ---------- selection & focus ---------- */
+/* Selected text uses the system highlight, the same in every theme. */
+::selection {
+  background: Highlight;
+  color: HighlightText;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- buttons ---------- */
+.u-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  gap: 6px;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out),
+    opacity var(--dur-1) var(--ease-out);
+}
+.u-btn:has(> .u-icon:first-child):not(.u-btn-icon) {
+  padding-left: 10px;
+}
+.u-btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  gap: 6px;
+}
+.u-btn-sm:has(> .u-icon:first-child):not(.u-btn-icon) {
+  padding-left: 8px;
+}
+.u-btn-icon {
+  width: 32px;
+  padding: 0;
+}
+.u-btn-sm.u-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.u-btn-primary {
+  background: var(--inverse);
+  color: var(--on-inverse);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--inverse) 72%, black),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.u-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--inverse) 88%, black);
+}
+.u-btn-primary:active:not(:disabled),
+.u-btn-primary.is-pressed {
+  background: color-mix(in srgb, var(--inverse) 80%, black);
+  transform: translateY(0.5px);
+}
+
+.u-btn-secondary {
+  background: var(--bg-100);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 1px 2px rgb(0 0 0 / 0.06);
+}
+.u-btn-secondary:hover:not(:disabled) {
+  background: var(--bg-200);
+  box-shadow: 0 0 0 1px var(--control-border);
+}
+.u-btn-secondary:active:not(:disabled),
+.u-btn-secondary.is-pressed {
+  background: var(--bg-300);
+  transform: translateY(0.5px);
+}
+
+.u-btn-ghost {
+  background: transparent;
+  color: var(--ink-muted);
+  box-shadow: none;
+}
+.u-btn-ghost:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.u-btn-ghost:active:not(:disabled),
+.u-btn-ghost.is-pressed {
+  background: var(--press);
+  color: var(--ink);
+  transform: translateY(0.5px);
+}
+
+.u-btn-danger {
+  background: transparent;
+  color: var(--danger);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 42%, var(--line-strong));
+}
+.u-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+.u-btn-danger:active:not(:disabled),
+.u-btn-danger.is-pressed {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  transform: translateY(0.5px);
+}
+
+.u-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.u-btn.is-loading {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.u-btn-group .u-btn[aria-pressed="true"] {
+  background: var(--bg-200);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--control-border);
+  z-index: 1;
+}
+
+/* ---------- inputs, textarea, number ---------- */
+.u-input,
+.u-select-trigger,
+.u-textarea {
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-100);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.04);
+  transition:
+    box-shadow var(--dur-2) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.u-input:hover:not(.is-disabled),
+.u-select-trigger:hover:not(:disabled),
+.u-textarea:hover:not(.is-disabled) {
+  box-shadow: 0 0 0 1px var(--control-border);
+}
+.u-input:focus-within,
+.u-input.is-open,
+.u-select-trigger:focus-visible,
+.u-select-trigger.is-open,
+.u-textarea:focus-within {
+  box-shadow: 0 0 0 1px var(--control-border-active), 0 0 0 3px color-mix(in srgb, var(--inverse) 18%, transparent);
+}
+.u-input.is-error,
+.u-textarea.is-error {
+  box-shadow: 0 0 0 1px var(--danger);
+}
+.u-input.is-error:focus-within,
+.u-textarea.is-error:focus-within {
+  box-shadow: 0 0 0 1px var(--danger), 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.u-input .u-icon {
+  color: var(--ink-muted);
+}
+
+/* ---------- segmented (Cloudflare Kumo tab bar) ---------- */
+.u-seg {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  padding: 3px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-000) 45%, var(--bg-100));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.u-seg.is-block {
+  display: flex;
+  width: 100%;
+}
+.u-seg.is-block .u-seg-item {
+  flex: 1;
+}
+.u-seg-item {
+  position: relative;
+  z-index: 1;
+  font: inherit;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.u-seg-item:hover {
+  color: var(--ink);
+}
+.u-seg-item.is-on,
+.u-seg-item[aria-checked="true"] {
+  color: var(--ink);
+}
+.u-seg-item.is-solo {
+  background: var(--bg-200);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.u-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 6px;
+  background: var(--bg-200);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12);
+  transition: transform var(--dur-2) var(--ease-out), width var(--dur-2) var(--ease-out);
+  pointer-events: none;
+}
+[data-theme="light"] .u-seg-thumb {
+  background: var(--bg-100);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.u-seg-thumb.is-first {
+  transition: none;
+}
+
+/* ---------- underline tabs ---------- */
+.u-tabs {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.u-tab {
+  height: 38px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  border-bottom: 2px solid transparent;
+}
+.u-tab:hover {
+  color: var(--ink);
+}
+.u-tab.is-active {
+  color: var(--ink);
+  border-bottom-color: transparent;
+}
+.u-tab.is-solo {
+  border-bottom-color: var(--ink);
+}
+.u-tab-ink {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+  transition: transform var(--dur-2) var(--ease-out), width var(--dur-2) var(--ease-out);
+}
+.u-tab-ink.is-first {
+  transition: none;
+}
+
+/* ---------- switch, checkbox, radio ---------- */
+/* 32x18, the same squared-off radius family as checkbox (4) and buttons (6-8), with a ring
+   like every other control. Off: a quiet knob on the left. On: accent track, white knob. */
+.u-switch {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.u-switch:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--control-border-hover);
+}
+.u-switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.u-switch:disabled {
+  cursor: not-allowed;
+}
+.u-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ink-subtle);
+  transition:
+    transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    width var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+.u-switch:hover:not(:disabled) .u-switch-thumb {
+  background: var(--ink-muted);
+}
+/* Press stretches the knob towards where it is going. */
+.u-switch:active:not(:disabled) .u-switch-thumb {
+  width: 15px;
+}
+.u-switch.is-on {
+  background: var(--inverse);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inverse) 70%, black);
+}
+.u-switch.is-on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--inverse) 88%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inverse) 70%, black);
+}
+.u-switch.is-on .u-switch-thumb,
+.u-switch.is-on:hover:not(:disabled) .u-switch-thumb {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transform: translateX(14px);
+}
+.u-switch.is-on:active:not(:disabled) .u-switch-thumb {
+  transform: translateX(11px);
+}
+.u-switch-row {
+  align-items: center;
+}
+.u-switch-row:has(.u-check-desc) {
+  align-items: flex-start;
+}
+.u-switch-row:has(.u-check-desc) .u-switch {
+  margin-top: 2px;
+}
+
+.u-check-box {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-100);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+.u-check:hover .u-check-box {
+  box-shadow: inset 0 0 0 1px var(--control-border-hover);
+}
+.u-check input:checked + .u-check-box,
+.u-check-box.is-on {
+  background: var(--inverse);
+  box-shadow: inset 0 0 0 1px var(--inverse);
+  color: var(--on-inverse);
+}
+
+.u-radio-mark {
+  border: 0;
+  background: var(--bg-100);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+.u-radio:hover .u-radio-mark {
+  box-shadow: inset 0 0 0 1px var(--control-border-hover);
+}
+.u-radio input:checked + .u-radio-mark {
+  background: var(--inverse);
+  box-shadow: inset 0 0 0 1px var(--inverse);
+}
+
+/* ---------- theme picker (unified selection ring, no orange glow) ---------- */
+.u-theme {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--bg-100);
+  border-radius: 8px;
+  padding: 6px;
+  transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.u-theme:hover {
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+.u-theme:active { transform: scale(0.985); }
+.u-theme { transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.u-theme .u-theme-prev { transition: transform var(--dur-3) var(--ease-out); }
+.u-theme:hover .u-theme-prev { transform: translateY(-1px); }
+.u-theme.is-on {
+  background: var(--bg-200);
+  box-shadow:
+    inset 0 0 0 1.5px var(--inverse),
+    0 0 0 3px color-mix(in srgb, var(--inverse) 20%, transparent);
+}
+
+/* ---------- pagination ---------- */
+.u-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.u-pager-info b {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.u-pager-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u-pager-step,
+.u-pager-page {
+  font: inherit;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.u-pager-step:hover:not(:disabled),
+.u-pager-page:hover:not(.is-on) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.u-pager-step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.u-pager-page.is-on {
+  background: var(--bg-200);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.u-pager-gap {
+  padding: 0 4px;
+  color: var(--ink-subtle);
+}
+
+/* ---------- calendar & timepicker selected states ---------- */
+.u-cal-day.is-today::after {
+  background: var(--inverse);
+}
+.u-cal-day.is-selected {
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+.u-cal-day.is-selected::after {
+  background: var(--on-inverse);
+}
+.u-cal-day.is-in-range {
+  background: color-mix(in srgb, var(--inverse) 16%, transparent);
+}
+.u-cal-day.is-in-range:hover {
+  background: color-mix(in srgb, var(--inverse) 24%, transparent);
+}
+
+.u-time-opt.is-on {
+  background: var(--bg-200);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* ---------- badges & status ---------- */
+.u-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.u-badge.is-neutral {
+  background: var(--bg-200);
+  color: var(--ink-muted);
+}
+.u-badge.is-outline {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.u-badge.is-dashed {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 11px;
+  background: transparent;
+  color: var(--ink-muted);
+  border: 1px dashed var(--line-strong);
+}
+.u-badge.is-info {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+  color: var(--info);
+}
+.u-badge.is-success {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+.u-badge.is-warning {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+.u-badge.is-danger {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.u-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-subtle);
+  flex: none;
+}
+.u-badge-dot.is-info { background: var(--info); }
+.u-badge-dot.is-success { background: var(--success); }
+.u-badge-dot.is-warning { background: var(--warning); }
+.u-badge-dot.is-danger { background: var(--danger); }
+
+.u-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.u-status-glyph {
+  width: 10px;
+  height: 10px;
+}
+.u-status.is-busy .u-status-glyph {
+  width: 12px;
+  height: 12px;
+}
+
+.u-kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+
+.u-count {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-seg-thumb,
+  .u-tab-ink,
+  .u-switch-thumb,
+  .u-btn {
+    transition: none !important;
+  }
+}
+
+/* ---------- number input: value and unit read as one run, centred between the steppers ---------- */
+.u-number { padding: 0 3px; gap: 0; }
+.u-number-value { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 1ch; font-family: var(--font-mono); font-size: 13px; }
+.u-number-value input { flex: none; min-width: 2ch; max-width: 10ch; text-align: right; padding: 0; }
+.u-number .u-input-suffix { margin: 0; color: var(--ink); font-family: var(--font-mono); font-size: 13px; }
+.u-number-btn { transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.u-number-btn:active:not(:disabled) { transform: scale(0.9); }
+.u-number input { -moz-appearance: textfield; appearance: textfield; }
+.u-number input::-webkit-inner-spin-button, .u-number input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Status is the word, coloured by its tone; no dot. */
+.u-status { gap: 6px; color: var(--ink-muted); }
+.u-status.is-success, .u-status.is-info, .u-status.is-warning, .u-status.is-danger { font-weight: 500; }
+.u-status.is-success { color: var(--success); }
+.u-status.is-info { color: var(--info); }
+.u-status.is-warning { color: var(--warning); }
+.u-status.is-danger { color: var(--danger); }
+.u-status.is-quiet { font-weight: 400; }
+.u-status-glyph.is-dot, .u-status-dot, .u-status-ring, .u-badge-dot { display: none !important; }
+.u-status.is-pulse::before { content: none !important; display: none !important; }
+
+/* ---------- Cron input ---------- */
+.u-cron { display: flex; flex-direction: column; gap: 12px; }
+.u-cron-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.u-cron-label { font-size: 13px; font-weight: 500; }
+.u-cron-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.u-cron-presets button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.u-cron-presets button:hover { background: var(--hover); color: var(--ink); }
+.u-cron-presets button.is-on { background: var(--bg-200); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-cron-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.u-cron-fields label { display: flex; flex-direction: column; gap: 6px; }
+.u-cron-fields input { height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: var(--control-bg, var(--bg-100)); box-shadow: inset 0 0 0 1px var(--control-border, var(--line-strong)); color: var(--ink); font-family: var(--font-mono); font-size: 14px; text-align: center; outline: 0; transition: box-shadow var(--dur-1) var(--ease-out); }
+.u-cron-fields input:focus { box-shadow: inset 0 0 0 1px var(--control-border-active, var(--ink-subtle)), 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
+.u-cron-fields label.is-bad input { box-shadow: inset 0 0 0 1px var(--danger); }
+.u-cron-fields span { font-size: 12px; color: var(--ink-muted); text-align: center; }
+.u-cron-read { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--ink); }
+.u-cron-read .u-icon { margin-top: 3px; color: var(--ink-muted); flex: none; }
+.u-cron.is-invalid .u-cron-read { color: var(--danger); }
+.u-cron.is-invalid .u-cron-read .u-icon { color: var(--danger); }
+.u-cron-next { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.u-cron-next span { margin-right: 6px; color: var(--ink-subtle); }

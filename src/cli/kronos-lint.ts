@@ -88,7 +88,8 @@ function lintFile(filePath: string): Violation[] {
     // Disallow raw hex colors in app styles/components (tokens.json/tokens.css are outside app src)
     if (
       (ext === '.css' || ext === '.svelte') &&
-      /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(line) &&
+      // (?<!&) skips numeric HTML entities such as &#160; (a non-breaking space).
+      /(?<!&)#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(line) &&
       !/<!doctype|xmlns|url\(|href=|#__|\bid=/.test(line)
     ) {
       violations.push({

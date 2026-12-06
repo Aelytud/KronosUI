@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { TabItem } from '../platform/types.js';
   import Count from './Count.svelte';
 
@@ -10,35 +11,58 @@
 
   let { items, value = $bindable(), onchange }: Props = $props();
   let container = $state<HTMLDivElement | null>(null);
-  let ink = $state<{ x: number; w: number; ready: boolean }>({ x: 0, w: 0, ready: false });
+  let ink = $state<{ x: number; w: number; ready: boolean; moved: boolean }>({
+    x: 0,
+    w: 0,
+    ready: false,
+    moved: false
+  });
 
   const activeValue = $derived(value ?? items[0]?.value ?? '');
 
-  function selectTab(next: string): void {
+  function selectTab(next: string, focus = false): void {
     value = next;
     onchange?.(next);
+    if (focus) {
+      container?.querySelector<HTMLButtonElement>(`[data-tab="${CSS.escape(next)}"]`)?.focus();
+    }
   }
 
   function handleKeydown(event: KeyboardEvent): void {
     const idx = items.findIndex((i) => i.value === activeValue);
     if (idx < 0) return;
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      const next = items[(idx + 1) % items.length];
-      if (next) selectTab(next.value);
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      const prev = items[(idx - 1 + items.length) % items.length];
-      if (prev) selectTab(prev.value);
-    }
+    let next: TabItem | undefined;
+    if (event.key === 'ArrowRight') next = items[(idx + 1) % items.length];
+    else if (event.key === 'ArrowLeft') next = items[(idx - 1 + items.length) % items.length];
+    else if (event.key === 'Home') next = items[0];
+    else if (event.key === 'End') next = items[items.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next.value, true);
+  }
+
+  function measure(): void {
+    if (!container) return;
+    const btn = container.querySelector<HTMLButtonElement>(`[data-tab="${CSS.escape(activeValue)}"]`);
+    if (!btn) return;
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    const prev = untrack(() => ink);
+    if (prev.ready && prev.x === x && prev.w === w) return;
+    ink = { x, w, ready: true, moved: prev.ready };
   }
 
   $effect(() => {
-    const active = activeValue;
-    if (!container) return;
-    const btn = container.querySelector<HTMLButtonElement>(`[data-tab="${CSS.escape(active)}"]`);
-    if (!btn) return;
-    ink = { x: btn.offsetLeft, w: btn.offsetWidth, ready: true };
+    void activeValue;
+    void items.length;
+    untrack(() => measure());
+  });
+
+  $effect(() => {
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(container);
+    return () => ro.disconnect();
   });
 </script>
 
@@ -56,7 +80,10 @@
       data-tab={item.value}
       role="tab"
       aria-selected={active}
-      class={['u-tab', active ? 'is-active' : ''].filter(Boolean).join(' ')}
+      tabindex={active ? 0 : -1}
+      class={['u-tab', active ? 'is-active' : '', active && !ink.ready ? 'is-solo' : '']
+        .filter(Boolean)
+        .join(' ')}
       onclick={() => selectTab(item.value)}
     >
       <span>{item.label}</span>
@@ -67,7 +94,7 @@
   {/each}
   {#if ink.ready}
     <span
-      class="u-tab-ink"
+      class={['u-tab-ink', ink.moved ? '' : 'is-first'].filter(Boolean).join(' ')}
       style:width="{ink.w}px"
       style:transform="translateX({ink.x}px)"
       aria-hidden="true"

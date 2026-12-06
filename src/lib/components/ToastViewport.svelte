@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { dismissToast, getToasts } from '../platform/toast.svelte.js';
+  import { dismissToast, getToasts, pauseToast, resumeToast } from '../platform/toast.svelte.js';
   import Button from './Button.svelte';
-  import Status from './Status.svelte';
+  import Icon from './Icon.svelte';
 
   const toasts = $derived(getToasts());
 </script>
@@ -9,9 +9,22 @@
 {#if toasts.length > 0}
   <div class="u-toast-viewport" aria-live="polite">
     {#each toasts as toast (toast.id)}
-      <div class="u-toast" role="status">
+      <div
+        class={['u-toast', toast.leaving ? 'is-leaving' : '', toast.paused ? 'is-paused' : ''].filter(Boolean).join(' ')}
+        role="status"
+        onpointerenter={() => pauseToast(toast.id)}
+        onpointerleave={() => resumeToast(toast.id)}
+        onfocusin={() => pauseToast(toast.id)}
+        onfocusout={() => resumeToast(toast.id)}
+      >
         {#if toast.tone}
-          <Status tone={toast.tone} />
+          {#if toast.tone}
+            <Icon
+              name={toast.tone === 'success' ? 'check-circle' : toast.tone === 'danger' ? 'x-circle' : toast.tone === 'warning' ? 'alert-triangle' : 'info'}
+              size={16}
+              class="u-toast-icon is-{toast.tone}"
+            />
+          {/if}
         {/if}
         <div class="u-toast-body">
           <span class="u-toast-title">{toast.title}</span>
@@ -20,7 +33,16 @@
           {/if}
         </div>
         {#if toast.actionLabel && toast.onAction}
-          <Button size="sm" variant="ghost" onclick={toast.onAction}>{toast.actionLabel}</Button>
+          {@const run = toast.onAction}
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={toast.actionLabel === 'Undo' ? 'undo' : undefined}
+            onclick={() => {
+              run();
+              dismissToast(toast.id);
+            }}>{toast.actionLabel}</Button
+          >
         {/if}
         <Button
           size="sm"
@@ -30,6 +52,9 @@
           tooltip={false}
           onclick={() => dismissToast(toast.id)}
         />
+        {#if toast.durationMs && toast.durationMs > 0}
+          <span class="u-toast-time" style:animation-duration="{toast.durationMs}ms" aria-hidden="true"></span>
+        {/if}
       </div>
     {/each}
   </div>

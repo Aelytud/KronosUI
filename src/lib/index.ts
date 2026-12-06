@@ -6,6 +6,9 @@ export * from './platform/types.js';
 export * from './platform/theme.svelte.js';
 export * from './platform/hotkeys.svelte.js';
 export * from './platform/toast.svelte.js';
+export { flipChildren } from './platform/flip.js';
+export * from './platform/topology.js';
+export * from './platform/motion.js';
 
 // Core, Brand & Actions
 export { default as KronosLogo } from './components/KronosLogo.svelte';
@@ -30,11 +33,13 @@ export { default as Calendar } from './components/Calendar.svelte';
 export { default as DatePicker } from './components/DatePicker.svelte';
 export { default as TimePicker } from './components/TimePicker.svelte';
 export { default as DateRangePicker } from './components/DateRangePicker.svelte';
+export { default as TimeRangePicker, type RangeOption, DEFAULT_REFRESH } from './components/TimeRangePicker.svelte';
 export { default as FileDrop } from './components/FileDrop.svelte';
 
 // Status & Feedback
 export { default as Status } from './components/Status.svelte';
 export { default as Count } from './components/Count.svelte';
+export { default as Badge } from './components/Badge.svelte';
 export { default as Num } from './components/Num.svelte';
 export { default as Method } from './components/Method.svelte';
 export { default as Progress } from './components/Progress.svelte';
@@ -54,7 +59,7 @@ export { default as ShortcutHelp } from './components/ShortcutHelp.svelte';
 export { default as Dropdown } from './components/Dropdown.svelte';
 
 // Layout & Platform Shell
-export { default as KronosShell } from './components/KronosShell.svelte';
+export { default as KronosShell, type ShellCrumb, type ShellLink } from './components/KronosShell.svelte';
 export { default as IconRail } from './components/IconRail.svelte';
 export { default as Sidebar } from './components/Sidebar.svelte';
 export { default as NavGroup } from './components/NavGroup.svelte';
@@ -67,6 +72,7 @@ export { default as Tabs } from './components/Tabs.svelte';
 export { default as Breadcrumbs } from './components/Breadcrumbs.svelte';
 export { default as Meta } from './components/Meta.svelte';
 export { default as Section } from './components/Section.svelte';
+export { default as SettingRow } from './components/SettingRow.svelte';
 export { default as Inspector } from './components/Inspector.svelte';
 export { default as Panel } from './components/Panel.svelte';
 export { default as Card } from './components/Card.svelte';
@@ -90,6 +96,26 @@ export { default as Donut } from './components/Donut.svelte';
 export { default as UptimeBar } from './components/UptimeBar.svelte';
 export { default as MetricList } from './components/MetricList.svelte';
 export { default as Sparkline } from './components/Sparkline.svelte';
+export { default as SignalBars } from './components/SignalBars.svelte';
+export { default as Avatar } from './components/Avatar.svelte';
+export { default as AccountPanel } from './components/AccountPanel.svelte';
+export { default as ChartSkeleton } from './components/ChartSkeleton.svelte';
+export { default as ListSkeleton } from './components/ListSkeleton.svelte';
+export { default as StatTile } from './components/StatTile.svelte';
+export { default as AppTile } from './components/AppTile.svelte';
+export { default as Terminal, parseAnsi, type AnsiSpan } from './components/Terminal.svelte';
+export { default as Gauge } from './components/Gauge.svelte';
+export { default as ThermostatDial } from './components/ThermostatDial.svelte';
+export { default as EntityTile } from './components/EntityTile.svelte';
+export { default as FileBrowser, formatBytes, type FileEntry } from './components/FileBrowser.svelte';
+export { default as CronInput, describeCron, nextRuns, parseCron } from './components/CronInput.svelte';
+export { default as SessionCard } from './components/SessionCard.svelte';
+export { default as StreamViewer, type StreamTool } from './components/StreamViewer.svelte';
+export { default as NotificationCenter, type NotificationItem } from './components/NotificationCenter.svelte';
 export { default as AsciiField } from './components/AsciiField.svelte';
+export { default as AsciiSpinner } from './components/AsciiSpinner.svelte';
+export { default as DitherImage } from './components/DitherImage.svelte';
+export { default as NavProgress } from './components/NavProgress.svelte';
 export { default as Topology } from './components/Topology.svelte';
-export { default as TopologyNode } from './components/TopologyNode.svelte';
+export { default as PortMap, type PortItem } from './components/PortMap.svelte';
+export { default as TopologyNode, TOPO_NODE, topoNodeHeight, type TopoDetail } from './components/TopologyNode.svelte';

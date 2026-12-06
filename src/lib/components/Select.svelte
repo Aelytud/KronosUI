@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { cubicIn, cubicOut } from 'svelte/easing';
+  import { scale } from 'svelte/transition';
+  import { reducedMotion } from '../platform/motion.js';
   import type { SelectOption } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
@@ -52,6 +55,10 @@
     }
   }
 
+  function dur(ms: number): number {
+    return reducedMotion() ? 0 : ms;
+  }
+
   function handleKeydown(event: KeyboardEvent): void {
     if (disabled) return;
     if (!open && (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ')) {
@@ -70,6 +77,12 @@
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       activeIndex = (activeIndex - 1 + Math.max(options.length, 1)) % Math.max(options.length, 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      activeIndex = 0;
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      activeIndex = Math.max(options.length - 1, 0);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const opt = options[activeIndex];
@@ -130,7 +143,12 @@
     </button>
 
     {#if open}
-      <div class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')} role="listbox">
+      <div
+        class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')}
+        role="listbox"
+        in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}
+        out:scale={{ start: 0.96, opacity: 0, duration: dur(100), easing: cubicIn }}
+      >
         {#each options as opt, idx}
           {@const isSelected = opt.value === value}
           <button
@@ -140,10 +158,14 @@
             disabled={opt.disabled}
             class={[
               'u-menu-item',
-              idx === activeIndex ? 'is-active' : ''
+              isSelected ? 'is-selected' : '',
+              idx === activeIndex ? 'is-highlighted' : ''
             ]
               .filter(Boolean)
               .join(' ')}
+            onpointermove={() => {
+              if (activeIndex !== idx) activeIndex = idx;
+            }}
             onclick={() => selectOption(opt)}
           >
             <span class="u-menu-label">

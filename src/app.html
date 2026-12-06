@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="graphite">
+<html lang="en" data-theme="true-dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,13 +11,15 @@
           var m = document.cookie.match(/(?:^|; )aelytud_theme=([^;]+)/);
           if (m && m[1]) v = decodeURIComponent(m[1]);
           if (!v) v = localStorage.getItem('aelytud_theme');
+          var L = { 'cf-dark': 'true-dark', 'cf-light': 'light', 'unifi-dark': 'dark', 'unifi-light': 'light' };
+          if (v && L[v]) v = L[v];
           if (!v && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-            v = 'paper';
+            v = 'light';
           }
-          var ok = ['graphite', 'ink', 'coal', 'paper', 'ash', 'frost'];
-          document.documentElement.dataset.theme = ok.indexOf(v) >= 0 ? v : 'graphite';
+          var ok = ['true-dark', 'dark', 'light'];
+          document.documentElement.dataset.theme = ok.indexOf(v) >= 0 ? v : 'true-dark';
         } catch (_) {
-          document.documentElement.dataset.theme = 'graphite';
+          document.documentElement.dataset.theme = 'true-dark';
         }
       })();
     </script>

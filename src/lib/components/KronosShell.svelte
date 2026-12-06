@@ -1,10 +1,43 @@
+<script lang="ts" module>
+  import type { RailIconName } from '../platform/types.js';
+
+  export interface ShellCrumb {
+    label: string;
+    href?: string;
+    onclick?: () => void;
+    /** Leading icon (Cloudflare shows the product icon on the first crumb). */
+    icon?: RailIconName;
+    /** Renders the crumb as a switcher ("Production ⇕"). With `items` it opens a popover. */
+    switcher?: boolean;
+    items?: { id: string; label: string; sub?: string }[];
+    current?: string;
+    onselect?: (id: string) => void;
+  }
+
+  export interface ShellLink {
+    label: string;
+    icon?: RailIconName;
+    href?: string;
+    onclick?: () => void;
+    /** Icon-only square button; the label becomes the tooltip. */
+    iconOnly?: boolean;
+    /** Small dot on the icon: something needs attention. */
+    dot?: boolean;
+    external?: boolean;
+  }
+
+  const COLLAPSE_KEY = 'kronos:sidebar';
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { isMac, registerHotkey } from '../platform/hotkeys.svelte.js';
   import { KRONOS_THEMES, getKronosTheme, initKronosTheme, setKronosTheme } from '../platform/theme.svelte.js';
   import type {
     AelytudAppEntry,
     AelytudPrincipal,
     CommandGroup,
+    MenuItem,
     NavGroupDef,
     StatusLineSegment
   } from '../platform/types.js';
@@ -19,8 +52,9 @@
   import StatusLine from './StatusLine.svelte';
   import ToastViewport from './ToastViewport.svelte';
   import Tooltip from './Tooltip.svelte';
-  import UserRow from './UserRow.svelte';
-  import WorkspaceSwitcher from './WorkspaceSwitcher.svelte';
+  import AccountPanel from './AccountPanel.svelte';
+  import NotificationCenter, { type NotificationItem } from './NotificationCenter.svelte';
+  import WorkspaceSwitcher, { type SwitcherItem } from './WorkspaceSwitcher.svelte';
 
   interface Props {
     appId: string;
@@ -38,9 +72,38 @@
     cookieDomain?: string;
     preferredTheme?: string | null;
     onUserClick?: () => void;
+    /** Adds "Sign out" to the account popover at the sidebar foot. */
+    onSignOut?: () => void;
+    /** Where the signed-in person sits: top right (default) or the sidebar foot. */
+    accountPlacement?: 'topbar' | 'sidebar';
+    /** Shows the bell in the top bar. */
+    notifications?: NotificationItem[];
+    onNotificationsRead?: (ids: string[]) => void;
+    onNotificationsUnread?: (id: string) => void;
+    onNotificationsDismiss?: (ids: string[]) => void;
+    notificationsSettingsHref?: string;
+    notificationsHref?: string;
     onSwitcherClick?: () => void;
+    /** Entries of the account/site switcher in the sidebar head. Turns it into a popover. */
+    switcherItems?: SwitcherItem[];
+    switcherCurrent?: string;
+    onSwitch?: (id: string) => void;
+    /** Where the logo in the sidebar head links to. */
+    homeHref?: string;
+    /** Sidebar collapsed to its icon rail; bindable. Remembered in localStorage. */
+    collapsed?: boolean;
+    /** Show the collapse button in the sidebar foot (and the mod+B hotkey). */
+    collapsible?: boolean;
     logo?: Snippet;
     sidebarFooter?: Snippet;
+    /** Breadcrumbs in the top bar, Cloudflare style. The last plain one is the current page. */
+    crumbs?: ShellCrumb[];
+    /** Quiet links on the right of the top bar ("Ask AI", "Support"). */
+    topbarLinks?: ShellLink[];
+    /** Right side of the top bar: connection, alerts, help. */
+    topbar?: Snippet;
+    /** The tmux-style line at the bottom. Off when the top bar carries the status. */
+    showStatusLine?: boolean;
     children?: Snippet;
   }
 
@@ -60,11 +123,95 @@
     cookieDomain,
     preferredTheme = null,
     onUserClick,
+    onSignOut,
+    accountPlacement = 'topbar',
+    notifications,
+    onNotificationsRead,
+    onNotificationsUnread,
+    onNotificationsDismiss,
+    notificationsSettingsHref,
+    notificationsHref,
     onSwitcherClick,
+    switcherItems,
+    switcherCurrent,
+    onSwitch,
+    homeHref = '/',
+    collapsed = $bindable(readCollapsed()),
+    collapsible = true,
     logo,
     sidebarFooter,
+    crumbs = [],
+    topbarLinks = [],
+    topbar,
+    showStatusLine = true,
     children
   }: Props = $props();
+
+  const accountItems = $derived<MenuItem[]>([
+    ...(onUserClick ? [{ label: 'Account', shortcut: 'g u', onSelect: onUserClick }] : []),
+    ...(settingsHref ? [{ label: 'Settings', onSelect: () => follow(settingsHref) }] : []),
+    ...(onSignOut ? [{ separator: true }, { label: 'Sign out', danger: true, onSelect: onSignOut }] : [])
+  ]);
+
+  function readCollapsed(): boolean {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem(COLLAPSE_KEY) === 'collapsed';
+    } catch {
+      return false;
+    }
+  }
+
+  // Below 1100px the sidebar is an icon rail; expanding it floats over the
+  // content instead of squeezing it, and the desktop preference stays as it was.
+  let narrow = $state(false);
+  let overlayOpen = $state(false);
+  $effect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 1100px)');
+    const sync = () => {
+      narrow = mq.matches;
+      if (!mq.matches) overlayOpen = false;
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  });
+  /** Navigate like a link click, so the app's router handles it. */
+  function follow(href: string): void {
+    const a = document.createElement('a');
+    a.href = href;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  const effCollapsed = $derived(narrow ? !overlayOpen : collapsed);
+
+  function setCollapsed(next: boolean): void {
+    if (narrow) {
+      overlayOpen = !next;
+      return;
+    }
+    collapsed = next;
+    try {
+      localStorage.setItem(COLLAPSE_KEY, next ? 'collapsed' : 'expanded');
+    } catch {
+      /* not remembered in private mode */
+    }
+  }
+
+  $effect(() => {
+    if (!collapsible || !showSidebar) return;
+    return registerHotkey('mod+b', () => setCollapsed(!effCollapsed), {
+      label: 'Toggle sidebar',
+      group: 'View',
+      inInput: true
+    });
+  });
+
+  const openSearch = () => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('kronos:command'));
+  };
 
   $effect(() => {
     initKronosTheme({ cookieDomain, preferredTheme });
@@ -100,6 +247,20 @@
           }
         ]
       : []),
+    ...(showSidebar && collapsible
+      ? [
+          {
+            title: 'View',
+            items: [
+              {
+                label: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+                shortcut: 'mod+b',
+                onRun: () => setCollapsed(!collapsed)
+              }
+            ]
+          }
+        ]
+      : []),
     {
       title: 'Theme',
       items: KRONOS_THEMES.map((t) => ({
@@ -111,11 +272,40 @@
   ]);
 
   const shellClass = $derived(
-    ['u-app', !showRail ? 'no-rail' : '', !showSidebar ? 'no-sidebar' : ''].filter(Boolean).join(' ')
+    [
+      'u-app',
+      !showRail ? 'no-rail' : '',
+      !showSidebar ? 'no-sidebar' : '',
+      !showStatusLine ? 'no-status' : '',
+      showSidebar && effCollapsed ? 'is-sb-collapsed' : '',
+      showSidebar && narrow && overlayOpen ? 'is-sb-overlay' : ''
+    ]
+      .filter(Boolean)
+      .join(' ')
   );
+
+  /** Index of the page crumb (the last one that is not a switcher). */
+  const currentIdx = $derived.by(() => {
+    for (let i = crumbs.length - 1; i >= 0; i--) if (!crumbs[i]!.switcher) return i;
+    return -1;
+  });
 </script>
 
-<div class={shellClass}>
+<svelte:window
+  onkeydown={(e) => {
+    if (overlayOpen && e.key === 'Escape') overlayOpen = false;
+  }}
+/>
+
+<div
+  class={shellClass}
+  onclickcapture={(e) => {
+    if (!overlayOpen) return;
+    const t = e.target as HTMLElement;
+    // Following a link, or clicking outside the floating sidebar, closes it.
+    if (t.closest('.u-sidebar a[href]') || !t.closest('.u-sidebar')) overlayOpen = false;
+  }}
+>
   {#if showRail}
     <IconRail items={railItems}>
       {#snippet logo()}
@@ -139,54 +329,205 @@
   {/if}
 
   {#if showSidebar}
-    <Sidebar label={appName}>
+    <Sidebar label={appName} collapsed={effCollapsed} onexpand={() => setCollapsed(false)}>
       {#snippet header()}
-        <WorkspaceSwitcher
-          name={appName}
-          sub={appSub}
-          onclick={onSwitcherClick ??
-            (() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new Event('kronos:command'));
-              }
-            })}
-        />
+        <div class="u-sidebar-brand">
+          {#if !showRail}
+            <a class="u-sidebar-logo" href={homeHref} aria-label="{appName} home">
+              {#if logo}{@render logo()}{:else}<KronosLogo size={24} label={appName} />{/if}
+            </a>
+          {/if}
+          <WorkspaceSwitcher
+            name={appName}
+            sub={appSub}
+            items={switcherItems}
+            current={switcherCurrent}
+            onselect={(id) => onSwitch?.(id)}
+            onclick={onSwitcherClick ?? openSearch}
+          />
+        </div>
       {/snippet}
 
-      {#each navGroups as group}
+      <div class="u-quicksearch-wrap">
+        <Tooltip label={effCollapsed ? 'Quick search' : undefined} shortcut={effCollapsed ? 'mod+k' : undefined} side="right" block>
+          <button type="button" class="u-quicksearch" aria-label="Quick search" onclick={openSearch}>
+            <span class="u-quicksearch-inner">
+              <Icon name="search" />
+              <span class="u-quicksearch-text">Quick search...</span>
+              <kbd class="u-quicksearch-kbd"><span>{isMac ? '⌘' : 'Ctrl'}</span>&nbsp;K</kbd>
+            </span>
+          </button>
+        </Tooltip>
+      </div>
+
+      {#each navGroups as group, gi (group.id ?? group.title ?? gi)}
         <NavGroup title={group.title}>
-          {#each group.items as item}
+          {#each group.items as item (item.id ?? item.href ?? item.label)}
             <NavItem
+              id={item.id}
               href={item.href}
               active={item.active}
               count={item.count}
               shortcut={item.shortcut}
               label={item.label}
+              badge={item.badge}
+              icon={item.icon}
+              sub={item.sub}
+              items={item.children}
+              open={item.open}
               onclick={item.onClick}
-            >
-              {item.label}
-            </NavItem>
+            />
           {/each}
         </NavGroup>
       {/each}
 
       {#snippet footer()}
-        {#if sidebarFooter}
-          {@render sidebarFooter()}
-        {:else if principal}
-          <UserRow name={principal.username} email={principal.email} onclick={onUserClick} />
-        {/if}
+        <div class="u-sidebar-foot-row">
+          {#if sidebarFooter}
+            <div class="u-sidebar-foot-extra">{@render sidebarFooter()}</div>
+          {:else if principal && accountPlacement === 'sidebar'}
+            <AccountPanel
+              name={principal.displayName ?? principal.username}
+              sub={principal.displayName ? principal.username : principal.groups[0]}
+              email={principal.email}
+              collapsed={effCollapsed}
+              items={accountItems}
+            />
+          {/if}
+          {#if collapsible}
+            <Tooltip label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} shortcut="mod+b" side={effCollapsed ? 'right' : 'top'}>
+              <button
+                type="button"
+                class="u-sidebar-trigger"
+                aria-expanded={!effCollapsed}
+                aria-label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                onclick={() => setCollapsed(!effCollapsed)}
+              >
+                <Icon name="sidebar" size={18} />
+              </button>
+            </Tooltip>
+          {/if}
+        </div>
       {/snippet}
     </Sidebar>
   {/if}
 
   <main class="u-main">
-    {#if children}
+    {#if crumbs.length || topbar || topbarLinks.length || notifications || (principal && accountPlacement === 'topbar')}
+      <header class="u-topbar">
+        <nav class="u-topbar-crumbs" aria-label="Breadcrumb">
+          {#each crumbs as crumb, i (i)}
+            {#if i > 0}
+              <span class="u-topbar-sep" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.75 8.75L14.25 12L10.75 15.25" />
+                </svg>
+              </span>
+            {/if}
+            {#if crumb.switcher && crumb.items}
+              <WorkspaceSwitcher
+                variant="crumb"
+                name={crumb.label}
+                items={crumb.items}
+                current={crumb.current}
+                onselect={(id) => crumb.onselect?.(id)}
+                class="u-topbar-env"
+              />
+            {:else if crumb.switcher}
+              <button type="button" class="u-topbar-env-btn" onclick={crumb.onclick}>
+                {#if crumb.icon}<Icon name={crumb.icon} size={14} />{/if}
+                <span class="u-topbar-env-label">{crumb.label}</span>
+                <Icon name="chevrons-up-down" class="u-topbar-env-caret" />
+              </button>
+            {:else if i === currentIdx}
+              <span class="u-topbar-crumb is-current" aria-current="page">
+                {#if crumb.icon}<Icon name={crumb.icon} />{/if}<span class="u-topbar-crumb-label">{crumb.label}</span>
+              </span>
+            {:else if crumb.href}
+              <a class="u-topbar-crumb" href={crumb.href}>
+                {#if crumb.icon}<Icon name={crumb.icon} />{/if}<span class="u-topbar-crumb-label">{crumb.label}</span>
+              </a>
+            {:else if crumb.onclick}
+              <button type="button" class="u-topbar-crumb" onclick={crumb.onclick}>
+                {#if crumb.icon}<Icon name={crumb.icon} />{/if}<span class="u-topbar-crumb-label">{crumb.label}</span>
+              </button>
+            {:else}
+              <span class="u-topbar-crumb">
+                {#if crumb.icon}<Icon name={crumb.icon} />{/if}<span class="u-topbar-crumb-label">{crumb.label}</span>
+              </span>
+            {/if}
+          {/each}
+        </nav>
+        <div class="u-topbar-actions">
+          {#if topbar}{@render topbar()}{/if}
+          {#each topbarLinks as link (link.label)}
+            {#snippet linkBody()}
+              {#if link.icon}
+                <span class="u-topbar-link-icon">
+                  <Icon name={link.icon} />
+                  {#if link.dot}<span class="u-topbar-link-dot" aria-hidden="true"></span>{/if}
+                </span>
+              {/if}
+              {#if !link.iconOnly}<span>{link.label}</span>{/if}
+            {/snippet}
+            <Tooltip label={link.iconOnly ? link.label : undefined} side="bottom">
+              {#if link.href}
+                <a
+                  class={['u-topbar-link', link.iconOnly ? 'is-icon' : ''].filter(Boolean).join(' ')}
+                  href={link.href}
+                  aria-label={link.iconOnly ? link.label : undefined}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noreferrer' : undefined}
+                >
+                  {@render linkBody()}
+                </a>
+              {:else}
+                <button
+                  type="button"
+                  class={['u-topbar-link', link.iconOnly ? 'is-icon' : ''].filter(Boolean).join(' ')}
+                  aria-label={link.iconOnly ? link.label : undefined}
+                  onclick={link.onclick}
+                >
+                  {@render linkBody()}
+                </button>
+              {/if}
+            </Tooltip>
+          {/each}
+          {#if notifications}
+            <NotificationCenter
+              items={notifications}
+              onread={onNotificationsRead}
+              onunread={onNotificationsUnread}
+              ondismiss={onNotificationsDismiss}
+              href={notificationsHref}
+              settingsHref={notificationsSettingsHref}
+              onnavigate={follow}
+            />
+          {/if}
+          {#if principal && accountPlacement === 'topbar'}
+            <AccountPanel
+              placement="topbar"
+              name={principal.displayName ?? principal.username}
+              sub={principal.displayName ? principal.username : principal.groups[0]}
+              email={principal.email}
+              items={accountItems}
+            />
+          {/if}
+        </div>
+      </header>
+      <div class="u-main-row">
+        {#if children}
+          {@render children()}
+        {/if}
+      </div>
+    {:else if children}
       {@render children()}
     {/if}
   </main>
 
-  <StatusLine session={appId} left={statusLeft} right={statusRight} />
+  {#if showStatusLine}
+    <StatusLine session={appId} left={statusLeft} right={statusRight} />
+  {/if}
   <CommandMenu groups={mergedCommands} />
   <ShortcutHelp />
   <ToastViewport />

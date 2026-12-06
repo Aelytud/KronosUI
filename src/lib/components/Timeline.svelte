@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { TimelineItem } from '../platform/types.js';
+  import Icon from './Icon.svelte';
 
   interface Props {
     items: TimelineItem[];
@@ -23,21 +24,19 @@
       <span class="u-tl-time">{item.time}</span>
       <span class="u-tl-rail" aria-hidden="true">
         <span class="u-tl-mark">
-          <svg viewBox="0 0 16 16">
-            {#if item.live}
-              <circle cx="8" cy="8" r="5" stroke-dasharray="18 12" />
-            {:else if item.tone === 'success'}
-              <circle cx="8" cy="8" r="5" />
-              <path d="M5.8 8.2l1.5 1.5 3-3" />
-            {:else if item.tone === 'warning'}
-              <path d="M8 3L13 12.5H3z" />
-            {:else if item.tone === 'danger'}
-              <circle cx="8" cy="8" r="5" />
-              <path d="M6 6l4 4M10 6l-4 4" />
-            {:else}
-              <circle cx="8" cy="8" r="4" />
-            {/if}
-          </svg>
+          <Icon
+            name={item.live
+              ? 'spinner'
+              : item.tone === 'success'
+                ? 'check-circle'
+                : item.tone === 'warning'
+                  ? 'alert-triangle'
+                  : item.tone === 'danger'
+                    ? 'x-circle'
+                    : item.tone === 'info'
+                      ? 'info'
+                      : 'clock'}
+          />
         </span>
       </span>
       <div class="u-tl-body">
