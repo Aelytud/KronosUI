@@ -1,0 +1,41 @@
+# Release of the Kronos platform: tag vX.Y.Z on main.
+# - Rust crates: consumed straight from the tag (git dependency), nothing to publish.
+# - @aelytud/kronos-ui: packed and attached to the GitHub release, so apps install it by URL
+#   without registry credentials:
+#   "@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/vX.Y.Z/aelytud-kronos-ui-X.Y.Z.tgz"
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: GitHub release (kronos-ui tarball)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/ui/package-lock.json
+      - name: Version matches tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          UI=$(node -p "require('./packages/ui/package.json').version")
+          CRATES=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          echo "tag=$TAG ui=$UI crates=$CRATES"
+          test "$TAG" = "$UI" && test "$TAG" = "$CRATES"
+      - name: Pack @aelytud/kronos-ui
+        working-directory: packages/ui
+        run: npm ci && npm run check && npm run pack:local
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packages/ui/.local-pkgs/*.tgz \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

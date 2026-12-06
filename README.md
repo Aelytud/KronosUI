@@ -80,10 +80,15 @@ Then install it in the target app (`web/package.json`):
 
 *(Using a packed `.tgz` avoids filesystem symlinks completely, so local development works identically on exFAT external drives and inside Docker builds.)*
 
-### 2. GitLab npm Package Registry (production / CI)
+### 2. GitHub release tarball (production / CI)
 
-1. Tag a release in `KronosUI` (e.g. `v0.1.0`). `.gitlab-ci.yml` verifies and publishes `@aelytud/kronos-ui` to GitLab's npm Package Registry.
-2. In each app, configure `.npmrc` (see `.npmrc.example`) with your GitLab group npm endpoint and depend on `"@aelytud/kronos-ui": "^0.1.0"`.
+Tagging `KronosUI` (`vX.Y.Z`) runs `.github/workflows/release.yml`, which attaches the packed package to the GitHub release. Apps depend on it by URL, without a registry or token:
+
+```json
+"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.1.0/aelytud-kronos-ui-0.1.0.tgz"
+```
+
+The release steps are in [`docs/platform/delivery.md`](docs/platform/delivery.md#releasing-kronosui).
 
 ### App entry CSS (`src/app.css`)
 

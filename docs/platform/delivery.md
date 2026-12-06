@@ -20,16 +20,24 @@ kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
 
 ```json
 // web/package.json
-"@aelytud/kronos-ui": "^0.1.0"
+"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.1.0/aelytud-kronos-ui-0.1.0.tgz"
 ```
 
-Local multi-repo work against an unreleased KronosUI: temporarily switch to
-`path = "../KronosUI/crates/<crate>"` and `file:../../KronosUI/packages/ui/.local-pkgs/…tgz`;
-never release an app that way. While an app is in that state its CI checks KronosUI out next to
-the repo at a pinned commit (`KRONOS_REF` in `ci.yml` / `.gitlab-ci.yml`) and packs the UI
-package there (`npm run pack:local`). The lockfile entry of the local tarball carries no
-`integrity`: gzip output differs between Node versions, so a hash of a locally built tarball
-would only match on the machine that built it.
+Both are public: builds (CI, Docker) need no registry token.
+
+### Releasing KronosUI
+
+1. Bump the version in `Cargo.toml` (workspace) and `packages/ui/package.json`, merge to `main`.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml` checks that the
+   versions match the tag and attaches the packed `@aelytud/kronos-ui` tarball to the release.
+3. In each app: update the `tag` / tarball URL, then `cargo update -p kronos-http` (all kronos-*
+   crates follow) and `npm install` in `web/` (writes the tarball's integrity into the lockfile).
+
+### Local work against unreleased KronosUI changes
+
+Temporarily switch to `path = "../KronosUI/crates/<crate>"` and
+`file:../../KronosUI/packages/ui/.local-pkgs/…tgz` (`npm run pack:local` in `packages/ui`).
+Never commit an app that way: its CI and Docker builds have no `../KronosUI`.
 
 ## CI (identical jobs on GitHub Actions and GitLab CI)
 
@@ -53,7 +61,7 @@ Release (`v*` tag, `.github/workflows/release.yml`): multi-arch images `ghcr.io/
   `ENTRYPOINT ["/usr/local/bin/app"]`, `CMD ["serve"]`, `<APP>_CONFIG=/etc/<app>/<app>.yaml`.
   Exposes 8080 (API) and 9090 (admin); Keto also 8081 (stream proxy).
 - Web (`web/Dockerfile`, `web/nginx.conf`, identical everywhere): `npm ci` with the npm registry
-  token as BuildKit secret (`--secret id=npmrc,src=.npmrc`), `npm run build`, served by
+  `npm ci` (no token needed), `npm run build`, served by
   nginx-unprivileged on 8080 with SPA fallback, long-lived cache for `/_app/immutable`,
   `no-cache` for `index.html`, security headers and `frame-ancestors 'none'`. The script/style
   CSP comes from SvelteKit (`kit.csp`, mode `hash`) as a `<meta>` tag.

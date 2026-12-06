@@ -61,7 +61,7 @@ def main() -> None:
         ))
         pkg = out / "web/package.json"
         tgz = kronos / "packages/ui/.local-pkgs/aelytud-kronos-ui-0.1.0.tgz"
-        pkg.write_text(pkg.read_text().replace('"^0.1.0"', f'"file:{tgz}"'))
+        pkg.write_text(pkg.read_text().replace('"https://github.com/Aelytud/KronosUI/releases/download/v0.1.0/aelytud-kronos-ui-0.1.0.tgz"', f'"file:{tgz}"'))
     print(f"rendered {a.app} into {out}")
 
 

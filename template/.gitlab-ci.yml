@@ -35,7 +35,6 @@ web:
   image: node:24-alpine
   before_script:
     - cd web
-    - '[ -n "$NPMRC" ] && cp "$NPMRC" .npmrc || true'
   script:
     - npm ci
     - npm run check
