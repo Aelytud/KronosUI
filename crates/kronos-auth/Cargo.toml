@@ -1,0 +1,44 @@
+[package]
+name = "kronos-auth"
+description = "Kronos platform: authentication (OIDC, Authentik forward auth, local accounts, dev) with encrypted cookie sessions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+anyhow.workspace = true
+argon2.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+axum-extra.workspace = true
+base64.workspace = true
+chrono.workspace = true
+governor.workspace = true
+hkdf.workspace = true
+http.workspace = true
+ipnet.workspace = true
+kronos-config.workspace = true
+kronos-http.workspace = true
+openidconnect.workspace = true
+rand.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+time = "0.3"
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+kronos-config.workspace = true
+http-body-util.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

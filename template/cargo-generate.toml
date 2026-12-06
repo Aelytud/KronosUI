@@ -1,0 +1,22 @@
+# New Kronos app:  cargo generate --git https://github.com/Aelytud/KronosUI template
+# (local checkout:  cargo generate --path KronosUI/template --name <app>)
+[template]
+cargo_generate_version = ">=0.22"
+# Helm templates and static assets use `{{ }}` themselves: copy them verbatim.
+exclude = ["deploy/charts/*/templates/**", "web/static/**"]
+ignore = ["render-check.py"]
+
+[placeholders.app]
+type = "string"
+prompt = "App id (lowercase, one word; binary, crate prefix, env prefix, chart name)"
+regex = "^[a-z][a-z0-9]{1,30}$"
+
+[placeholders.app_title]
+type = "string"
+prompt = "Display name"
+default = "My App"
+
+[placeholders.description]
+type = "string"
+prompt = "One-line description"
+default = "A Kronos platform application"

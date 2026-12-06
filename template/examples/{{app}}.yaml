@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../docs/{{app}}.schema.json
+# Production: Authentik OIDC.
+# Secrets (environment): {{app | upcase}}_AUTH__SESSION__SECRET, {{app | upcase}}_AUTH__OIDC__CLIENT_SECRET
+
+server:
+  public_url: "https://{{app}}.example.com"
+  trusted_proxies: ["10.42.0.0/16"]
+
+auth:
+  roles:
+    admin: [admins]
+  oidc:
+    enabled: true
+    issuer_url: "https://auth.example.com/application/o/{{app}}/"
+    client_id: {{app}}

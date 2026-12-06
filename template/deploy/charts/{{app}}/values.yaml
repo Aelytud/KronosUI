@@ -1,0 +1,96 @@
+# {{app_title}} Helm values. Structure is identical across Kronos apps (KronosUI/docs/platform/delivery.md).
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/aelytud/{{app}}
+  tag: "" # defaults to Chart.appVersion
+  pullPolicy: IfNotPresent
+webImage:
+  repository: ghcr.io/aelytud/{{app}}-web
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Rendered verbatim to /etc/{{app}}/{{app}}.yaml (snake_case, see docs/configuration.md
+# and docs/{{app}}.schema.json). Keep secrets out of here – use `secrets`.
+config:
+  server:
+    public_url: "https://{{app}}.example.com"
+  auth:
+    roles:
+      admin: [admins]
+    oidc:
+      enabled: true
+      issuer_url: "https://auth.example.com/application/o/{{app}}/"
+      client_id: {{app}}
+
+secrets:
+  # Secret whose keys are environment variables, e.g.
+  #   {{app | upcase}}_AUTH__SESSION__SECRET, {{app | upcase}}_AUTH__OIDC__CLIENT_SECRET,
+  #   {{app | upcase}}_AUTH__FORWARD_AUTH__SHARED_SECRET
+  existingSecret: ""
+  # Inline secrets (the chart creates a Secret). Development only.
+  values: {}
+
+extraEnv: []
+
+server:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # Deployment strategy, e.g. `{ type: Recreate }` for a ReadWriteOnce volume. Empty = RollingUpdate.
+  strategy: {}
+  # Additional volumes, e.g. a ConfigMap with data files referenced from `config`. Rendered with
+  # `tpl`, so names may use templates such as '{{ include "app.fullname" . }}-data'.
+  extraVolumes: []
+  extraVolumeMounts: []
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # Mount a token only when the app talks to the Kubernetes API (then add RBAC).
+  automountToken: false
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: {{app}}.example.com
+  tls: []
+
+gatewayApi:
+  enabled: false
+  parentRefs: []
+  host: {{app}}.example.com
+
+networkPolicy:
+  enabled: false
+  # Where the ingress controller / gateway runs.
+  ingressNamespaceSelector: {}
+  ingressPodSelector: {}
+  # Namespace running Prometheus (admin port 9090).
+  monitoringNamespaceSelector: {}
+  # App specific egress (external APIs, identity provider, …).
+  extraEgress: []
+
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}

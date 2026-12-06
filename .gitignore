@@ -9,3 +9,6 @@ src/lib/styles/generated/
 !.env.example
 *.tgz
 .npmrc
+
+# Rust
+target/

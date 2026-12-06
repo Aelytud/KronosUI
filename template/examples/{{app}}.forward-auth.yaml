@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../docs/{{app}}.schema.json
+# Behind the Authentik proxy outpost (forward auth).
+# Optional secret: {{app | upcase}}_AUTH__FORWARD_AUTH__SHARED_SECRET
+
+server:
+  public_url: "https://{{app}}.example.com"
+  trusted_proxies: ["10.42.0.0/16"]
+
+auth:
+  roles:
+    admin: [admins]
+  forward_auth:
+    enabled: true
+    trusted_proxies: ["10.42.0.0/16"]

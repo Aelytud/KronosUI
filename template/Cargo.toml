@@ -1,0 +1,57 @@
+[workspace]
+resolver = "3"
+members = ["crates/{{app}}-core", "crates/{{app}}-server", "crates/{{app}}-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/Aelytud/{{app_title}}"
+rust-version = "1.100"
+
+[workspace.dependencies]
+{{app}}-core = { path = "crates/{{app}}-core" }
+{{app}}-server = { path = "crates/{{app}}-server" }
+
+# Kronos platform. Released apps use the git tag; for unreleased KronosUI changes switch to
+# `path = "../KronosUI/crates/<crate>"` temporarily (see KronosUI/docs/platform/delivery.md).
+kronos-telemetry = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
+kronos-config = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
+kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
+kronos-auth = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }
+# kronos-db = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.1.0" }   # with PostgreSQL
+
+tokio = { version = "1.54", features = ["full"] }
+axum = { version = "0.8", features = ["macros"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+schemars = "1.2"
+clap = { version = "4.5", features = ["derive", "env"] }
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+
+tower = { version = "0.5", features = ["util"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+# Metrics values are f64; precise enough for counters and latencies.
+cast_precision_loss = "allow"
+# Handlers and validators are read top to bottom; splitting them hurts more than it helps.
+too_many_lines = "allow"
+# Domain code legitimately has ws/wss, pod/pods style bindings.
+similar_names = "allow"
+# axum extractor traits are async by signature; sync bodies are fine.
+unused_async_trait_impl = "allow"
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

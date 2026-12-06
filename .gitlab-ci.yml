@@ -2,30 +2,62 @@ stages:
   - verify
   - publish
 
-default:
+rust:
+  stage: verify
+  image: rust:1.100-bookworm
+  before_script:
+    - rustup component add rustfmt clippy
+  script:
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets --all-features -- -D warnings
+    - cargo test --workspace --all-features
+
+ui:
+  stage: verify
   image: node:24-alpine
   cache:
     key:
       files:
-        - package-lock.json
+        - packages/ui/package-lock.json
     paths:
-      - node_modules/
-
-verify:
-  stage: verify
+      - packages/ui/node_modules/
   script:
+    - cd packages/ui
     - npm ci
     - npm run build
     - npm run check
     - npm run lint:kronos
 
-publish:
+# Renders template/ against this checkout and runs the standard app checks on the result.
+template:
+  stage: verify
+  image: rust:1.100-bookworm
+  before_script:
+    - rustup component add rustfmt clippy
+    - apt-get update -qq && apt-get install -y -qq python3 nodejs npm >/dev/null
+    - curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  script:
+    - (cd packages/ui && npm ci && npm run pack:local)
+    - python3 template/render-check.py /tmp/demo --local
+    - cd /tmp/demo
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets -- -D warnings
+    - cargo test --workspace
+    - export DEMO_AUTH__SESSION__SECRET=ci-placeholder-secret-ci-placeholder-secret
+    - for f in examples/*.yaml; do cargo run -q --bin demo -- validate-config --config "$f"; done
+    - cp docs/demo.schema.json /tmp/schema.json && cargo run -q --bin demo -- schema -o docs/demo.schema.json && diff /tmp/schema.json docs/demo.schema.json
+    - helm lint --strict deploy/charts/demo
+    - (cd web && npm install && npm run check && npm run lint:kronos && npm run build)
+
+publish-ui:
   stage: publish
+  image: node:24-alpine
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v/'
   needs:
-    - verify
+    - ui
   script:
+    - cd packages/ui
     - npm ci
     - npm run build:lib
     - |

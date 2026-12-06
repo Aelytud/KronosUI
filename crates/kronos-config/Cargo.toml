@@ -1,0 +1,33 @@
+[package]
+name = "kronos-config"
+description = "Kronos platform: layered YAML + environment configuration with validation, JSON Schema and hot reload"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+## File watcher that hot-reloads a config file and publishes it via a `tokio::sync::watch` channel.
+reload = ["dep:notify", "dep:notify-debouncer-full", "dep:tokio", "dep:tracing"]
+
+[dependencies]
+figment.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+notify = { workspace = true, optional = true }
+notify-debouncer-full = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+figment = { workspace = true, features = ["test"] }
+tempfile = "3"
+tokio = { workspace = true }
+
+[lints]
+workspace = true

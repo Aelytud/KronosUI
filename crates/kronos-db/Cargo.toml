@@ -1,0 +1,20 @@
+[package]
+name = "kronos-db"
+description = "Kronos platform: PostgreSQL pool, migrations and readiness check (sqlx)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+kronos-config.workspace = true
+kronos-http.workspace = true
+schemars.workspace = true
+serde.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
