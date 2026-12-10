@@ -340,7 +340,12 @@ impl Oidc {
             .map_err(|e| OidcError::Provider(e.to_string()))?
             .request_async(&self.http)
             .await
-            .map_err(|e| OidcError::Denied(format!("token refresh failed: {e}")))?;
+            .map_err(|err| match err {
+                openidconnect::RequestTokenError::ServerResponse(resp) => {
+                    OidcError::Denied(format!("token refresh rejected: {resp}"))
+                }
+                other => OidcError::Provider(format!("token refresh transport error: {other}")),
+            })?;
         Ok(Some(tokens_from(&resp, Some(refresh))))
     }
 }

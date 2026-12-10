@@ -5,13 +5,14 @@ members = [
     "crates/kronos-config",
     "crates/kronos-http",
     "crates/kronos-auth",
+    "crates/kronos-rbac",
     "crates/kronos-db",
 ]
 # `template/` is a cargo-generate skeleton, not part of this workspace.
 exclude = ["template"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/Aelytud/KronosUI"
@@ -20,9 +21,10 @@ rust-version = "1.100"
 
 [workspace.dependencies]
 # Internal crates
-kronos-telemetry = { path = "crates/kronos-telemetry", version = "0.1.0" }
-kronos-config = { path = "crates/kronos-config", version = "0.1.0" }
-kronos-http = { path = "crates/kronos-http", version = "0.1.0" }
+kronos-telemetry = { path = "crates/kronos-telemetry", version = "0.2.0" }
+kronos-config = { path = "crates/kronos-config", version = "0.2.0" }
+kronos-http = { path = "crates/kronos-http", version = "0.2.0" }
+kronos-auth = { path = "crates/kronos-auth", version = "0.2.0" }
 
 # Async & HTTP
 tokio = { version = "1.54", features = ["full"] }

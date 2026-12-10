@@ -32,7 +32,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { isMac, registerHotkey } from '../platform/hotkeys.svelte.js';
-  import { KRONOS_THEMES, getKronosTheme, initKronosTheme, setKronosTheme } from '../platform/theme.svelte.js';
+  import {
+    KRONOS_THEMES,
+    getKronosTheme,
+    initKronosTheme,
+    isDarkTheme,
+    setKronosTheme,
+    toggleLightDark
+  } from '../platform/theme.svelte.js';
   import type {
     AelytudAppEntry,
     AelytudPrincipal,
@@ -67,6 +74,7 @@
     statusRight?: StatusLineSegment[];
     commandGroups?: CommandGroup[];
     settingsHref?: string;
+    accessHref?: string;
     showSidebar?: boolean;
     showRail?: boolean;
     cookieDomain?: string;
@@ -118,8 +126,9 @@
     statusRight = [],
     commandGroups = [],
     settingsHref,
+    accessHref,
     showSidebar = true,
-    showRail = true,
+    showRail = false,
     cookieDomain,
     preferredTheme = null,
     onUserClick,
@@ -149,6 +158,7 @@
 
   const accountItems = $derived<MenuItem[]>([
     ...(onUserClick ? [{ label: 'Account', shortcut: 'g u', onSelect: onUserClick }] : []),
+    ...(accessHref ? [{ label: 'Access & Permissions', onSelect: () => follow(accessHref) }] : []),
     ...(settingsHref ? [{ label: 'Settings', onSelect: () => follow(settingsHref) }] : []),
     ...(onSignOut ? [{ separator: true }, { label: 'Sign out', danger: true, onSelect: onSignOut }] : [])
   ]);
@@ -270,6 +280,8 @@
       }))
     }
   ]);
+
+  const isDark = $derived(isDarkTheme(getKronosTheme()));
 
   const shellClass = $derived(
     [
@@ -413,9 +425,8 @@
   {/if}
 
   <main class="u-main">
-    {#if crumbs.length || topbar || topbarLinks.length || notifications || (principal && accountPlacement === 'topbar')}
-      <header class="u-topbar">
-        <nav class="u-topbar-crumbs" aria-label="Breadcrumb">
+    <header class="u-topbar">
+      <nav class="u-topbar-crumbs" aria-label="Breadcrumb">
           {#each crumbs as crumb, i (i)}
             {#if i > 0}
               <span class="u-topbar-sep" aria-hidden="true">
@@ -493,6 +504,16 @@
               {/if}
             </Tooltip>
           {/each}
+          <Tooltip label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} side="bottom">
+            <button
+              type="button"
+              class="u-topbar-link is-icon"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onclick={() => toggleLightDark(cookieDomain)}
+            >
+              <Icon name={isDark ? 'sun' : 'moon'} size={16} />
+            </button>
+          </Tooltip>
           {#if notifications}
             <NotificationCenter
               items={notifications}
@@ -520,9 +541,6 @@
           {@render children()}
         {/if}
       </div>
-    {:else if children}
-      {@render children()}
-    {/if}
   </main>
 
   {#if showStatusLine}

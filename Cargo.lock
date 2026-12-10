@@ -1618,7 +1618,7 @@ dependencies = [
 
 [[package]]
 name = "kronos-auth"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -1652,7 +1652,7 @@ dependencies = [
 
 [[package]]
 name = "kronos-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "figment",
  "notify",
@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "kronos-db"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "kronos-config",
@@ -1681,7 +1681,7 @@ dependencies = [
 
 [[package]]
 name = "kronos-http"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1705,8 +1705,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "kronos-rbac"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "chrono",
+ "http",
+ "http-body-util",
+ "kronos-auth",
+ "kronos-config",
+ "kronos-http",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "kronos-telemetry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "metrics-exporter-prometheus",
  "schemars 1.2.3",

@@ -13,8 +13,15 @@ export interface InitThemeOptions {
   preferredTheme?: string | null;
 }
 
+const DARK_THEME_STORAGE_KEY = 'aelytud_dark_theme';
+
 let currentTheme = $state<KronosThemeId>(DEFAULT_KRONOS_THEME);
+let lastDarkTheme = $state<KronosThemeId>(DEFAULT_KRONOS_THEME);
 let configuredCookieDomain: string | undefined;
+
+export function isDarkTheme(theme: KronosThemeId): boolean {
+  return theme !== 'light';
+}
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -52,6 +59,16 @@ export function getKronosTheme(): KronosThemeId {
 
 export function setKronosTheme(theme: KronosThemeId, cookieDomain?: string): void {
   currentTheme = theme;
+  if (isDarkTheme(theme)) {
+    lastDarkTheme = theme;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(DARK_THEME_STORAGE_KEY, theme);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
   applyThemeToDom(theme);
   if (typeof localStorage !== 'undefined') {
     try {
@@ -61,6 +78,12 @@ export function setKronosTheme(theme: KronosThemeId, cookieDomain?: string): voi
     }
   }
   writeCookie(KRONOS_THEME_COOKIE, theme, cookieDomain ?? configuredCookieDomain);
+}
+
+export function toggleLightDark(cookieDomain?: string): KronosThemeId {
+  const next: KronosThemeId = currentTheme === 'light' ? lastDarkTheme : 'light';
+  setKronosTheme(next, cookieDomain);
+  return next;
 }
 
 export function initKronosTheme(options: InitThemeOptions = {}): KronosThemeId {
@@ -87,6 +110,14 @@ export function initKronosTheme(options: InitThemeOptions = {}): KronosThemeId {
     window.matchMedia?.('(prefers-color-scheme: light)').matches
   ) {
     resolved = 'light';
+  }
+
+  const savedDark = typeof localStorage !== 'undefined' ? localStorage.getItem(DARK_THEME_STORAGE_KEY) : null;
+  if (isKronosTheme(savedDark) && isDarkTheme(savedDark)) {
+    lastDarkTheme = savedDark;
+  }
+  if (isDarkTheme(resolved)) {
+    lastDarkTheme = resolved;
   }
 
   currentTheme = resolved;

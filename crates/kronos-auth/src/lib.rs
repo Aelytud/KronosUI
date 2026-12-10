@@ -26,6 +26,7 @@ mod routes;
 mod session;
 mod tokens;
 
+use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
@@ -35,6 +36,7 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum_extra::extract::CookieJar;
+use chrono::Utc;
 use http::header::AUTHORIZATION;
 use kronos_http::{ApiError, ServerConfig};
 use url::Url;
@@ -57,12 +59,19 @@ use crate::oidc::Oidc;
 #[derive(Debug, Clone)]
 pub struct OidcAccessToken(pub String);
 
+/// Resolves application-defined fine-grained permissions for an authenticated [`Principal`].
+#[async_trait::async_trait]
+pub trait PermissionResolver: Send + Sync {
+    async fn resolve_permissions(&self, principal: &Principal) -> anyhow::Result<BTreeSet<String>>;
+}
+
 /// Builder for [`Auth`].
 pub struct AuthBuilder {
     cfg: AuthConfig,
     public_url: Option<Url>,
     user_store: Option<Arc<dyn UserStore>>,
     token_verifier: Option<Arc<dyn ApiTokenVerifier>>,
+    permission_resolver: Option<Arc<dyn PermissionResolver>>,
 }
 
 impl std::fmt::Debug for AuthBuilder {
@@ -83,6 +92,13 @@ impl AuthBuilder {
     #[must_use]
     pub fn api_tokens(mut self, verifier: Arc<dyn ApiTokenVerifier>) -> Self {
         self.token_verifier = Some(verifier);
+        self
+    }
+
+    /// Attaches a fine-grained permission resolver (such as `kronos_rbac::RbacService`).
+    #[must_use]
+    pub fn permission_resolver(mut self, resolver: Arc<dyn PermissionResolver>) -> Self {
+        self.permission_resolver = Some(resolver);
         self
     }
 
@@ -127,6 +143,7 @@ impl AuthBuilder {
                 forward,
                 local,
                 tokens: self.token_verifier,
+                permission_resolver: self.permission_resolver,
                 dev,
             }),
         })
@@ -146,6 +163,7 @@ struct Inner {
     forward: Option<ForwardAuth>,
     local: Option<LocalAuth>,
     tokens: Option<Arc<dyn ApiTokenVerifier>>,
+    permission_resolver: Option<Arc<dyn PermissionResolver>>,
     dev: Option<Principal>,
 }
 
@@ -168,6 +186,7 @@ impl Auth {
             public_url: server.public_url.clone(),
             user_store: None,
             token_verifier: None,
+            permission_resolver: None,
         }
     }
 
@@ -204,9 +223,12 @@ impl Auth {
     ) -> Result<Option<Principal>, ApiError> {
         let jar = CookieJar::from_headers(headers);
         let mut discard = None;
-        Ok(resolve(self, headers, peer, &jar, &mut discard)
-            .await?
-            .map(|(principal, _)| principal))
+        let Some((mut principal, _)) = resolve(self, headers, peer, &jar, &mut discard).await?
+        else {
+            return Ok(None);
+        };
+        apply_permissions(self, &mut principal).await?;
+        Ok(Some(principal))
     }
 
     /// Whether `name` is a cookie owned by kronos-auth (session chunks, OIDC transaction).
@@ -269,7 +291,10 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
         .map(|ci| ci.0.ip());
     let resolved = resolve(&auth, req.headers(), peer, &jar, &mut jar_out).await;
     match resolved {
-        Ok(Some((principal, access_token))) => {
+        Ok(Some((mut principal, access_token))) => {
+            if let Err(err) = apply_permissions(&auth, &mut principal).await {
+                return err.into_response();
+            }
             if let Some(token) = access_token {
                 req.extensions_mut().insert(OidcAccessToken(token));
             }
@@ -284,6 +309,20 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
         Some(jar) => (jar, resp).into_response(),
         None => resp,
     }
+}
+
+async fn apply_permissions(auth: &Auth, principal: &mut Principal) -> Result<(), ApiError> {
+    if let Some(resolver) = &auth.inner.permission_resolver {
+        let perms = resolver
+            .resolve_permissions(principal)
+            .await
+            .map_err(ApiError::internal)?;
+        principal.permissions.extend(perms);
+        if principal.has_permission("*") || principal.has_permission("rbac.manage") {
+            principal.roles.insert("admin".to_string());
+        }
+    }
+    Ok(())
 }
 
 async fn resolve(
@@ -307,6 +346,21 @@ async fn resolve(
                     dirty = true;
                 }
                 Ok(None) => {}
+                Err(OidcError::Provider(err)) => {
+                    tracing::warn!(
+                        error = %err,
+                        "OIDC provider unavailable during token refresh; keeping session"
+                    );
+                    let token = (tokens.expires_at > Utc::now().timestamp())
+                        .then(|| tokens.access_token.clone());
+                    if dirty {
+                        session = codec.renew(session);
+                        if let Ok(j) = codec.write(jar.clone(), &session) {
+                            *jar_out = Some(j);
+                        }
+                    }
+                    return Ok(Some((session.principal, token)));
+                }
                 Err(err) => {
                     tracing::info!(error = %err, "OIDC token refresh failed; ending session");
                     *jar_out = Some(codec.clear(jar.clone()));

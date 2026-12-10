@@ -10,9 +10,10 @@ export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
 export * from './platform/motion.js';
 
-// Backend integration (kronos-http / kronos-auth)
+// Backend integration (kronos-http / kronos-auth / kronos-rbac)
 export * from './platform/api.js';
 export * from './platform/session.svelte.js';
+export * from './platform/rbac.js';
 
 // Core, Brand & Actions
 export { default as KronosLogo } from './components/KronosLogo.svelte';
@@ -124,3 +125,18 @@ export { default as NavProgress } from './components/NavProgress.svelte';
 export { default as Topology } from './components/Topology.svelte';
 export { default as PortMap, type PortItem } from './components/PortMap.svelte';
 export { default as TopologyNode, TOPO_NODE, topoNodeHeight, type TopoDetail } from './components/TopologyNode.svelte';
+
+// Shared domain primitives
+export { default as PermissionMatrix } from './components/PermissionMatrix.svelte';
+export { default as AccessManager } from './components/AccessManager.svelte';
+export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
+export {
+  default as WidgetGrid,
+  type WidgetSpan,
+  type WidgetInstance,
+  type WidgetCatalogEntry
+} from './components/WidgetGrid.svelte';
+export { default as ServerCard } from './components/ServerCard.svelte';
+export { default as SubNav, type SubNavItem } from './components/SubNav.svelte';
+export { default as WorkspaceTile } from './components/WorkspaceTile.svelte';
+export { default as SessionDock, type SessionDockItem } from './components/SessionDock.svelte';

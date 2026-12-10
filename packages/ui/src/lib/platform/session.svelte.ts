@@ -15,6 +15,7 @@ export interface Principal {
   email: string | null;
   groups: string[];
   roles: string[];
+  permissions?: string[];
   method: AuthMethod;
 }
 
@@ -53,8 +54,26 @@ export class Session {
     return this.user?.roles.includes(role) ?? false;
   }
 
+  can(permission: string): boolean {
+    const perms = this.user?.permissions;
+    if (!perms) return this.hasRole('admin');
+    return perms.includes('*') || perms.includes(permission);
+  }
+
+  canAny(...permissions: string[]): boolean {
+    return permissions.some((p) => this.can(p));
+  }
+
   get isAdmin(): boolean {
-    return this.hasRole('admin');
+    return this.hasRole('admin') || this.can('*') || this.can('rbac.manage');
+  }
+
+  get canViewAccess(): boolean {
+    return this.isAdmin || this.can('rbac.read') || this.can('rbac.manage');
+  }
+
+  get canManageAccess(): boolean {
+    return this.isAdmin || this.can('rbac.manage');
   }
 
   /** The user in the shape `KronosShell` expects (`principal={session.shellPrincipal}`). */

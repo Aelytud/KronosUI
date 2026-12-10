@@ -32,6 +32,9 @@ pub struct Principal {
     pub groups: Vec<String>,
     /// Application roles derived from `groups` via `auth.roles`.
     pub roles: BTreeSet<String>,
+    /// Fine-grained permissions resolved for this user (e.g. via `kronos-rbac`).
+    #[serde(default)]
+    pub permissions: BTreeSet<String>,
     pub method: AuthMethod,
 }
 
@@ -52,6 +55,7 @@ impl Principal {
             email: None,
             groups,
             roles,
+            permissions: BTreeSet::new(),
             method,
         }
     }
@@ -69,8 +73,27 @@ impl Principal {
         }
     }
 
+    pub fn has_permission(&self, perm: &str) -> bool {
+        self.permissions.contains("*") || self.permissions.contains(perm)
+    }
+
+    pub fn has_any_permission(&self, perms: &[&str]) -> bool {
+        self.permissions.contains("*") || perms.iter().any(|p| self.permissions.contains(*p))
+    }
+
+    /// `403 forbidden` unless the principal holds `perm` (or `*`).
+    pub fn require_permission(&self, perm: &str) -> Result<(), ApiError> {
+        if self.has_permission(perm) {
+            Ok(())
+        } else {
+            Err(ApiError::forbidden(format!("permission '{perm}' required")))
+        }
+    }
+
     pub fn is_admin(&self) -> bool {
         self.has_role("admin")
+            || self.permissions.contains("*")
+            || self.permissions.contains("rbac.manage")
     }
 }
 
