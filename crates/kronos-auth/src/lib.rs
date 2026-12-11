@@ -223,11 +223,12 @@ impl Auth {
     ) -> Result<Option<Principal>, ApiError> {
         let jar = CookieJar::from_headers(headers);
         let mut discard = None;
-        let Some((mut principal, _)) = resolve(self, headers, peer, &jar, &mut discard).await?
+        let Some((mut principal, _, token_scopes)) =
+            resolve(self, headers, peer, &jar, &mut discard).await?
         else {
             return Ok(None);
         };
-        apply_permissions(self, &mut principal).await?;
+        apply_permissions(self, &mut principal, token_scopes).await?;
         Ok(Some(principal))
     }
 
@@ -291,8 +292,8 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
         .map(|ci| ci.0.ip());
     let resolved = resolve(&auth, req.headers(), peer, &jar, &mut jar_out).await;
     match resolved {
-        Ok(Some((mut principal, access_token))) => {
-            if let Err(err) = apply_permissions(&auth, &mut principal).await {
+        Ok(Some((mut principal, access_token, token_scopes))) => {
+            if let Err(err) = apply_permissions(&auth, &mut principal, token_scopes).await {
                 return err.into_response();
             }
             if let Some(token) = access_token {
@@ -311,16 +312,30 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
     }
 }
 
-async fn apply_permissions(auth: &Auth, principal: &mut Principal) -> Result<(), ApiError> {
+async fn apply_permissions(
+    auth: &Auth,
+    principal: &mut Principal,
+    token_scopes: Option<Vec<String>>,
+) -> Result<(), ApiError> {
     if let Some(resolver) = &auth.inner.permission_resolver {
         let perms = resolver
             .resolve_permissions(principal)
             .await
             .map_err(ApiError::internal)?;
         principal.permissions.extend(perms);
-        if principal.has_permission("*") || principal.has_permission("rbac.manage") {
-            principal.roles.insert("admin".to_string());
+    }
+    if let Some(allowed) = token_scopes {
+        let allowed_set: BTreeSet<String> = allowed.into_iter().collect();
+        if principal.permissions.contains("*") {
+            principal.permissions = allowed_set;
+        } else {
+            principal.permissions.retain(|p| allowed_set.contains(p));
         }
+        if !principal.has_permission("*") && !principal.has_permission("rbac.manage") {
+            principal.roles.remove("admin");
+        }
+    } else if principal.has_permission("*") || principal.has_permission("rbac.manage") {
+        principal.roles.insert("admin".to_string());
     }
     Ok(())
 }
@@ -331,7 +346,7 @@ async fn resolve(
     peer: Option<IpAddr>,
     jar: &CookieJar,
     jar_out: &mut Option<CookieJar>,
-) -> Result<Option<(Principal, Option<String>)>, ApiError> {
+) -> Result<Option<(Principal, Option<String>, Option<Vec<String>>)>, ApiError> {
     let inner = &auth.inner;
 
     // 1. Session cookie (oidc / local)
@@ -364,7 +379,7 @@ async fn resolve(
                             *jar_out = Some(j);
                         }
                     }
-                    return Ok(Some((session.principal, token)));
+                    return Ok(Some((session.principal, token, None)));
                 }
                 Err(err) => {
                     tracing::info!(error = %err, "OIDC token refresh failed; ending session");
@@ -381,7 +396,7 @@ async fn resolve(
             }
         }
         let token = session.tokens.map(|t| t.access_token);
-        return Ok(Some((session.principal, token)));
+        return Ok(Some((session.principal, token, None)));
     }
 
     // 2. API token
@@ -404,17 +419,17 @@ async fn resolve(
             auth.role_map(),
         );
         principal.display_name = identity.display_name;
-        return Ok(Some((principal, None)));
+        return Ok(Some((principal, None, identity.scopes)));
     }
 
     // 3. Forward auth (fail-closed: missing peer address = untrusted)
     if let Some(forward) = &inner.forward {
         let peer = peer.unwrap_or(IpAddr::from([0, 0, 0, 0]));
         if let Some(principal) = forward.authenticate(peer, headers, auth.role_map())? {
-            return Ok(Some((principal, None)));
+            return Ok(Some((principal, None, None)));
         }
     }
 
     // 4. Dev
-    Ok(inner.dev.clone().map(|p| (p, None)))
+    Ok(inner.dev.clone().map(|p| (p, None, None)))
 }

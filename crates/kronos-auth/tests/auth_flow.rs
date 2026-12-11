@@ -259,8 +259,152 @@ impl ApiTokenVerifier for Tokens {
             username: "bot".into(),
             display_name: None,
             groups: vec![],
+            scopes: None,
         }))
     }
+}
+
+struct ScopedTokenVerifier {
+    tokens: Vec<(String, ApiTokenIdentity)>,
+}
+
+#[async_trait]
+impl ApiTokenVerifier for ScopedTokenVerifier {
+    async fn verify(&self, token: &str) -> anyhow::Result<Option<ApiTokenIdentity>> {
+        let hash = hash_api_token(token);
+        Ok(self
+            .tokens
+            .iter()
+            .find(|(h, _)| *h == hash)
+            .map(|(_, id)| id.clone()))
+    }
+}
+
+struct MockResolver;
+
+#[async_trait]
+impl kronos_auth::PermissionResolver for MockResolver {
+    async fn resolve_permissions(
+        &self,
+        principal: &Principal,
+    ) -> anyhow::Result<std::collections::BTreeSet<String>> {
+        if principal.groups.iter().any(|g| g == "admins") {
+            Ok(["*".to_string()].into_iter().collect())
+        } else {
+            Ok(["items.read".to_string(), "items.write".to_string()]
+                .into_iter()
+                .collect())
+        }
+    }
+}
+
+#[tokio::test]
+async fn scoped_api_tokens_enforce_least_privilege_and_strip_admin() {
+    let (admin_full_tok, admin_full_hash) = kronos_auth::generate_api_token();
+    let (admin_scoped_tok, admin_scoped_hash) = kronos_auth::generate_api_token();
+    let (user_scoped_tok, user_scoped_hash) = kronos_auth::generate_api_token();
+
+    let verifier = Arc::new(ScopedTokenVerifier {
+        tokens: vec![
+            (
+                admin_full_hash,
+                ApiTokenIdentity {
+                    subject: "uid-admin".into(),
+                    username: "admin".into(),
+                    display_name: None,
+                    groups: vec!["admins".into()],
+                    scopes: None,
+                },
+            ),
+            (
+                admin_scoped_hash,
+                ApiTokenIdentity {
+                    subject: "uid-admin".into(),
+                    username: "admin".into(),
+                    display_name: None,
+                    groups: vec!["admins".into()],
+                    scopes: Some(vec!["items.read".into()]),
+                },
+            ),
+            (
+                user_scoped_hash,
+                ApiTokenIdentity {
+                    subject: "uid-user".into(),
+                    username: "user".into(),
+                    display_name: None,
+                    groups: vec!["users".into()],
+                    scopes: Some(vec!["items.read".into(), "admin.only".into()]),
+                },
+            ),
+        ],
+    });
+
+    let mut cfg = local_cfg();
+    cfg.roles.insert("admin".into(), vec!["admins".into()]);
+    let server = server_cfg();
+    let auth = Auth::builder(cfg, &server)
+        .api_tokens(verifier)
+        .permission_resolver(Arc::new(MockResolver))
+        .build()
+        .unwrap();
+    let router = Server::new(server).app(auth.install(api().route(
+        "/api/v1/perms",
+        get(|p: Principal| async move { axum::Json(p) }),
+    )));
+
+    // Unscoped admin token keeps * and admin role
+    let resp = router
+        .clone()
+        .oneshot(
+            Request::get("/api/v1/admin")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_full_tok}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    // Scoped admin token loses admin role and wildcard
+    let resp = router
+        .clone()
+        .oneshot(
+            Request::get("/api/v1/admin")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_scoped_tok}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    let resp = router
+        .clone()
+        .oneshot(
+            Request::get("/api/v1/perms")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_scoped_tok}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = json(resp).await;
+    assert_eq!(body["permissions"], serde_json::json!(["items.read"]));
+
+    // Non-admin scoped token intersects resolved ∩ scopes (cannot escalate to admin.only)
+    let resp = router
+        .oneshot(
+            Request::get("/api/v1/perms")
+                .header(header::AUTHORIZATION, format!("Bearer {user_scoped_tok}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = json(resp).await;
+    assert_eq!(body["permissions"], serde_json::json!(["items.read"]));
 }
 
 #[tokio::test]

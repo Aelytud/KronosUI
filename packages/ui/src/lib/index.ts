@@ -14,6 +14,7 @@ export * from './platform/motion.js';
 export * from './platform/api.js';
 export * from './platform/session.svelte.js';
 export * from './platform/rbac.js';
+export * from './platform/tokens.js';
 
 // Core, Brand & Actions
 export { default as KronosLogo } from './components/KronosLogo.svelte';
@@ -129,6 +130,7 @@ export { default as TopologyNode, TOPO_NODE, topoNodeHeight, type TopoDetail } f
 // Shared domain primitives
 export { default as PermissionMatrix } from './components/PermissionMatrix.svelte';
 export { default as AccessManager } from './components/AccessManager.svelte';
+export { default as ApiTokenManager } from './components/ApiTokenManager.svelte';
 export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
 export {
   default as WidgetGrid,
