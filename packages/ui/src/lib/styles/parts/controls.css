@@ -123,6 +123,53 @@
   transform: translateY(0.5px);
 }
 
+.u-btn-success {
+  background: var(--emerald);
+  color: rgb(255 255 255);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--emerald) 72%, black),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.u-btn-success:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--emerald) 88%, black);
+}
+.u-btn-success:active:not(:disabled),
+.u-btn-success.is-pressed {
+  background: color-mix(in srgb, var(--emerald) 80%, black);
+  transform: translateY(0.5px);
+}
+
+.u-btn-warning {
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  color: var(--amber);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 42%, var(--line-strong));
+}
+.u-btn-warning:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--amber) 22%, transparent);
+  box-shadow: 0 0 0 1px var(--amber);
+}
+.u-btn-warning:active:not(:disabled),
+.u-btn-warning.is-pressed {
+  background: color-mix(in srgb, var(--amber) 28%, transparent);
+  transform: translateY(0.5px);
+}
+
+.u-btn-danger-solid {
+  background: var(--rose);
+  color: rgb(255 255 255);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rose) 72%, black),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.u-btn-danger-solid:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rose) 88%, black);
+}
+.u-btn-danger-solid:active:not(:disabled),
+.u-btn-danger-solid.is-pressed {
+  background: color-mix(in srgb, var(--rose) 80%, black);
+  transform: translateY(0.5px);
+}
+
 .u-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -540,9 +587,17 @@
   background: color-mix(in srgb, var(--danger) 14%, transparent);
   color: var(--danger);
 }
+.u-badge.is-emerald { background: color-mix(in srgb, var(--emerald) 14%, transparent); color: var(--emerald); }
+.u-badge.is-sky { background: color-mix(in srgb, var(--sky) 14%, transparent); color: var(--sky); }
+.u-badge.is-violet { background: color-mix(in srgb, var(--violet) 14%, transparent); color: var(--violet); }
+.u-badge.is-amber { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+.u-badge.is-rose { background: color-mix(in srgb, var(--rose) 14%, transparent); color: var(--rose); }
+.u-badge.is-teal { background: color-mix(in srgb, var(--teal) 14%, transparent); color: var(--teal); }
+.u-badge.is-orange { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); }
+.u-badge.is-indigo { background: color-mix(in srgb, var(--indigo) 14%, transparent); color: var(--indigo); }
 .u-badge-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--ink-subtle);
   flex: none;
@@ -551,6 +606,14 @@
 .u-badge-dot.is-success { background: var(--success); }
 .u-badge-dot.is-warning { background: var(--warning); }
 .u-badge-dot.is-danger { background: var(--danger); }
+.u-badge-dot.is-emerald { background: var(--emerald); }
+.u-badge-dot.is-sky { background: var(--sky); }
+.u-badge-dot.is-violet { background: var(--violet); }
+.u-badge-dot.is-amber { background: var(--amber); }
+.u-badge-dot.is-rose { background: var(--rose); }
+.u-badge-dot.is-teal { background: var(--teal); }
+.u-badge-dot.is-orange { background: var(--orange); }
+.u-badge-dot.is-indigo { background: var(--indigo); }
 
 .u-status {
   display: inline-flex;
@@ -607,16 +670,52 @@
 .u-number input { -moz-appearance: textfield; appearance: textfield; }
 .u-number input::-webkit-inner-spin-button, .u-number input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* Status is the word, coloured by its tone; no dot. */
-.u-status { gap: 6px; color: var(--ink-muted); }
-.u-status.is-success, .u-status.is-info, .u-status.is-warning, .u-status.is-danger { font-weight: 500; }
+/* Status: coloured dot + word; optional pill surface. */
+.u-status { position: relative; display: inline-flex; align-items: center; gap: 7px; color: var(--ink-muted); }
+.u-status-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-subtle); }
+.u-status.is-success, .u-status.is-info, .u-status.is-warning, .u-status.is-danger,
+.u-status.is-emerald, .u-status.is-sky, .u-status.is-violet, .u-status.is-amber,
+.u-status.is-rose, .u-status.is-teal, .u-status.is-orange, .u-status.is-indigo { font-weight: 500; }
 .u-status.is-success { color: var(--success); }
+.u-status.is-success .u-status-dot { background: var(--success); }
 .u-status.is-info { color: var(--info); }
+.u-status.is-info .u-status-dot { background: var(--info); }
 .u-status.is-warning { color: var(--warning); }
+.u-status.is-warning .u-status-dot { background: var(--warning); }
 .u-status.is-danger { color: var(--danger); }
+.u-status.is-danger .u-status-dot { background: var(--danger); }
+.u-status.is-emerald { color: var(--emerald); }
+.u-status.is-emerald .u-status-dot { background: var(--emerald); }
+.u-status.is-sky { color: var(--sky); }
+.u-status.is-sky .u-status-dot { background: var(--sky); }
+.u-status.is-violet { color: var(--violet); }
+.u-status.is-violet .u-status-dot { background: var(--violet); }
+.u-status.is-amber { color: var(--amber); }
+.u-status.is-amber .u-status-dot { background: var(--amber); }
+.u-status.is-rose { color: var(--rose); }
+.u-status.is-rose .u-status-dot { background: var(--rose); }
+.u-status.is-teal { color: var(--teal); }
+.u-status.is-teal .u-status-dot { background: var(--teal); }
+.u-status.is-orange { color: var(--orange); }
+.u-status.is-orange .u-status-dot { background: var(--orange); }
+.u-status.is-indigo { color: var(--indigo); }
+.u-status.is-indigo .u-status-dot { background: var(--indigo); }
 .u-status.is-quiet { font-weight: 400; }
-.u-status-glyph.is-dot, .u-status-dot, .u-status-ring, .u-badge-dot { display: none !important; }
-.u-status.is-pulse::before { content: none !important; display: none !important; }
+.u-status.is-pill { height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 16px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-status.is-pill:is(.is-success, .is-info, .is-warning, .is-danger, .is-emerald, .is-sky, .is-violet, .is-amber, .is-rose, .is-teal, .is-orange, .is-indigo) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+}
+.u-status.is-pulse .u-status-dot {
+  animation: u-status-breathe 2.6s var(--ease-in-out) infinite;
+}
+@keyframes u-status-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-status.is-pulse .u-status-dot { animation: none; }
+}
 
 /* ---------- Cron input ---------- */
 .u-cron { display: flex; flex-direction: column; gap: 12px; }

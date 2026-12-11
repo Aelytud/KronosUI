@@ -4,14 +4,18 @@
   import type { BarDatum, BarStack, ChartThreshold } from '../platform/types.js';
   import AsciiField from './AsciiField.svelte';
   import ChartSkeleton from './ChartSkeleton.svelte';
-  import { compact, fmtValue } from './chart-kit.js';
+  import { formatUnit } from './chart-kit.js';
   import {
     alphaColor,
     calcSeriesStats,
     overlaysPlugin,
     publishCursor,
+    publishZoom,
     readChartPalette,
+    resolveSeriesColor,
     subscribeCursor,
+    subscribeZoom,
+    toSeriesCssVar,
     watchThemeChange,
     yAxisSize,
     type ChartPalettePreset,
@@ -71,12 +75,14 @@
   let tipW = $state(0);
   let tipH = $state(0);
   let zoomRange = $state<[number, number] | null>(null);
+  let hiddenStacks = $state<Set<string>>(new Set());
   let resolvedPal = $state<ResolvedChartPalette>(readChartPalette(null));
 
   let uInst: uPlot | null = null;
   let axisW = $state(48);
   let lastStructureKey = '';
   let syncingExternal = false;
+  let syncingZoom = false;
 
   const visLo = $derived(zoomRange ? Math.max(0, Math.floor(zoomRange[0])) : 0);
   const visHi = $derived(zoomRange ? Math.min(Math.max(0, data.length - 1), Math.ceil(zoomRange[1])) : Math.max(0, data.length - 1));
@@ -85,12 +91,11 @@
   );
 
   function baseColor(): string {
-    if (color && !color.startsWith('var(')) return color;
-    return resolvedPal.series[0];
+    return resolveSeriesColor(chartRootEl, color, resolvedPal.series[0]);
   }
 
   function cssKeyColor(): string {
-    return color ?? 'var(--series-1)';
+    return toSeriesCssVar(color, 'var(--series-1)');
   }
 
   function toneOf(value: number): 'warning' | 'danger' | null {
@@ -101,23 +106,33 @@
   const stacked = $derived(stack.length > 0);
 
   function stackColor(st: BarStack): string {
-    if (st.color && !st.color.startsWith('var(')) return st.color;
-    const name = st.tone === 'muted' ? '--data-muted' : st.tone ? `--${st.tone}` : (st.color?.slice(4, -1) ?? '--series-1');
-    const v = chartRootEl ? getComputedStyle(chartRootEl).getPropertyValue(name).trim() : '';
-    return v || resolvedPal.series[0];
+    const tok = st.color ?? (st.tone === 'muted' ? 'data-muted' : st.tone ?? 'series-1');
+    return resolveSeriesColor(chartRootEl, tok, resolvedPal.series[0]);
   }
 
   function stackCss(st: BarStack): string {
-    if (st.color) return st.color;
+    if (st.color) return toSeriesCssVar(st.color, 'var(--series-1)');
     return st.tone === 'muted' ? 'var(--data-muted)' : `var(--${st.tone ?? 'series-1'})`;
   }
 
-  /** Cumulative sum of the first k+1 parts of bar i. */
+  /** Cumulative sum of visible layers up to index k for bar i. */
   function cum(i: number, k: number): number {
     const parts = data[i]?.parts ?? [];
     let sum = 0;
-    for (let j = 0; j <= k; j++) sum += parts[j] ?? 0;
+    for (let j = 0; j <= k; j++) {
+      const st = stack[j];
+      if (st && hiddenStacks.has(st.name)) continue;
+      sum += parts[j] ?? 0;
+    }
     return sum;
+  }
+
+  function toggleStack(name: string): void {
+    const next = new Set(hiddenStacks);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    if (next.size === stack.length) next.clear();
+    hiddenStacks = next;
   }
 
   function buildAlignedData(): uPlot.AlignedData {
@@ -197,8 +212,7 @@
             width: 1
           },
           ticks: { show: false },
-          values: (_u, splits) =>
-            splits.map((v) => (v === 0 ? `0${unit ? ` ${unit}` : ''}` : `${compact(v)}${unit ? ` ${unit}` : ''}`))
+          values: (_u, splits) => splits.map((v) => formatUnit(v, unit, true))
         }
       ],
       series: [
@@ -208,6 +222,7 @@
               const st = stack[stack.length - 1 - n]!;
               return {
                 label: st.name,
+                show: !hiddenStacks.has(st.name),
                 paths: barPaths,
                 stroke: () => stackColor(st),
                 width: 1,
@@ -290,11 +305,16 @@
         ],
         setScale: [
           (u, key) => {
-            if (key !== 'x') return;
+            if (key !== 'x' || syncingZoom) return;
             const mn = u.scales.x?.min ?? 0;
             const mx = u.scales.x?.max ?? data.length - 1;
-            if (mn <= 0.5 && mx >= data.length - 1.5) zoomRange = null;
-            else zoomRange = [mn, mx];
+            if (mn <= 0.5 && mx >= data.length - 1.5) {
+              zoomRange = null;
+              publishZoom(syncGroup, uid, null);
+            } else {
+              zoomRange = [mn, mx];
+              publishZoom(syncGroup, uid, [mn, mx]);
+            }
           }
         ]
       }
@@ -305,11 +325,17 @@
     lastStructureKey = `${series}::${palette}::${height}::${color ?? ''}::${stack.map((st) => st.name).join('|')}`;
   }
 
-  function resetZoom(): void {
+  function resetZoom(broadcast = true): void {
     zoomRange = null;
     if (uInst && data.length > 0) {
-      uInst.setScale('x', { min: -0.5, max: data.length - 0.5 });
+      syncingZoom = true;
+      try {
+        uInst.setScale('x', { min: -0.5, max: data.length - 0.5 });
+      } finally {
+        syncingZoom = false;
+      }
     }
+    if (broadcast) publishZoom(syncGroup, uid, null);
   }
 
   $effect(() => {
@@ -319,6 +345,7 @@
     void height;
     void color;
     void stack;
+    void hiddenStacks;
     void loading;
 
     if (loading || data.length === 0 || !mountEl) {
@@ -336,6 +363,9 @@
         buildPlot();
       } else {
         uInst.setData(buildAlignedData(), !isZoomed);
+        if (stacked) {
+          stack.forEach((st, n) => uInst?.setSeries(stack.length - n, { show: !hiddenStacks.has(st.name) }));
+        }
       }
     });
   });
@@ -370,9 +400,28 @@
         syncingExternal = false;
       }
     });
+    const stopZoom = subscribeZoom(syncGroup, (src, range) => {
+      if (src === uid || !uInst) return;
+      if (range === null) {
+        resetZoom(false);
+      } else if (data.length > 2) {
+        const clamped: [number, number] = [
+          Math.max(-0.5, Math.min(data.length - 1.5, range[0])),
+          Math.min(data.length - 0.5, Math.max(0.5, range[1]))
+        ];
+        zoomRange = clamped;
+        syncingZoom = true;
+        try {
+          uInst.setScale('x', { min: clamped[0], max: clamped[1] });
+        } finally {
+          syncingZoom = false;
+        }
+      }
+    });
     return () => {
       stopTheme();
       stopSync();
+      stopZoom();
     };
   });
 
@@ -465,7 +514,7 @@
       {#if isZoomed}
         <div class="u-chart-zoom" style:left="{axisW + 8}px">
           <span class="u-chart-zoom-info">{data[visLo]?.label ?? ''} – {data[visHi]?.label ?? ''}</span>
-          <button type="button" class="u-chart-reset" onclick={resetZoom}>Reset zoom</button>
+          <button type="button" class="u-chart-reset" onclick={() => resetZoom()}>Reset zoom</button>
         </div>
       {/if}
 
@@ -481,22 +530,24 @@
           <div class="u-viz-tip-body">
             {#if stacked}
               {#each stack.map((st, k) => ({ st, k })).reverse() as { st, k } (st.name)}
-                <div class="u-viz-tip-row">
-                  <span class="u-viz-key" style:--key={stackCss(st)}></span>
-                  <span class="u-viz-tip-name">{st.name}</span>
-                  <span class="u-viz-tip-val">{fmtValue(hovered.parts?.[k] ?? 0, unit)}</span>
-                </div>
+                {#if !hiddenStacks.has(st.name)}
+                  <div class="u-viz-tip-row">
+                    <span class="u-viz-key" style:--key={stackCss(st)}></span>
+                    <span class="u-viz-tip-name">{st.name}</span>
+                    <span class="u-viz-tip-val">{formatUnit(hovered.parts?.[k] ?? 0, unit)}</span>
+                  </div>
+                {/if}
               {/each}
               <div class="u-viz-tip-row is-total">
                 <span class="u-viz-key is-blank"></span>
                 <span class="u-viz-tip-name">Total</span>
-                <span class="u-viz-tip-val">{fmtValue(hovered.value, unit)}</span>
+                <span class="u-viz-tip-val">{formatUnit(hovered.value, unit)}</span>
               </div>
             {:else}
               <div class="u-viz-tip-row is-active">
                 <span class="u-viz-key" style:--key={hoveredTone ? `var(--${hoveredTone})` : cssKeyColor()}></span>
                 <span class="u-viz-tip-name">{series}</span>
-                <span class="u-viz-tip-val">{fmtValue(hovered.value, unit)}</span>
+                <span class="u-viz-tip-val">{formatUnit(hovered.value, unit)}</span>
               </div>
             {/if}
           </div>
@@ -512,7 +563,13 @@
         {#if stacked}
           <span class="u-bars-name">
             {#each stack as st (st.name)}
-              <span class="u-bars-layer"><span class="u-viz-key" style:--key={stackCss(st)}></span>{st.name}</span>
+              <button
+                type="button"
+                class={['u-bars-layer', 'is-btn', hiddenStacks.has(st.name) && 'is-off'].filter(Boolean).join(' ')}
+                onclick={() => toggleStack(st.name)}
+              >
+                <span class="u-viz-key" style:--key={stackCss(st)}></span>{st.name}
+              </button>
             {/each}
           </span>
         {:else}
@@ -521,11 +578,11 @@
             <span>{series}</span>
           </span>
         {/if}
-        <span class="u-bars-stat"><span>Min</span>{fmtValue(stats.min, unit)}</span>
-        <span class="u-bars-stat"><span>Mean</span>{fmtValue(stats.mean, unit)}</span>
-        <span class="u-bars-stat"><span>p95</span>{fmtValue(stats.p95, unit)}</span>
-        <span class="u-bars-stat"><span>Max</span>{fmtValue(stats.max, unit)}</span>
-        <span class="u-bars-stat"><span>Last</span>{fmtValue(stats.last, unit)}</span>
+        <span class="u-bars-stat"><span>Min</span>{formatUnit(stats.min, unit)}</span>
+        <span class="u-bars-stat"><span>Mean</span>{formatUnit(stats.mean, unit)}</span>
+        <span class="u-bars-stat"><span>p95</span>{formatUnit(stats.p95, unit)}</span>
+        <span class="u-bars-stat"><span>Max</span>{formatUnit(stats.max, unit)}</span>
+        <span class="u-bars-stat"><span>Last</span>{formatUnit(stats.last, unit)}</span>
       </div>
     {/if}
   {/if}

@@ -1,0 +1,130 @@
+<script lang="ts" module>
+  import type { IconName, RailIconName, SemanticColor } from '../platform/types.js';
+
+  export interface ChoiceItem {
+    id: string;
+    title: string;
+    description?: string;
+    category?: string;
+    icon?: IconName | RailIconName;
+    color?: SemanticColor;
+    badge?: string;
+    meta?: string;
+    disabled?: boolean;
+  }
+</script>
+
+<script lang="ts">
+  import Icon from './Icon.svelte';
+  import Input from './Input.svelte';
+  import Segmented from './Segmented.svelte';
+
+  /**
+   * Cloudflare-style visual option grid: flat 1px-bordered rows with a bare
+   * semantic icon, standard radio control, quiet metadata, and zero glow halos.
+   */
+  interface Props {
+    items: ChoiceItem[];
+    value: string;
+    searchable?: boolean;
+    searchPlaceholder?: string;
+    filterByCategory?: boolean;
+    columns?: 2 | 3;
+    onchange?: (id: string) => void;
+    class?: string;
+  }
+
+  let {
+    items,
+    value = $bindable(''),
+    searchable = true,
+    searchPlaceholder = 'Filter options…',
+    filterByCategory = true,
+    columns = 2,
+    onchange,
+    class: className = ''
+  }: Props = $props();
+
+  let query = $state('');
+  let category = $state('All');
+
+  const categories = $derived.by(() => {
+    const set = new Set<string>(['All']);
+    for (const item of items) {
+      if (item.category) set.add(item.category);
+    }
+    return Array.from(set).map((c) => ({ value: c, label: c }));
+  });
+
+  const filtered = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((item) => {
+      if (category !== 'All' && item.category !== category) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        (item.description ?? '').toLowerCase().includes(q) ||
+        (item.category ?? '').toLowerCase().includes(q) ||
+        (item.badge ?? '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  function pick(item: ChoiceItem): void {
+    if (item.disabled) return;
+    value = item.id;
+    onchange?.(item.id);
+  }
+</script>
+
+<div class={['u-choice-wrap', className].filter(Boolean).join(' ')}>
+  {#if (searchable && items.length > 4) || (filterByCategory && categories.length > 2)}
+    <div class="u-choice-bar">
+      {#if filterByCategory && categories.length > 2}
+        <Segmented
+          value={category}
+          items={categories}
+          onchange={(v) => (category = v)}
+        />
+      {/if}
+      {#if searchable && items.length > 4}
+        <div class="u-choice-search">
+          <Input bind:value={query} icon="search" placeholder={searchPlaceholder} />
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  <div class={['u-choice-grid', columns === 3 && 'is-cols-3'].filter(Boolean).join(' ')} role="radiogroup">
+    {#each filtered as item (item.id)}
+      {@const selected = value === item.id}
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        disabled={item.disabled}
+        class={['u-choice-card', selected && 'is-selected', item.disabled && 'is-disabled'].filter(Boolean).join(' ')}
+        style:--ch-c={item.color ? `var(--${item.color})` : undefined}
+        onclick={() => pick(item)}
+      >
+        <div class="u-choice-top">
+          <span class="u-choice-ico" aria-hidden="true">
+            <Icon name={(item.icon ?? 'box') as IconName} size={16} />
+          </span>
+          <span class="u-choice-title">{item.title}</span>
+          {#if item.category || item.badge}
+            <span class="u-choice-tag">{[item.category, item.badge].filter(Boolean).join(' · ')}</span>
+          {/if}
+          <span class={['u-choice-radio', selected && 'is-on'].filter(Boolean).join(' ')} aria-hidden="true"></span>
+        </div>
+
+        {#if item.description}
+          <div class="u-choice-desc">{item.description}</div>
+        {/if}
+        {#if item.meta}
+          <div class="u-choice-meta u-mono">{item.meta}</div>
+        {/if}
+      </button>
+    {/each}
+  </div>
+</div>

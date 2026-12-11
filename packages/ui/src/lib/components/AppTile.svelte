@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { IconName, RailIconName } from '../platform/types.js';
+  import type { IconName, RailIconName, Tone } from '../platform/types.js';
+  import Badge from './Badge.svelte';
   import Icon from './Icon.svelte';
+  import Status from './Status.svelte';
 
   /**
    * An app in a launcher: its mark, name and one line about it. The whole
@@ -25,6 +27,13 @@
     onfavorite?: (next: boolean) => void;
     /** Small line under the description: "Running · 2 sessions". */
     meta?: string;
+    /** Live status tone + label (e.g. probe health). */
+    statusTone?: Tone;
+    statusLabel?: string;
+    /** Optional badge pill next to the name. */
+    badge?: string;
+    selected?: boolean;
+    oninspect?: () => void;
     /** The app cannot be opened right now. */
     disabled?: boolean;
     size?: 'md' | 'lg';
@@ -45,6 +54,11 @@
     favorite,
     onfavorite,
     meta,
+    statusTone,
+    statusLabel,
+    badge,
+    selected = false,
+    oninspect,
     disabled = false,
     size = 'md',
     onclick,
@@ -58,9 +72,13 @@
   });
   const h = $derived(hue ?? [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7));
   let broken = $state(false);
+  $effect(() => {
+    void image;
+    broken = false;
+  });
 </script>
 
-<div class={['u-app-tile', `is-${size}`, disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}>
+<div class={['u-app-tile', `is-${size}`, selected ? 'is-selected' : '', disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}>
   <a
     class="u-app-tile-main"
     href={disabled ? undefined : href}
@@ -72,7 +90,7 @@
       else onclick?.(e);
     }}
   >
-    <span class="u-app-mark" style:--h={h}>
+    <span class={['u-app-mark', image && !broken ? 'has-img' : ''].filter(Boolean).join(' ')} style:--h={h}>
       {#if image && !broken}
         <img src={image} alt="" loading="lazy" onerror={() => (broken = true)} />
       {:else if icon}
@@ -83,23 +101,48 @@
     </span>
     <span class="u-app-text">
       <span class="u-app-name">
-        {name}
+        <span class="u-app-title-txt">{name}</span>
+        {#if badge}<Badge tone="sky">{badge}</Badge>{/if}
         {#if external}<Icon name="arrow-up-right" size={12} class="u-app-ext" />{/if}
       </span>
       {#if description}<span class="u-app-desc">{description}</span>{/if}
-      {#if meta}<span class="u-app-meta">{meta}</span>{/if}
+      {#if meta || statusLabel}
+        <span class="u-app-meta">
+          {#if meta}<span>{meta}</span>{/if}
+          {#if statusLabel}
+            <Status tone={statusTone} quiet={!statusTone}>{statusLabel}</Status>
+          {/if}
+        </span>
+      {/if}
     </span>
   </a>
-  {#if onfavorite || actions}
+  {#if onfavorite || oninspect || actions}
     <span class="u-app-tools">
       {@render actions?.()}
+      {#if oninspect}
+        <button
+          type="button"
+          class="u-app-star"
+          aria-label="Inspect {name}"
+          title="Details"
+          onclick={(e) => {
+            e.stopPropagation();
+            oninspect();
+          }}
+        >
+          <Icon name="info" size={14} />
+        </button>
+      {/if}
       {#if onfavorite}
         <button
           type="button"
           class={['u-app-star', favorite ? 'is-on' : ''].filter(Boolean).join(' ')}
           aria-pressed={favorite}
           aria-label={favorite ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
-          onclick={() => onfavorite?.(!favorite)}
+          onclick={(e) => {
+            e.stopPropagation();
+            onfavorite?.(!favorite);
+          }}
         >
           <Icon name="star" size={14} weight={favorite ? 'bold' : 'regular'} />
         </button>

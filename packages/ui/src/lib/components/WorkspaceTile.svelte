@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { IconName, RailIconName, Tone } from '../platform/types.js';
+  import type { IconName, RailIconName, SemanticColor, Tone } from '../platform/types.js';
   import Badge from './Badge.svelte';
   import Button from './Button.svelte';
   import Icon from './Icon.svelte';
@@ -40,6 +40,14 @@
   }: Props = $props();
 
   const hue = $derived([...name].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 360, 17));
+  const catTone = $derived.by<SemanticColor>(() => {
+    const c = (category ?? '').toLowerCase();
+    if (c.includes('browser') || c.includes('web')) return 'amber';
+    if (c.includes('desktop')) return 'indigo';
+    if (c.includes('dev') || c.includes('code') || c.includes('ide')) return 'sky';
+    if (c.includes('creative') || c.includes('gpu') || c.includes('game')) return 'violet';
+    return 'sky';
+  });
 </script>
 
 <article
@@ -53,8 +61,8 @@
       <Icon name={icon as IconName} size={22} />
     </span>
     <span class="u-ws-tile-badges">
-      {#if category}<Badge tone="neutral">{category}</Badge>{/if}
-      <Badge tone={persistence === 'persistent' ? 'info' : 'neutral'}>
+      {#if category}<Badge tone={catTone}>{category}</Badge>{/if}
+      <Badge tone={persistence === 'persistent' ? 'teal' : 'neutral'}>
         {persistence === 'persistent' ? 'Persistent' : 'Ephemeral'}
       </Badge>
     </span>
@@ -75,7 +83,7 @@
     {#if onlaunch}
       <Button
         size="sm"
-        variant="primary"
+        variant="success"
         icon="play"
         disabled={disabled || launching}
         loading={launching}

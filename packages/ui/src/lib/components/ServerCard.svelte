@@ -1,10 +1,8 @@
 <script lang="ts">
-  import type { Tone } from '../platform/types.js';
-  import Badge from './Badge.svelte';
+  import type { IconName, RailIconName, Tone } from '../platform/types.js';
   import Button from './Button.svelte';
   import CopyValue from './CopyValue.svelte';
   import Icon from './Icon.svelte';
-  import Progress from './Progress.svelte';
   import Status from './Status.svelte';
 
   type ServerPhase = 'running' | 'starting' | 'stopping' | 'stopped' | 'degraded' | 'failed' | 'unknown';
@@ -12,15 +10,14 @@
   interface Props {
     name: string;
     template?: string;
+    category?: string;
+    icon?: IconName | RailIconName;
+    uptime?: string;
     status: ServerPhase;
     address?: string;
     node?: string;
-    cpuPct?: number | null;
-    cpuLabel?: string;
-    memoryPct?: number | null;
-    memoryLabel?: string;
-    diskPct?: number | null;
-    diskLabel?: string;
+    /** Plain facts about the allocation, e.g. CPU 2 cores. Not live usage. */
+    resources?: { label: string; value: string }[];
     href?: string;
     canPower?: boolean;
     busy?: boolean;
@@ -32,15 +29,13 @@
   let {
     name,
     template,
+    category,
+    icon = 'server',
+    uptime,
     status,
     address,
     node,
-    cpuPct = null,
-    cpuLabel,
-    memoryPct = null,
-    memoryLabel,
-    diskPct = null,
-    diskLabel,
+    resources = [],
     href,
     canPower = true,
     busy = false,
@@ -80,20 +75,27 @@
 
 <article class={['u-srv-card', `is-${status}`, className].filter(Boolean).join(' ')}>
   <header class="u-srv-head">
-    <div class="u-srv-identity">
-      {#if href}
-        <a class="u-srv-name" {href}>{name}</a>
-      {:else if onclick}
-        <button type="button" class="u-srv-name" {onclick}>{name}</button>
-      {:else}
-        <span class="u-srv-name">{name}</span>
-      {/if}
-      <div class="u-srv-tags">
-        {#if template}<Badge tone="neutral">{template}</Badge>{/if}
-        {#if node}<span class="u-srv-node"><Icon name="server" size={12} /> {node}</span>{/if}
+    <div class="u-srv-ident-row">
+      <span class="u-srv-ico" aria-hidden="true">
+        <Icon name={icon as IconName} size={16} />
+      </span>
+      <div class="u-srv-identity">
+        {#if href}
+          <a class="u-srv-name" {href}>{name}</a>
+        {:else if onclick}
+          <button type="button" class="u-srv-name" {onclick}>{name}</button>
+        {:else}
+          <span class="u-srv-name">{name}</span>
+        {/if}
+        <div class="u-srv-meta">
+          {#each [template, category, node, uptime].filter(Boolean) as item, idx}
+            {#if idx > 0}<span class="u-srv-sep" aria-hidden="true">·</span>{/if}
+            <span>{item}</span>
+          {/each}
+        </div>
       </div>
     </div>
-    <Status {tone} pulse={status === 'running' || status === 'starting'}>{label}</Status>
+    <Status {tone} busy={status === 'starting' || status === 'stopping'}>{label}</Status>
   </header>
 
   {#if address}
@@ -102,29 +104,23 @@
     </div>
   {/if}
 
-  {#if cpuPct !== null || memoryPct !== null || diskPct !== null}
-    <div class="u-srv-bars">
-      {#if cpuPct !== null}
-        <Progress value={cpuPct} label="CPU" meta={cpuLabel} />
-      {/if}
-      {#if memoryPct !== null}
-        <Progress value={memoryPct} label="Memory" meta={memoryLabel} />
-      {/if}
-      {#if diskPct !== null}
-        <Progress value={diskPct} label="Storage" meta={diskLabel} />
-      {/if}
-    </div>
+  {#if resources.length}
+    <dl class="u-srv-res">
+      {#each resources as r (r.label)}
+        <div><dt>{r.label}</dt><dd>{r.value}</dd></div>
+      {/each}
+    </dl>
   {/if}
 
   <footer class="u-srv-foot">
     {#if canPower && onpower}
       <div class="u-srv-power">
         {#if status === 'stopped' || status === 'failed' || status === 'unknown'}
-          <Button size="sm" variant="primary" icon="play" disabled={busy} onclick={() => onpower('start')}>
+          <Button size="sm" variant="success" icon="play" disabled={busy} onclick={() => onpower('start')}>
             Start
           </Button>
         {:else}
-          <Button size="sm" variant="secondary" icon="refresh" disabled={busy} onclick={() => onpower('restart')}>
+          <Button size="sm" variant="warning" icon="refresh" disabled={busy} onclick={() => onpower('restart')}>
             Restart
           </Button>
           <Button size="sm" variant="danger" icon="stop" disabled={busy} onclick={() => onpower('stop')}>

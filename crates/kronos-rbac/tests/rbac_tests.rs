@@ -13,7 +13,7 @@ use kronos_auth::{Auth, AuthConfig, Principal};
 use kronos_http::{Server, ServerConfig};
 use kronos_rbac::{
     AccessLevel, FileRbacStore, MemoryRbacStore, PermissionCatalog, PermissionDef, RbacConfig,
-    RbacService, router,
+    RbacService, RbacStore, router,
 };
 use tower::ServiceExt;
 
@@ -50,7 +50,7 @@ const DEFS: &[PermissionDef] = &[
 
 const CATALOG: PermissionCatalog = PermissionCatalog::new(DEFS);
 
-fn make_service(store: Arc<dyn kronos_rbac::RbacStore>) -> RbacService {
+fn make_service(store: Arc<dyn RbacStore>) -> RbacService {
     RbacService::new(
         store,
         CATALOG,
@@ -250,4 +250,184 @@ async fn file_store_persists_across_reloads() {
             .iter()
             .any(|g| g.name == "custom-team" && g.permissions.contains("items.write"))
     );
+}
+
+#[tokio::test]
+async fn corrupt_file_is_backed_up_and_descriptions_can_be_preserved_or_cleared() {
+    let dir = tempfile::tempdir().unwrap();
+    let corrupt_path = dir.path().join("corrupt-rbac.json");
+    std::fs::write(&corrupt_path, "{ not valid json").unwrap();
+
+    let store = Arc::new(FileRbacStore::open_or_fallback(&corrupt_path));
+    assert!(!store.is_degraded());
+    assert_eq!(store.list_groups().await.unwrap().len(), 0);
+    let has_backup = std::fs::read_dir(dir.path())
+        .unwrap()
+        .filter_map(Result::ok)
+        .any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("corrupt-rbac.json.corrupt.")
+        });
+    assert!(has_backup);
+
+    let rbac = make_service(store);
+    rbac.ensure_defaults().await.unwrap();
+    let admin_app = build_app(rbac, vec!["grp-demo-admin".into()]);
+
+    // Create with description
+    let resp = admin_app
+        .clone()
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-a")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(
+                    r#"{"description":"Initial","permissions":["items.read"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(json_body(resp).await["description"], "Initial");
+
+    // Omitted description preserves existing value
+    let resp = admin_app
+        .clone()
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-a")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(
+                    r#"{"permissions":["items.read","items.write"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(json_body(resp).await["description"], "Initial");
+
+    // Empty string and explicit null both clear description
+    let resp = admin_app
+        .clone()
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-a")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(
+                    r#"{"description":"","permissions":["items.read"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert!(json_body(resp).await["description"].is_null());
+
+    let _ = admin_app
+        .clone()
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-a")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(r#"{"description":"Restored","permissions":[]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    let resp = admin_app
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-a")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(r#"{"description":null,"permissions":[]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert!(json_body(resp).await["description"].is_null());
+}
+
+#[tokio::test]
+async fn degraded_store_returns_503_on_mutations_and_auto_discovery_error_is_non_fatal() {
+    #[derive(Debug)]
+    struct DegradedFailingStore;
+
+    #[async_trait::async_trait]
+    impl RbacStore for DegradedFailingStore {
+        async fn list_groups(&self) -> anyhow::Result<Vec<kronos_rbac::PermissionGroup>> {
+            Ok(vec![])
+        }
+        async fn get_group(
+            &self,
+            _name: &str,
+        ) -> anyhow::Result<Option<kronos_rbac::PermissionGroup>> {
+            Ok(None)
+        }
+        async fn upsert_group(
+            &self,
+            _group: &kronos_rbac::PermissionGroup,
+        ) -> anyhow::Result<kronos_rbac::PermissionGroup> {
+            anyhow::bail!("read-only store")
+        }
+        async fn delete_group(&self, _name: &str) -> anyhow::Result<bool> {
+            anyhow::bail!("read-only store")
+        }
+        fn is_degraded(&self) -> bool {
+            true
+        }
+    }
+
+    let rbac = make_service(Arc::new(DegradedFailingStore));
+    let admin_app = build_app(rbac.clone(), vec!["grp-demo-admin".into()]);
+    let guest_app = build_app(rbac, vec!["grp-demo-newguest".into()]);
+
+    // Auto-discovery upsert failure must NOT break auth middleware with 500 -> returns normal 403
+    let resp = guest_app
+        .oneshot(Request::get("/api/v1/items").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    // Listing groups reports persistenceDegraded: true
+    let list_resp = admin_app
+        .clone()
+        .oneshot(
+            Request::get("/api/v1/rbac/groups")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(list_resp.status(), StatusCode::OK);
+    assert_eq!(json_body(list_resp).await["persistenceDegraded"], true);
+
+    // Mutations return 503 instead of silent 200
+    let put_resp = admin_app
+        .clone()
+        .oneshot(
+            Request::put("/api/v1/rbac/groups/team-b")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::from(r#"{"permissions":[]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(put_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+    let del_resp = admin_app
+        .oneshot(
+            Request::delete("/api/v1/rbac/groups/team-b")
+                .header(header::ORIGIN, "https://demo.example.com")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(del_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
 }

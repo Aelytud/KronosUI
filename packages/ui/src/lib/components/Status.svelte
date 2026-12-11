@@ -1,16 +1,17 @@
 <script lang="ts">
   /*
-   * A state as a coloured word: "Running" in green, "Offline" in red. No
-   * dot in front; while the state changes (busy) a small spinner leads.
+   * A state as a coloured dot + word: "Running" in green, "Offline" in red.
+   * While the state changes (busy) a small spinner leads. Optional `pill`
+   * gives a tinted pill container for headers and summary cards.
    */
   import type { Snippet } from 'svelte';
-  import type { Tone } from '../platform/types.js';
+  import type { SemanticColor } from '../platform/types.js';
 
   interface Props {
-    tone?: Tone;
+    tone?: SemanticColor;
     mono?: boolean;
     quiet?: boolean;
-    /** Kept for compatibility; status no longer draws a dot, so nothing pings. */
+    pill?: boolean;
     pulse?: boolean;
     /** The state is changing (booting, updating): the glyph turns into a spinner. */
     busy?: boolean;
@@ -18,7 +19,7 @@
     children?: Snippet;
   }
 
-  let { tone, mono = false, quiet = false, pulse = false, busy = false, class: className = '', children }: Props = $props();
+  let { tone, mono = false, quiet = false, pill = false, pulse = false, busy = false, class: className = '', children }: Props = $props();
 </script>
 
 <span
@@ -27,6 +28,7 @@
     tone ? `is-${tone}` : '',
     mono ? 'u-mono' : '',
     quiet ? 'is-quiet' : '',
+    pill ? 'is-pill' : '',
     pulse ? 'is-pulse' : '',
     busy ? 'is-busy' : '',
     className
@@ -39,6 +41,8 @@
       <circle class="u-status-track" cx="7" cy="7" r="4.5" />
       <path class="u-status-arc" d="M7 2.5a4.5 4.5 0 0 1 4.5 4.5" />
     </svg>
+  {:else}
+    <span class="u-status-dot" aria-hidden="true"></span>
   {/if}
   {#if children}
     <span>{@render children()}</span>

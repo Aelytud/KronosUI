@@ -32,9 +32,10 @@ export interface SeriesStats {
   p95: number | undefined;
   max: number | undefined;
   last: number | undefined;
+  total: number | undefined;
 }
 
-/* ---------- Cross-panel cursor synchronization ---------- */
+/* ---------- Cross-panel cursor & zoom synchronization ---------- */
 
 type CursorListener = (sourceId: string, idx: number | null) => void;
 const syncListeners = new Map<string, Set<CursorListener>>();
@@ -65,6 +66,73 @@ export function publishCursor(
   const set = syncListeners.get(group);
   if (!set) return;
   for (const fn of set) fn(sourceId, idx);
+}
+
+type ZoomListener = (sourceId: string, range: [number, number] | null) => void;
+const zoomListeners = new Map<string, Set<ZoomListener>>();
+
+export function subscribeZoom(
+  group: string | false | undefined,
+  listener: ZoomListener
+): () => void {
+  if (!group) return () => {};
+  let set = zoomListeners.get(group);
+  if (!set) {
+    set = new Set();
+    zoomListeners.set(group, set);
+  }
+  set.add(listener);
+  return () => {
+    set?.delete(listener);
+    if (set && set.size === 0) zoomListeners.delete(group);
+  };
+}
+
+export function publishZoom(
+  group: string | false | undefined,
+  sourceId: string,
+  range: [number, number] | null
+): void {
+  if (!group) return;
+  const set = zoomListeners.get(group);
+  if (!set) return;
+  for (const fn of set) fn(sourceId, range);
+}
+
+const SEMANTIC_TOKENS = new Set([
+  'success', 'warning', 'danger', 'info',
+  'emerald', 'sky', 'violet', 'amber', 'rose', 'teal', 'orange', 'indigo',
+  'accent', 'inverse', 'data-1', 'data-muted',
+  'series-1', 'series-2', 'series-3', 'series-4', 'series-5'
+]);
+
+export function isSemanticToken(color?: string): boolean {
+  return Boolean(color && SEMANTIC_TOKENS.has(color));
+}
+
+export function resolveSeriesColor(
+  el: HTMLElement | null,
+  color: string | undefined,
+  fallback: string
+): string {
+  if (!color) return fallback;
+  if (isSemanticToken(color)) {
+    if (!el || typeof window === 'undefined') return fallback;
+    const v = getComputedStyle(el).getPropertyValue(`--${color}`).trim();
+    return v || fallback;
+  }
+  if (color.startsWith('var(--') && color.endsWith(')')) {
+    if (!el || typeof window === 'undefined') return fallback;
+    const v = getComputedStyle(el).getPropertyValue(color.slice(4, -1)).trim();
+    return v || fallback;
+  }
+  return color;
+}
+
+export function toSeriesCssVar(color: string | undefined, fallbackVar: string): string {
+  if (!color) return fallbackVar;
+  if (isSemanticToken(color)) return `var(--${color})`;
+  return color;
 }
 
 /* ---------- Theme & CSS token resolution ---------- */
@@ -191,7 +259,7 @@ export function calcSeriesStats(
   hiIdx = data.length - 1
 ): SeriesStats {
   if (data.length === 0) {
-    return { min: undefined, mean: undefined, p95: undefined, max: undefined, last: undefined };
+    return { min: undefined, mean: undefined, p95: undefined, max: undefined, last: undefined, total: undefined };
   }
   const lo = Math.max(0, Math.floor(loIdx));
   const hi = Math.min(data.length - 1, Math.ceil(hiIdx));
@@ -205,7 +273,7 @@ export function calcSeriesStats(
     }
   }
   if (vals.length === 0) {
-    return { min: undefined, mean: undefined, p95: undefined, max: undefined, last: undefined };
+    return { min: undefined, mean: undefined, p95: undefined, max: undefined, last: undefined, total: undefined };
   }
   let sum = 0;
   let min = Infinity;
@@ -222,7 +290,8 @@ export function calcSeriesStats(
     mean: sum / vals.length,
     p95: sorted[p95Idx],
     max,
-    last
+    last,
+    total: sum
   };
 }
 

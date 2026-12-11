@@ -341,8 +341,13 @@ async fn resolve(
         let mut dirty = codec.needs_renewal(&session);
         if let (Some(oidc), Some(tokens)) = (&inner.oidc, &session.tokens) {
             match oidc.refresh_if_needed(tokens).await {
-                Ok(Some(fresh)) => {
-                    session.tokens = Some(fresh);
+                Ok(Some(refreshed)) => {
+                    session.tokens = Some(refreshed.tokens);
+                    if let Some(groups) = refreshed.groups {
+                        session.principal.groups = groups;
+                        session.principal.roles =
+                            roles_for(&session.principal.groups, auth.role_map());
+                    }
                     dirty = true;
                 }
                 Ok(None) => {}

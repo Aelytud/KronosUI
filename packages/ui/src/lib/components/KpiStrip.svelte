@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { KpiItem } from '../platform/types.js';
+  import type { IconName, KpiItem } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
   /**
@@ -63,12 +63,7 @@
   const EMPTY = 'M0,30 C20,26 30,34 50,31 S80,24 100,30 S130,36 150,28 S175,20 200,29 S240,35 260,27 S285,24 300,30';
 
   const hasTrends = $derived(sparklines && (loading || items.some((i) => i.trend !== undefined)));
-  // Ghost trends while loading: three calm, different waves.
-  const GHOST = [
-    'M0,32 C30,30 50,34 80,30 S130,22 160,26 S210,34 240,24 S280,18 300,22',
-    'M0,26 C25,30 55,22 85,27 S135,33 165,25 S215,20 245,28 S285,30 300,24',
-    'M0,30 C35,28 60,24 90,29 S140,31 170,23 S220,27 250,31 S285,22 300,26'
-  ];
+  // Plain placeholders while loading: no ghost waves.
 </script>
 
 <div class={['u-kpis', hasTrends ? 'has-trends' : ''].filter(Boolean).join(' ')} style:--kpi-count={items.length}>
@@ -80,18 +75,19 @@
           ? item.delta <= 0
           : item.delta >= 0}
     {@const empty = item.trend !== undefined && (item.trend.length === 0 || item.trend.every((v) => v === 0))}
-    {@const tone = item.trendTone ? `var(--${item.trendTone})` : 'var(--data-1)'}
-    <svelte:element this={item.href ? 'a' : 'div'} href={item.href} class={['u-kpi', item.href ? 'is-link' : ''].filter(Boolean).join(' ')} style:--i={i}>
-      <span class="u-kpi-label">{item.label}</span>
+    {@const kpiColor = item.color ?? item.trendTone}
+    {@const tone = kpiColor ? `var(--${kpiColor})` : 'var(--data-1)'}
+    <svelte:element
+      this={item.href ? 'a' : 'div'}
+      href={item.href}
+      class={['u-kpi', item.href ? 'is-link' : '', kpiColor ? 'has-color' : ''].filter(Boolean).join(' ')}
+      style:--kpi-c={kpiColor ? `var(--${kpiColor})` : undefined}
+    >
+      <span class="u-kpi-head">
+        <span class="u-kpi-label">{item.label}</span>
+      </span>
       {#if loading}
-        <span class="u-kpi-row"><span class="u-skel u-kpi-skel-value" style:--d="{i * 60}ms"></span><span class="u-skel u-kpi-skel-delta" style:--d="{i * 60 + 40}ms"></span></span>
-        {#if hasTrends}
-          <span class="u-kpi-spark" aria-hidden="true">
-            <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none">
-              <path class="u-cskel-line" d={GHOST[i % GHOST.length]} />
-            </svg>
-          </span>
-        {/if}
+        <span class="u-kpi-row"><span class="u-skel u-kpi-skel-value"></span><span class="u-skel u-kpi-skel-delta"></span></span>
       {:else}
       <span class="u-kpi-row">
         <span class="u-kpi-value">

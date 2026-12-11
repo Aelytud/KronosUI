@@ -7,7 +7,7 @@
   import Tooltip from './Tooltip.svelte';
 
   interface Props extends Omit<HTMLButtonAttributes, 'class'> {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'danger-solid';
     size?: 'sm' | 'md';
     icon?: IconName;
     iconRight?: IconName;

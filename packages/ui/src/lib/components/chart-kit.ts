@@ -54,6 +54,59 @@ export function fmtValue(n: number | undefined, unit = ''): string {
   return unit ? `${s} ${unit}` : s;
 }
 
+/**
+ * Grafana-style auto-scaling unit formatter.
+ * Supports: 'bytes' | 'B' | 'B/s' | 'W' | 'ms' | 'm' (CPU millicores), or plain unit suffix.
+ */
+export function formatUnit(n: number | undefined, unit = '', compactMode = false): string {
+  if (n === undefined || !Number.isFinite(n)) return '–';
+  const abs = Math.abs(n);
+  const dec = (v: number) =>
+    Number.isInteger(v)
+      ? v.toLocaleString('en-US')
+      : v.toLocaleString('en-US', { maximumFractionDigits: abs >= 100 ? 1 : 2, minimumFractionDigits: 0 });
+
+  if (unit === 'bytes' || unit === 'B') {
+    if (abs === 0) return '0 B';
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+    let v = n;
+    let i = 0;
+    while (Math.abs(v) >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return `${dec(v)} ${units[i]}`;
+  }
+  if (unit === 'B/s') {
+    if (abs === 0) return '0 B/s';
+    const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+    let v = n;
+    let i = 0;
+    while (Math.abs(v) >= 1000 && i < units.length - 1) {
+      v /= 1000;
+      i++;
+    }
+    return `${dec(v)} ${units[i]}`;
+  }
+  if (unit === 'W') {
+    if (abs >= 1_000_000) return `${dec(n / 1_000_000)} MW`;
+    if (abs >= 1000) return `${dec(n / 1000)} kW`;
+    return `${dec(n)} W`;
+  }
+  if (unit === 'ms') {
+    if (abs >= 1000) return `${dec(n / 1000)} s`;
+    return `${dec(n)} ms`;
+  }
+  if (unit === 'm') {
+    if (abs >= 1000) return `${dec(n / 1000)} cores`;
+    return `${Math.round(n)} m`;
+  }
+  if (compactMode) {
+    return `${compact(n)}${unit ? ` ${unit}` : ''}`;
+  }
+  return fmtValue(n, unit);
+}
+
 type Pt = [number, number];
 
 /**

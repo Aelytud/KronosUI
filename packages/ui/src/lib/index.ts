@@ -140,3 +140,8 @@ export { default as ServerCard } from './components/ServerCard.svelte';
 export { default as SubNav, type SubNavItem } from './components/SubNav.svelte';
 export { default as WorkspaceTile } from './components/WorkspaceTile.svelte';
 export { default as SessionDock, type SessionDockItem } from './components/SessionDock.svelte';
+export { default as ChartPanel } from './components/ChartPanel.svelte';
+export { default as BarGauge, type BarGaugeItem } from './components/BarGauge.svelte';
+export { default as ChoiceGrid, type ChoiceItem } from './components/ChoiceGrid.svelte';
+export { default as SectionDisclosure } from './components/SectionDisclosure.svelte';
+export { formatUnit } from './components/chart-kit.js';

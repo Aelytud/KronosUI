@@ -1,6 +1,6 @@
 
 /* ---------- base ---------- */
-:root, [data-theme] { --hover: color-mix(in srgb, var(--ink) 7%, transparent); --press: color-mix(in srgb, var(--ink) 11%, transparent); }
+:root, [data-theme] { --hover: color-mix(in srgb, var(--ink) 7%, transparent); --press: color-mix(in srgb, var(--ink) 11%, transparent); --border-subtle: var(--line); }
 :root { color-scheme: dark;
   /* motion: 100 ms = feels instant (Card, Robertson & Mackinlay 1991), most UI motion 100–500 ms (NN/g), exits ~75 % of entries */
   --dur-1: 80ms; --dur-2: 120ms; --dur-3: 180ms; --dur-4: 280ms;

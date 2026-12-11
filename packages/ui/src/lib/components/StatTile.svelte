@@ -1,9 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Tween } from 'svelte/motion';
-  import { cubicOut } from 'svelte/easing';
-  import type { IconName, RailIconName, Tone } from '../platform/types.js';
-  import { reducedMotion } from '../platform/motion.js';
+  import type { IconName, RailIconName, SemanticColor, Tone } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
   /**
@@ -31,6 +28,8 @@
     fill?: number;
     /** Colours the value and the trend or bar; leave unset for normal. */
     tone?: Tone;
+    /** Semantic accent for the icon chip, sparkline, and fill bar. */
+    color?: SemanticColor;
     href?: string;
     onclick?: () => void;
     loading?: boolean;
@@ -50,6 +49,7 @@
     format,
     fill,
     tone,
+    color: semanticColor,
     href,
     onclick,
     loading = false,
@@ -97,30 +97,17 @@
     return { line: d, area: `${d} L${W},${H} L0,${H} Z`, xy };
   });
 
-  /* --------------------------------------------------------- value count */
-  const numeric = $derived(typeof value === 'number' && Number.isFinite(value));
-  const tween = new Tween(0, { duration: 700, easing: cubicOut });
-  let first = true;
-  $effect(() => {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
-    // Count up on the first real value, glide on later ones.
-    void tween.set(value, { duration: reducedMotion() ? 0 : first ? 900 : 500 });
-    first = false;
-  });
-  const decimals = $derived(numeric && !Number.isInteger(value as number) ? 1 : 0);
-  const shownValue = $derived(numeric ? tween.current.toFixed(decimals) : value);
+  /* Plain value; no count-up. */
+  const shownValue = $derived(value);
 
-  /* -------------------------------------------------------- pointer play */
+  /* -------------------------------------------------------- scrub */
   let el = $state<HTMLElement | null>(null);
-  let px = $state(50);
-  let over = $state(false);
   let scrub = $state<number | null>(null);
 
   function onMove(e: PointerEvent): void {
     if (!el) return;
     const r = el.getBoundingClientRect();
-    px = ((e.clientX - r.left) / r.width) * 100;
-    over = true;
+    const px = ((e.clientX - r.left) / r.width) * 100;
     // Scrubbing only over the lower part, where the trend is.
     if (buckets && e.clientY - r.top > r.height - H - 18) {
       const i = Math.round((px / 100) * (buckets.pts.length - 1));
@@ -130,7 +117,6 @@
     }
   }
   function onLeave(): void {
-    over = false;
     scrub = null;
   }
 
@@ -142,8 +128,8 @@
     return { x: (x / W) * 100, y, text, when: labels?.[p.src] };
   });
 
-  // The value carries the tone; the trend stays the data colour so tiles read as one set.
-  const color = 'var(--data-1)';
+  const resolvedVar = $derived(tone ? `var(--${tone})` : semanticColor ? `var(--${semanticColor})` : 'var(--data-1)');
+  const hasAccent = $derived(Boolean(tone || semanticColor));
   const tag = $derived(href ? 'a' : onclick ? 'button' : 'div');
   const role = $derived(tag === 'div' ? undefined : tag === 'a' ? 'link' : 'button');
 </script>
@@ -157,8 +143,8 @@
   onpointermove={onMove}
   onpointerleave={onLeave}
   {role}
-  class={['u-stat', href || onclick ? 'is-link' : '', tone ? `is-${tone}` : '', over ? 'is-over' : '', scrub !== null ? 'is-scrub' : '', className].filter(Boolean).join(' ')}
-  style:--stat={tone ? `var(--${tone})` : color}
+  class={['u-stat', href || onclick ? 'is-link' : '', tone ? `is-${tone}` : '', hasAccent ? 'has-color' : '', scrub !== null ? 'is-scrub' : '', className].filter(Boolean).join(' ')}
+  style:--stat={resolvedVar}
 >
   <span class="u-stat-head">
     {#if icon}<span class="u-stat-icon"><Icon name={icon as IconName} size={16} /></span>{/if}
@@ -182,12 +168,12 @@
         {#if path && !loading}
           <defs>
             <linearGradient id="{uid}-g" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color={color} stop-opacity="0.2" />
-              <stop offset="1" stop-color={color} stop-opacity="0" />
+              <stop offset="0" stop-color={resolvedVar} stop-opacity="0.24" />
+              <stop offset="1" stop-color={resolvedVar} stop-opacity="0" />
             </linearGradient>
           </defs>
           <path class="u-stat-area" d={path.area} fill="url(#{uid}-g)" />
-          <path class="u-stat-line" d={path.line} />
+          <path class="u-stat-line" d={path.line} style:stroke={resolvedVar} />
         {:else}
           <path class="u-cskel-line" d="M0,30 C40,28 70,34 100,29 S160,22 190,28 S225,32 240,26" />
         {/if}
