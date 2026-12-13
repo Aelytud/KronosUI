@@ -38,13 +38,32 @@ struct GroupsResponse {
     groups: Vec<PermissionGroup>,
     group_prefix: String,
     admin_groups: Vec<String>,
+    persistence_degraded: bool,
+}
+
+#[derive(Debug, Default)]
+enum PatchString {
+    #[default]
+    Missing,
+    Clear,
+    Set(String),
+}
+
+fn deserialize_patch_string<'de, D>(deserializer: D) -> Result<PatchString, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match Option::<String>::deserialize(deserializer)? {
+        None => PatchString::Clear,
+        Some(s) => PatchString::Set(s),
+    })
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct UpsertGroupRequest {
-    #[serde(default)]
-    description: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_patch_string")]
+    description: PatchString,
     #[serde(default)]
     permissions: Vec<String>,
 }
@@ -78,6 +97,7 @@ async fn list_groups(
         groups,
         group_prefix: rbac.config().group_prefix.clone(),
         admin_groups: rbac.admin_group_names(),
+        persistence_degraded: rbac.is_degraded(),
     }))
 }
 
@@ -90,8 +110,13 @@ async fn upsert_group(
     if !principal.is_admin() {
         principal.require_permission("rbac.manage")?;
     }
+    let description = match body.description {
+        PatchString::Missing => None,
+        PatchString::Clear => Some(String::new()),
+        PatchString::Set(s) => Some(s),
+    };
     let saved = rbac
-        .upsert_group(&name, body.description, body.permissions)
+        .upsert_group(&name, description, body.permissions)
         .await?;
     Ok(Json(saved))
 }

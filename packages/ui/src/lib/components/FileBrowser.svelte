@@ -175,6 +175,15 @@
     json: 'code', yml: 'code', yaml: 'code', toml: 'code', js: 'code', ts: 'code', py: 'code', sh: 'terminal', properties: 'sliders', cfg: 'sliders', conf: 'sliders', ini: 'sliders',
     log: 'logs', txt: 'file-text', md: 'file-text', mp3: 'music', ogg: 'music', db: 'database', sqlite: 'database'
   };
+  const EXT_KIND: Record<string, string> = {
+    jar: 'pkg', zip: 'arc', gz: 'arc', tgz: 'arc', tar: 'arc', '7z': 'arc',
+    png: 'img', jpg: 'img', jpeg: 'img', gif: 'img', webp: 'img', svg: 'img',
+    json: 'cfg', yml: 'cfg', yaml: 'cfg', toml: 'cfg', properties: 'cfg', cfg: 'cfg', conf: 'cfg', ini: 'cfg',
+    js: 'code', ts: 'code', py: 'script', sh: 'script',
+    log: 'log', txt: 'log', md: 'log', db: 'db', sqlite: 'db'
+  };
+  const kindOf = (e: FileEntry): string =>
+    e.dir ? 'dir' : (EXT_KIND[e.name.split('.').pop()?.toLowerCase() ?? ''] ?? 'file');
   const iconOf = (e: FileEntry): RailIconName => (e.dir ? 'folder' : (ICONS[e.name.split('.').pop()!.toLowerCase()] ?? 'file'));
   const when = (m: FileEntry['modified']) => {
     if (m === undefined) return '';
@@ -272,7 +281,7 @@
         {@const on = selected.includes(e.name)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
-          class={['u-fb-row', on && 'is-selected', cursor === i && 'is-cursor', e.dir && 'is-dir'].filter(Boolean).join(' ')}
+          class={['u-fb-row', on && 'is-selected', cursor === i && 'is-cursor', e.dir ? 'is-dir' : `is-${kindOf(e)}`].filter(Boolean).join(' ')}
           role="row"
           aria-selected={on}
           tabindex="-1"
@@ -284,7 +293,7 @@
           </span>
           <span class="u-fb-name">
             <Icon name={iconOf(e)} size={16} />
-            {#if e.dir}
+            {#if e.dir || onopen}
               <button type="button" class="u-fb-link" onclick={(ev) => { ev.stopPropagation(); open(e); }}>{e.name}</button>
             {:else}
               <span>{e.name}</span>

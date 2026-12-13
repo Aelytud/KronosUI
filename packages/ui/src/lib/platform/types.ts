@@ -2,6 +2,17 @@ import type { Snippet } from 'svelte';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info';
 
+export type SemanticColor =
+  | Tone
+  | 'emerald'
+  | 'sky'
+  | 'violet'
+  | 'amber'
+  | 'rose'
+  | 'teal'
+  | 'orange'
+  | 'indigo';
+
 export type IconName =
   | 'search'
   | 'plus'
@@ -317,6 +328,8 @@ export interface KpiItem {
   label: string;
   value: string | number;
   unit?: string;
+  icon?: IconName | RailIconName;
+  color?: SemanticColor;
   delta?: number;
   goodWhen?: 'up' | 'down';
   period?: string;
@@ -337,6 +350,7 @@ export interface BarListItem {
   value: number;
   display?: string;
   main?: boolean;
+  color?: SemanticColor;
 }
 
 export interface ToastItem {
@@ -364,7 +378,8 @@ export interface AreaSeries {
   name: string;
   data: number[];
   muted?: boolean;
-  color?: string;
+  /** SemanticColor token name (e.g. 'sky', 'violet', 'emerald') or CSS color. */
+  color?: SemanticColor | (string & {});
 }
 
 export interface BarDatum {
@@ -379,8 +394,8 @@ export interface BarDatum {
 /** One layer of a stacked BarChart, e.g. a log level. */
 export interface BarStack {
   name: string;
-  /** A status token (`success`, `info`, `warning`, `danger`), `muted`, or any CSS colour. */
-  tone?: 'success' | 'info' | 'warning' | 'danger' | 'muted';
+  /** A semantic token (`success`, `info`, `warning`, `danger`, `emerald`, `sky`, ...), `muted`, or any CSS colour. */
+  tone?: SemanticColor | 'muted';
   color?: string;
 }
 

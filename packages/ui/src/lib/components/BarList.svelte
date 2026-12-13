@@ -70,9 +70,10 @@
       </div>
       <div class="u-barlist-track">
         <div
-          class={['u-barlist-fill', (item.main || idx === 0) && 'is-main']}
+          class={['u-barlist-fill', (item.main || idx === 0) && 'is-main'].filter(Boolean).join(' ')}
           style:width="{ready ? pct : 0}%"
           style:--i={idx}
+          style:--bar-c={item.color ? `var(--${item.color})` : undefined}
         ></div>
       </div>
     </li>

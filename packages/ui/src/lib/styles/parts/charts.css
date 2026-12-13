@@ -378,8 +378,8 @@
 .u-barlist { gap: 12px; }
 .u-barlist-row { margin-bottom: 5px; }
 .u-barlist-track { height: 6px; border-radius: 3px; background: var(--data-track); overflow: hidden; }
-.u-barlist-fill { border-radius: 3px; background: var(--data-muted); box-shadow: none; transition: width 700ms var(--viz-ease, ease-out); transition-delay: calc(var(--i, 0) * 40ms); }
-.u-barlist-fill.is-main { background: var(--data-1); box-shadow: none; }
+.u-barlist-fill { border-radius: 3px; background: var(--bar-c, var(--data-muted)); box-shadow: none; transition: width 700ms var(--viz-ease, ease-out); transition-delay: calc(var(--i, 0) * 40ms); }
+.u-barlist-fill.is-main { background: var(--bar-c, var(--data-1)); box-shadow: none; }
 .u-barlist li { transition: opacity var(--dur-1) var(--ease-out); }
 .u-barlist:hover li:not(:hover) { opacity: 0.6; }
 
@@ -388,8 +388,8 @@
 
 /* ---------- Progress ---------- */
 .u-progress-track { height: 4px; border-radius: 2px; background: var(--data-track); overflow: hidden; }
-.u-progress-fill { border-radius: 2px; background: var(--data-muted); transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--dur-3) var(--ease-out); }
-.u-progress-fill.is-live { background: var(--data-1); }
+.u-progress-fill { border-radius: 2px; background: var(--progress-color, var(--data-muted)); transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--dur-3) var(--ease-out); }
+.u-progress-fill.is-live { background: var(--progress-color, var(--data-1)); }
 .u-progress-fill.is-warning { background: var(--warning); }
 .u-progress-fill.is-danger { background: var(--danger); }
 
@@ -423,6 +423,257 @@
 .u-chart .u-dir-icon { display: inline-block; flex: none; width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; color: var(--ink-muted); }
 .u-ts-name > span:has(.u-dir-icon), .u-viz-tip-name:has(.u-dir-icon) { display: inline-flex; align-items: center; white-space: nowrap; }
 .u-bars-layer { display: inline-flex; align-items: center; gap: 6px; }
-.u-bars-name:has(.u-bars-layer) { gap: 14px; }
+.u-bars-layer.is-btn {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out);
+}
+.u-bars-layer.is-btn:hover { background: var(--hover); }
+.u-bars-layer.is-btn.is-off { opacity: 0.4; }
+.u-bars-name:has(.u-bars-layer) { gap: 8px; }
 .u-viz-tip-row.is-total { margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--line); }
 .u-viz-key.is-blank { visibility: hidden; }
+
+/* ---------- Grafana toolbar live dot, CSV export, right/list legend ---------- */
+.u-chart-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--emerald);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.u-chart-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  animation: u-breathe 2.6s var(--ease-in-out) infinite;
+}
+.u-chart-toolbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-000) 45%, var(--bg-100));
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.u-chart-toolbtn:hover { color: var(--ink); background: var(--bg-200); }
+.u-chart-modes + .u-chart-modes { margin-left: 6px; }
+.u-chart-bar > .u-chart-modes:first-of-type { margin-left: auto; }
+
+.u-ts-main { display: flex; flex-direction: column; min-width: 0; }
+.u-ts.is-legend-right .u-ts-main {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+.u-ts.is-legend-right .u-ts-plot { flex: 1; min-width: 0; }
+
+.u-ts-list-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.u-ts-list-legend.is-right {
+  flex-direction: column;
+  flex: none;
+  width: 176px;
+  margin: 4px 0 0;
+  gap: 4px;
+}
+.u-ts-list-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out);
+}
+.u-ts-list-item:hover, .u-ts-list-item.is-focus { background: var(--hover); }
+.u-ts-list-item.is-off { opacity: 0.4; }
+.u-ts-list-name { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-ts-list-val { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- ChartPanel (authentic flat Grafana panel) ---------- */
+.u-cpanel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-100);
+  box-shadow: 0 0 0 1px var(--s-ring, var(--line-strong));
+}
+.u-cpanel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 10px 12px 2px 16px;
+}
+.u-cpanel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.u-cpanel-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-cpanel-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.u-cpanel-info {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-subtle);
+  cursor: help;
+}
+.u-cpanel-info:hover { color: var(--ink-muted); }
+.u-cpanel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.u-cpanel:hover .u-cpanel-actions,
+.u-cpanel:focus-within .u-cpanel-actions {
+  opacity: 1;
+}
+.u-cpanel-body {
+  position: relative;
+  padding: 8px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.u-cpanel-modal-body {
+  min-height: 360px;
+}
+
+/* ---------- BarGauge (Grafana horizontal bar gauge) ---------- */
+.u-bgauge {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.u-bgauge-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.u-bgauge-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.u-bgauge-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-bgauge-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.u-bgauge-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.u-bgauge-val {
+  flex: none;
+  min-width: 84px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bg-c, var(--ink));
+  white-space: nowrap;
+}
+.u-bgauge-lcd {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(28, minmax(0, 1fr));
+  gap: 2px;
+  height: 10px;
+}
+.u-bgauge-cell {
+  border-radius: 1px;
+  background: var(--data-track);
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.u-bgauge-cell.is-on {
+  background: var(--cell-c, var(--emerald));
+}
+.u-bgauge-track {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--data-track);
+  overflow: hidden;
+}
+.u-bgauge-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--bg-c, var(--emerald));
+  transition: width 600ms var(--viz-ease, ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.u-bgauge.is-gradient .u-bgauge-fill {
+  background: linear-gradient(
+    90deg,
+    var(--bg-base, var(--emerald)) 0%,
+    var(--bg-base, var(--emerald)) var(--bg-warn-stop, 80%),
+    var(--amber) 94%,
+    var(--rose) 100%
+  );
+}

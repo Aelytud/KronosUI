@@ -4,11 +4,12 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use async_trait::async_trait;
+use axum::http::StatusCode;
 use chrono::Utc;
 use kronos_auth::{PermissionResolver, Principal};
 use kronos_http::ApiError;
 use tokio::sync::RwLock;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::model::{PermissionCatalog, PermissionGroup, RbacConfig};
 use crate::store::RbacStore;
@@ -94,6 +95,10 @@ impl RbacService {
         self.inner.bootstrap_admin_groups.iter().cloned().collect()
     }
 
+    pub fn is_degraded(&self) -> bool {
+        self.inner.store.is_degraded()
+    }
+
     /// Seeds the built-in admin (`grp-<app>-admin`) and standard access (`grp-<app>-access`)
     /// groups if they do not exist yet. Existing user edits to `grp-<app>-access` are preserved.
     pub async fn ensure_defaults(&self) -> Result<()> {
@@ -161,6 +166,13 @@ impl RbacService {
         description: Option<String>,
         permissions: Vec<String>,
     ) -> std::result::Result<PermissionGroup, ApiError> {
+        if self.is_degraded() {
+            return Err(
+                ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "rbac_store_readonly")
+                    .detail("RBAC persistence path is not writable; group changes cannot be saved"),
+            );
+        }
+
         let trimmed = name.trim();
         if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains('\\') {
             return Err(ApiError::bad_request(
@@ -203,10 +215,13 @@ impl RbacService {
 
         let group = PermissionGroup {
             name: trimmed.to_string(),
-            description: description
-                .map(|d| d.trim().to_string())
-                .filter(|d| !d.is_empty())
-                .or_else(|| existing.and_then(|g| g.description)),
+            description: match description {
+                Some(raw) => {
+                    let trimmed_desc = raw.trim();
+                    (!trimmed_desc.is_empty()).then(|| trimmed_desc.to_string())
+                }
+                None => existing.and_then(|g| g.description),
+            },
             permissions: validated,
             builtin,
             auto_discovered: false,
@@ -224,6 +239,13 @@ impl RbacService {
     }
 
     pub async fn delete_group(&self, name: &str) -> std::result::Result<(), ApiError> {
+        if self.is_degraded() {
+            return Err(
+                ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "rbac_store_readonly")
+                    .detail("RBAC persistence path is not writable; group changes cannot be saved"),
+            );
+        }
+
         let trimmed = name.trim();
         let Some(existing) = self
             .inner
@@ -319,8 +341,19 @@ impl PermissionResolver for RbacService {
                         auto_discovered: !(is_default_admin || is_default_access),
                         updated_at: Utc::now(),
                     };
-                    let saved = self.inner.store.upsert_group(&discovered).await?;
-                    by_name.insert(saved.name.clone(), saved);
+                    match self.inner.store.upsert_group(&discovered).await {
+                        Ok(saved) => {
+                            by_name.insert(saved.name.clone(), saved);
+                        }
+                        Err(err) => {
+                            warn!(
+                                group = %discovered.name,
+                                error = %err,
+                                "failed to persist auto-discovered RBAC group; continuing in-memory"
+                            );
+                            by_name.insert(discovered.name.clone(), discovered);
+                        }
+                    }
                 }
             }
         }

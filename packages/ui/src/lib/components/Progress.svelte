@@ -1,13 +1,16 @@
 <script lang="ts">
+  import type { SemanticColor } from '../platform/types.js';
+
   interface Props {
     value: number;
     max?: number;
     label: string;
     meta?: string;
     live?: boolean;
+    color?: SemanticColor;
   }
 
-  let { value, max = 100, label, meta, live = false }: Props = $props();
+  let { value, max = 100, label, meta, live = false, color }: Props = $props();
   const pct = $derived(max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
   // Grafana bar-gauge style steps: the fill turns amber from 80 % and red from 95 %.
   const tone = $derived(pct >= 95 ? 'danger' : pct >= 80 ? 'warning' : null);
@@ -26,6 +29,10 @@
     {/if}
   </div>
   <div class="u-progress-track" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label}>
-    <div class={['u-progress-fill', live && 'is-live', tone && `is-${tone}`]} style:width="{ready ? pct : 0}%"></div>
+    <div
+      class={['u-progress-fill', live && 'is-live', tone && `is-${tone}`].filter(Boolean).join(' ')}
+      style:width="{ready ? pct : 0}%"
+      style:--progress-color={!tone && color ? `var(--${color})` : undefined}
+    ></div>
   </div>
 </div>

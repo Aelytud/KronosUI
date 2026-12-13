@@ -21,6 +21,14 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-emerald: var(--emerald);
+  --color-sky: var(--sky);
+  --color-violet: var(--violet);
+  --color-amber: var(--amber);
+  --color-rose: var(--rose);
+  --color-teal: var(--teal);
+  --color-orange: var(--orange);
+  --color-indigo: var(--indigo);
   --color-data-1: var(--data-1);
   --color-data-muted: var(--data-muted);
   --color-data-track: var(--data-track);

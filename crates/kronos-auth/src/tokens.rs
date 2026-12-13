@@ -16,6 +16,8 @@ pub struct ApiTokenIdentity {
     pub username: String,
     pub display_name: Option<String>,
     pub groups: Vec<String>,
+    /// Optional permission allow-list (`None` = full account permissions).
+    pub scopes: Option<Vec<String>>,
 }
 
 /// Looks up a token by its hash (see [`hash_api_token`]).

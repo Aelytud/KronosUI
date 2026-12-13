@@ -15,6 +15,7 @@ export * from './platform/motion.js';
 export * from './platform/api.js';
 export * from './platform/session.svelte.js';
 export * from './platform/rbac.js';
+export * from './platform/tokens.js';
 
 // Core, Brand & Actions
 export { default as KronosLogo } from './components/KronosLogo.svelte';
@@ -159,6 +160,23 @@ export {
 // Access control (kronos-rbac)
 export { default as PermissionMatrix } from './components/PermissionMatrix.svelte';
 export { default as AccessManager } from './components/AccessManager.svelte';
+export { default as ApiTokenManager } from './components/ApiTokenManager.svelte';
+export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
+export {
+  default as WidgetGrid,
+  type WidgetSpan,
+  type WidgetInstance,
+  type WidgetCatalogEntry
+} from './components/WidgetGrid.svelte';
+export { default as ServerCard } from './components/ServerCard.svelte';
+export { default as SubNav, type SubNavItem } from './components/SubNav.svelte';
+export { default as WorkspaceTile } from './components/WorkspaceTile.svelte';
+export { default as SessionDock, type SessionDockItem } from './components/SessionDock.svelte';
+export { default as ChartPanel } from './components/ChartPanel.svelte';
+export { default as BarGauge, type BarGaugeItem } from './components/BarGauge.svelte';
+export { default as ChoiceGrid, type ChoiceItem } from './components/ChoiceGrid.svelte';
+export { default as SectionDisclosure } from './components/SectionDisclosure.svelte';
+export { formatUnit } from './components/chart-kit.js';
 
 // TEMPORARY dev tooling: mock backend + data-source banner (remove before release)
 export * from './dev/mock.js';

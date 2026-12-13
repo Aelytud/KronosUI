@@ -5,23 +5,28 @@
   import AsciiField from './AsciiField.svelte';
   import Icon from './Icon.svelte';
   import ChartSkeleton from './ChartSkeleton.svelte';
-  import { compact, fmtValue } from './chart-kit.js';
+  import { formatUnit } from './chart-kit.js';
   import {
     alphaColor,
     calcSeriesStats,
     makeAreaFill,
     overlaysPlugin,
     publishCursor,
+    publishZoom,
     readChartPalette,
+    resolveSeriesColor,
     subscribeCursor,
+    subscribeZoom,
+    toSeriesCssVar,
     watchThemeChange,
     yAxisSize,
     type ChartPalettePreset,
-    type ResolvedChartPalette,
-    type SeriesStats
+    type ResolvedChartPalette
   } from './uplot-kit.js';
 
   type DrawStyle = 'line' | 'smooth' | 'step' | 'bars';
+  type LegendMode = 'table' | 'list' | 'right' | false;
+  type TooltipMode = 'all' | 'single';
 
   interface Props {
     series: AreaSeries[];
@@ -32,17 +37,30 @@
     label: string;
     thresholds?: ChartThreshold[];
     annotations?: ChartAnnotation[];
-    legend?: 'table' | false;
+    legend?: LegendMode;
     fill?: boolean;
     /** Grafana linear segments by default, or monotone smooth curve when enabled. */
     smooth?: boolean;
     /** Explicit draw style override (`line` | `smooth` | `step` | `bars`). */
     drawStyle?: DrawStyle;
+    /** Stack visible non-muted series cumulatively (Grafana stacking). */
+    stacked?: boolean;
+    /** Tooltip mode: all visible series or only the closest hovered series. */
+    tooltipMode?: TooltipMode;
+    /** Point markers on samples: auto shows them when <= 24 visible points. */
+    points?: 'never' | 'auto' | 'always';
+    /** Fixed or floor/ceiling Y bounds (e.g. yMin=0, yMax=100 for %). */
+    yMin?: number;
+    yMax?: number;
     /** UniFi bi-directional mirrored mode: series 0 above 0, series 1+ below 0. */
     mirrored?: boolean;
-    /** Show compact mode-switcher + zoom indicator bar above the plot. */
+    /** Show Grafana-style mode-switcher + stack/tooltip/export toolbar above the plot. */
     toolbar?: boolean;
-    /** Cross-panel crosshair sync group (`false` to disable). */
+    /** Streaming live indicator in toolbar. */
+    live?: boolean;
+    /** Allow exporting the current data as CSV from the toolbar. */
+    exportable?: boolean;
+    /** Cross-panel crosshair & zoom sync group (`false` to disable). */
     syncGroup?: string | false;
     /** Grafana series color palette preset. */
     palette?: ChartPalettePreset;
@@ -64,8 +82,15 @@
     fill = true,
     smooth = false,
     drawStyle,
+    stacked = false,
+    tooltipMode = 'all',
+    points = 'auto',
+    yMin,
+    yMax,
     mirrored = false,
     toolbar = false,
+    live = false,
+    exportable = false,
     syncGroup = 'kronos',
     palette = 'classic',
     loading = false,
@@ -81,7 +106,12 @@
   let measuredW = $state(0);
 
   let modeOverride = $state<DrawStyle | null>(null);
+  let stackOverride = $state<boolean | null>(null);
+  let tipOverride = $state<TooltipMode | null>(null);
+
   const activeStyle = $derived<DrawStyle>(modeOverride ?? drawStyle ?? (smooth ? 'smooth' : 'line'));
+  const isStacked = $derived(!mirrored && series.length > 1 && (stackOverride ?? stacked));
+  const activeTooltip = $derived<TooltipMode>(tipOverride ?? tooltipMode);
 
   let hidden = $state<Set<string>>(new Set());
   let hoveredSeries = $state<string | null>(null);
@@ -96,13 +126,18 @@
   let yReadout = $state<{ value: number; top: number } | null>(null);
 
   let zoomRange = $state<[number, number] | null>(null);
+  let zoomHistory = $state<[number, number][]>([]);
 
   const pointCount = $derived(Math.max(0, ...series.map((s) => s.data.length)));
   const hasData = $derived(series.some((s) => s.data.length > 0));
   const visLo = $derived(zoomRange ? Math.max(0, Math.floor(zoomRange[0])) : 0);
   const visHi = $derived(zoomRange ? Math.min(Math.max(0, pointCount - 1), Math.ceil(zoomRange[1])) : Math.max(0, pointCount - 1));
+  const visCount = $derived(Math.max(0, visHi - visLo + 1));
   const isZoomed = $derived(
     zoomRange !== null && pointCount > 2 && (visLo > 0 || visHi < pointCount - 1)
+  );
+  const showPoints = $derived(
+    activeStyle !== 'bars' && (points === 'always' || (points === 'auto' && visCount > 1 && visCount <= 24))
   );
 
   let resolvedPal = $state<ResolvedChartPalette>(readChartPalette(null));
@@ -110,15 +145,16 @@
   let axisW = $state(48);
   let lastStructureKey = '';
   let syncingExternal = false;
+  let syncingZoom = false;
 
   function colorOf(s: AreaSeries, i: number): string {
-    if (s.color) return s.color;
+    if (s.color) return resolveSeriesColor(chartRootEl, s.color, resolvedPal.series[i % 5]!);
     if (s.muted) return resolvedPal.dataMuted;
     return resolvedPal.series[i % 5]!;
   }
 
   function cssColorVar(s: AreaSeries, i: number): string {
-    if (s.color) return s.color;
+    if (s.color) return toSeriesCssVar(s.color, `var(--series-${(i % 5) + 1})`);
     if (s.muted) return 'var(--data-muted)';
     return `var(--series-${(i % 5) + 1})`;
   }
@@ -126,12 +162,37 @@
   function buildAlignedData(): uPlot.AlignedData {
     const n = pointCount;
     const x = Array.from({ length: n }, (_, i) => i);
-    const ys = series.map((s, si) => {
-      const sign = mirrored && si >= 1 ? -1 : 1;
+    if (!isStacked) {
+      const ys = series.map((s, si) => {
+        const sign = mirrored && si >= 1 ? -1 : 1;
+        const arr = new Array<number | null>(n);
+        for (let i = 0; i < n; i++) {
+          const v = s.data[i];
+          arr[i] = typeof v === 'number' && Number.isFinite(v) ? v * sign : null;
+        }
+        return arr;
+      });
+      return [x, ...ys];
+    }
+
+    // Cumulative stack across visible non-muted series (muted stays unstacked comparison).
+    const running = new Array<number>(n).fill(0);
+    const ys = series.map((s) => {
       const arr = new Array<number | null>(n);
+      const isHidden = hidden.has(s.name);
       for (let i = 0; i < n; i++) {
-        const v = s.data[i];
-        arr[i] = typeof v === 'number' && Number.isFinite(v) ? v * sign : null;
+        const raw = s.data[i];
+        const v = typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+        if (s.muted) {
+          arr[i] = v;
+        } else if (isHidden) {
+          arr[i] = running[i]!;
+        } else if (v === null) {
+          arr[i] = null;
+        } else {
+          running[i] = running[i]! + v;
+          arr[i] = running[i]!;
+        }
       }
       return arr;
     });
@@ -158,11 +219,23 @@
 
     resolvedPal = readChartPalette(chartRootEl);
     const width = Math.max(260, measuredW || mountEl.clientWidth || 640);
-    const allVals = [...series.flatMap((s) => s.data), ...thresholds.map((t) => t.value)];
-    const yAxisW = yAxisSize(allVals, unit, mirrored);
+    const aligned = buildAlignedData();
+    const yVals: number[] = [];
+    for (let si = 1; si < aligned.length; si++) {
+      const col = aligned[si];
+      if (!col) continue;
+      for (let i = 0; i < col.length; i++) {
+        const v = col[i];
+        if (typeof v === 'number' && Number.isFinite(v)) yVals.push(v);
+      }
+    }
+    const allVals = [...yVals, ...thresholds.map((t) => t.value)];
+    if (yMax !== undefined) allVals.push(yMax);
+    const yAxisW = yAxisSize(allVals, unit === 'bytes' ? 'GiB' : unit, mirrored);
     axisW = yAxisW;
     const styleNow = activeStyle;
     const paths = pathBuilderFor(styleNow);
+    const ptsVisible = showPoints;
 
     const seriesOpts: uPlot.Series[] = [
       { label: 'Time' },
@@ -188,11 +261,11 @@
                 : makeAreaFill(getColor, series.length <= 1 ? 0.25 : 0.16, 0.01, isNeg)
               : undefined,
           points: {
-            show: false,
-            size: 7,
-            width: 2,
+            show: ptsVisible,
+            size: 5,
+            width: 1.5,
             stroke: () => resolvedPal.bg1,
-            fill: () => colorOf(s, i)
+            fill: () => getColor()
           }
         };
       })
@@ -210,7 +283,7 @@
           size: 7,
           width: 2,
           stroke: () => resolvedPal.bg1,
-          fill: (u, si) => {
+          fill: (_u, si) => {
             const s = series[si - 1];
             return s ? colorOf(s, si - 1) : resolvedPal.inverse;
           }
@@ -222,15 +295,14 @@
           auto: true,
           range: (_u, min, max) => {
             if (mirrored) {
-              // UniFi: each direction gets the room it needs, so a small upload
-              // doesn't waste half the plot. Keep at least 25 % for the lower side.
               const up = Math.max(max, ...thresholds.map((t) => t.value * 1.05), 1);
               const down = Math.max(Math.abs(Math.min(min, 0)), up * 0.25);
               return [-down * 1.1, up * 1.08];
             }
-            const lo = Math.min(0, min);
-            const hi = Math.max(max, ...thresholds.map((t) => t.value * 1.05), 1);
-            return [lo, hi * 1.06];
+            const lo = yMin !== undefined ? yMin : Math.min(0, min);
+            const rawHi = Math.max(max, ...thresholds.map((t) => t.value * 1.05), 1);
+            const hi = yMax !== undefined ? Math.max(yMax, max) : rawHi * 1.06;
+            return [lo, hi];
           }
         }
       },
@@ -277,8 +349,7 @@
           values: (_u, splits) =>
             splits.map((v) => {
               const av = mirrored ? Math.abs(v) : v;
-              if (av === 0) return `0${unit ? ` ${unit}` : ''}`;
-              return `${compact(av)}${unit ? ` ${unit}` : ''}`;
+              return formatUnit(av, unit, true);
             })
         }
       ],
@@ -318,26 +389,83 @@
         ],
         setScale: [
           (u, key) => {
-            if (key !== 'x') return;
+            if (key !== 'x' || syncingZoom) return;
             const mn = u.scales.x?.min ?? 0;
             const mx = u.scales.x?.max ?? pointCount - 1;
-            if (mn <= 0.5 && mx >= pointCount - 1.5) zoomRange = null;
-            else zoomRange = [mn, mx];
+            if (mn <= 0.5 && mx >= pointCount - 1.5) {
+              zoomRange = null;
+              publishZoom(syncGroup, uid, null);
+            } else {
+              const next: [number, number] = [mn, mx];
+              if (zoomRange && (Math.abs(zoomRange[0] - mn) > 0.25 || Math.abs(zoomRange[1] - mx) > 0.25)) {
+                zoomHistory = [...zoomHistory, zoomRange];
+              }
+              zoomRange = next;
+              publishZoom(syncGroup, uid, next);
+            }
           }
         ]
       }
     };
 
     mountEl.innerHTML = '';
-    uInst = new uPlot(opts, buildAlignedData(), mountEl);
-    lastStructureKey = `${series.map((s) => `${s.name}:${Boolean(s.muted)}`).join('|')}::${styleNow}::${mirrored}::${palette}::${height}::${fill}`;
+    uInst = new uPlot(opts, aligned, mountEl);
+    if (zoomRange && pointCount > 2) {
+      syncingZoom = true;
+      uInst.setScale('x', { min: zoomRange[0], max: zoomRange[1] });
+      syncingZoom = false;
+    }
+    lastStructureKey = `${series.map((s) => `${s.name}:${Boolean(s.muted)}:${s.color ?? ''}`).join('|')}::${styleNow}::${isStacked}::${showPoints}::${mirrored}::${palette}::${height}::${fill}::${yMin ?? ''}::${yMax ?? ''}`;
+  }
+
+  function applyZoom(range: [number, number] | null, broadcast = true): void {
+    zoomRange = range;
+    if (uInst && pointCount > 0) {
+      syncingZoom = true;
+      try {
+        if (range) uInst.setScale('x', { min: range[0], max: range[1] });
+        else uInst.setScale('x', { min: 0, max: pointCount - 1 });
+      } finally {
+        syncingZoom = false;
+      }
+    }
+    if (broadcast) publishZoom(syncGroup, uid, range);
+  }
+
+  function zoomOut(): void {
+    if (zoomHistory.length === 0) {
+      resetZoom();
+      return;
+    }
+    const prev = zoomHistory[zoomHistory.length - 1]!;
+    zoomHistory = zoomHistory.slice(0, -1);
+    applyZoom(prev);
   }
 
   function resetZoom(): void {
-    zoomRange = null;
-    if (uInst && pointCount > 0) {
-      uInst.setScale('x', { min: 0, max: pointCount - 1 });
+    zoomHistory = [];
+    applyZoom(null);
+  }
+
+  function exportCsv(): void {
+    if (typeof window === 'undefined' || pointCount === 0) return;
+    const header = ['index', 'label', ...series.map((s) => s.name)];
+    const rows = [header.join(',')];
+    for (let i = 0; i < pointCount; i++) {
+      const cells = [
+        String(i),
+        JSON.stringify(labels[i] ?? `Sample ${i + 1}`),
+        ...series.map((s) => (s.data[i] !== undefined ? String(s.data[i]) : ''))
+      ];
+      rows.push(cells.join(','));
     }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'metrics'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   // Lifecycle: create once or rebuild only on structural changes; live ticks use setData().
@@ -347,10 +475,14 @@
     void thresholds;
     void annotations;
     void activeStyle;
+    void isStacked;
+    void showPoints;
     void mirrored;
     void palette;
     void height;
     void fill;
+    void yMin;
+    void yMax;
     void loading;
 
     if (loading || !hasData || !mountEl) {
@@ -362,7 +494,7 @@
       return;
     }
 
-    const structKey = `${series.map((s) => `${s.name}:${Boolean(s.muted)}`).join('|')}::${activeStyle}::${mirrored}::${palette}::${height}::${fill}`;
+    const structKey = `${series.map((s) => `${s.name}:${Boolean(s.muted)}:${s.color ?? ''}`).join('|')}::${activeStyle}::${isStacked}::${showPoints}::${mirrored}::${palette}::${height}::${fill}::${yMin ?? ''}::${yMax ?? ''}`;
     untrack(() => {
       if (!uInst || structKey !== lastStructureKey) {
         buildPlot();
@@ -387,6 +519,9 @@
     const h = hidden;
     untrack(() => {
       if (!uInst) return;
+      if (isStacked) {
+        uInst.setData(buildAlignedData(), !isZoomed);
+      }
       series.forEach((s, i) => uInst?.setSeries(i + 1, { show: !h.has(s.name) }));
       uInst.redraw();
     });
@@ -415,9 +550,23 @@
         syncingExternal = false;
       }
     });
+    const stopZoom = subscribeZoom(syncGroup, (src, range) => {
+      if (src === uid || !uInst) return;
+      if (range === null) {
+        zoomHistory = [];
+        applyZoom(null, false);
+      } else if (pointCount > 2) {
+        const clamped: [number, number] = [
+          Math.max(0, Math.min(pointCount - 2, range[0])),
+          Math.min(pointCount - 1, Math.max(1, range[1]))
+        ];
+        applyZoom(clamped, false);
+      }
+    });
     return () => {
       stopTheme();
       stopSync();
+      stopZoom();
     };
   });
 
@@ -501,6 +650,12 @@
     return best;
   });
 
+  const shownHoverRows = $derived(
+    activeTooltip === 'single' && activeName
+      ? hoverRows.filter((r) => r.name === activeName)
+      : hoverRows
+  );
+
   const crossed = $derived.by(() => {
     const top = hoverRows[0]?.val;
     return top === undefined ? [] : thresholds.filter((t) => top >= t.value);
@@ -518,7 +673,7 @@
     return { x: Math.max(4, x), y };
   });
 
-  /* ---------- Legend table (dynamically recomputed for zoomed window) ---------- */
+  /* ---------- Legend table / list / right (dynamically recomputed for zoomed window) ---------- */
   type SortKey = 'min' | 'mean' | 'p95' | 'max' | 'last';
   let sortKey = $state<SortKey | null>(null);
   let sortDir = $state<'desc' | 'asc'>('desc');
@@ -579,7 +734,7 @@
 
 <div
   bind:this={chartRootEl}
-  class={['u-chart', 'u-ts', 'is-live', hoverIdx !== null && 'is-hovering', pinned && 'is-pinned', hoveredSeries && 'has-focus'].filter(Boolean).join(' ')}
+  class={['u-chart', 'u-ts', 'is-live', legend === 'right' && 'is-legend-right', hoverIdx !== null && 'is-hovering', pinned && 'is-pinned', hoveredSeries && 'has-focus'].filter(Boolean).join(' ')}
   data-palette={palette}
   bind:clientWidth={measuredW}
 >
@@ -593,6 +748,30 @@
   {:else}
     {#if toolbar}
       <div class="u-chart-bar">
+        {#if live}
+          <span class="u-chart-live"><i aria-hidden="true"></i>Live</span>
+        {/if}
+        {#if series.length > 1 && !mirrored}
+          <div class="u-chart-modes" role="group" aria-label="Series options">
+            <button
+              type="button"
+              class={['u-chart-mode', isStacked && 'is-on'].filter(Boolean).join(' ')}
+              aria-pressed={isStacked}
+              onclick={() => (stackOverride = !isStacked)}
+            >
+              Stack
+            </button>
+            <button
+              type="button"
+              class={['u-chart-mode', activeTooltip === 'single' && 'is-on'].filter(Boolean).join(' ')}
+              aria-pressed={activeTooltip === 'single'}
+              title="Toggle All vs Single series tooltip"
+              onclick={() => (tipOverride = activeTooltip === 'all' ? 'single' : 'all')}
+            >
+              {activeTooltip === 'single' ? 'Single' : 'All'}
+            </button>
+          </div>
+        {/if}
         <div class="u-chart-modes" role="group" aria-label="Chart style">
           {#each MODES as m}
             <button
@@ -605,109 +784,137 @@
             </button>
           {/each}
         </div>
+        {#if exportable}
+          <button type="button" class="u-chart-toolbtn" title="Export CSV" aria-label="Export CSV" onclick={exportCsv}>
+            <Icon name="download" size={13} />
+          </button>
+        {/if}
       </div>
     {/if}
 
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-    <div
-      class="u-ts-plot"
-      bind:this={plotHostEl}
-      onpointerleave={onPlotLeave}
-      onclick={onPlotClick}
-      ondblclick={onPlotDoubleClick}
-    >
-      <div class="u-uplot-host" bind:this={mountEl} role="img" aria-label={label}></div>
+    <div class="u-ts-main">
+      <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+      <div
+        class="u-ts-plot"
+        bind:this={plotHostEl}
+        onpointerleave={onPlotLeave}
+        onclick={onPlotClick}
+        ondblclick={onPlotDoubleClick}
+      >
+        <div class="u-uplot-host" bind:this={mountEl} role="img" aria-label={label}></div>
 
-      {#if isZoomed}
-        <div class="u-chart-zoom" style:left="{axisW + 8}px">
-          <span class="u-chart-zoom-info">{labels[visLo] ?? ''} – {labels[visHi] ?? ''}</span>
-          <button type="button" class="u-chart-reset" onclick={resetZoom}>Reset zoom</button>
-        </div>
-      {/if}
-
-      {#if yReadout && hoverIdx !== null && (hoverLocal || pinned)}
-        <span class="u-yaxis-pill" style:top="{yReadout.top.toFixed(0)}px" style:width="{Math.max(0, axisW - 4)}px">
-          {compact(Math.abs(yReadout.value) >= 10 ? Math.round(yReadout.value) : Number(yReadout.value.toFixed(1)))}{unit ? ` ${unit}` : ''}
-        </span>
-      {/if}
-
-      {#if hoverIdx !== null && (hoverLocal || pinned) && hoverRows.length > 0}
-        <div
-          class={['u-viz-tip', pinned && 'is-pinned']}
-          bind:offsetWidth={tipW}
-          bind:offsetHeight={tipH}
-          style:transform="translate3d({tipPos.x.toFixed(0)}px, {tipPos.y.toFixed(0)}px, 0)"
-          role="tooltip"
-        >
-          <div class="u-viz-tip-head">
-            {tipLabel ? tipLabel(hoverIdx) : (labels[hoverIdx] ?? `Sample ${hoverIdx + 1}`)}
+        {#if isZoomed}
+          <div class="u-chart-zoom" style:left="{axisW + 8}px">
+            <span class="u-chart-zoom-info">{labels[visLo] ?? ''} – {labels[visHi] ?? ''}</span>
+            {#if zoomHistory.length > 0}
+              <button type="button" class="u-chart-reset" onclick={zoomOut}>Zoom out</button>
+            {/if}
+            <button type="button" class="u-chart-reset" onclick={resetZoom}>Reset</button>
           </div>
-          <div class="u-viz-tip-body">
-            {#each hoverRows as row (row.name)}
-              <div class={['u-viz-tip-row', activeName === row.name && 'is-active']}>
-                <span class={['u-viz-key', row.muted && 'is-dashed']} style:--key={row.color}></span>
-                <span class="u-viz-tip-name">{#if row.dir}<Icon name={row.dir === 'arrow-down' ? 'arrow-down' : 'arrow-up'} size={12} class="u-dir-icon" />{/if}{row.name}</span>
-                <span class="u-viz-tip-val">{fmtValue(row.val, unit)}</span>
-              </div>
+        {/if}
+
+        {#if yReadout && hoverIdx !== null && (hoverLocal || pinned)}
+          <span class="u-yaxis-pill" style:top="{yReadout.top.toFixed(0)}px" style:width="{Math.max(0, axisW - 4)}px">
+            {formatUnit(Math.abs(yReadout.value) >= 10 ? Math.round(yReadout.value) : Number(yReadout.value.toFixed(1)), unit, true)}
+          </span>
+        {/if}
+
+        {#if hoverIdx !== null && (hoverLocal || pinned) && shownHoverRows.length > 0}
+          <div
+            class={['u-viz-tip', pinned && 'is-pinned']}
+            bind:offsetWidth={tipW}
+            bind:offsetHeight={tipH}
+            style:transform="translate3d({tipPos.x.toFixed(0)}px, {tipPos.y.toFixed(0)}px, 0)"
+            role="tooltip"
+          >
+            <div class="u-viz-tip-head">
+              {tipLabel ? tipLabel(hoverIdx) : (labels[hoverIdx] ?? `Sample ${hoverIdx + 1}`)}
+            </div>
+            <div class="u-viz-tip-body">
+              {#each shownHoverRows as row (row.name)}
+                <div class={['u-viz-tip-row', activeName === row.name && 'is-active']}>
+                  <span class={['u-viz-key', row.muted && 'is-dashed']} style:--key={row.color}></span>
+                  <span class="u-viz-tip-name">{#if row.dir}<Icon name={row.dir === 'arrow-down' ? 'arrow-down' : 'arrow-up'} size={12} class="u-dir-icon" />{/if}{row.name}</span>
+                  <span class="u-viz-tip-val">{formatUnit(row.val, unit)}</span>
+                </div>
+              {/each}
+            </div>
+            {#each crossed as th}
+              <div class="u-viz-tip-th is-{th.tone}">{th.label ?? th.tone} ≥ {formatUnit(th.value, unit)}</div>
             {/each}
+            {#if pinned}
+              <div class="u-viz-tip-foot">Pinned · click or Esc to release</div>
+            {/if}
           </div>
-          {#each crossed as th}
-            <div class="u-viz-tip-th is-{th.tone}">{th.label ?? th.tone} ≥ {fmtValue(th.value, unit)}</div>
+        {/if}
+      </div>
+
+      {#if legend === 'table'}
+        <table class="u-ts-legend">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              {#each COLS as col}
+                <th scope="col" aria-sort={sortKey === col.key ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" class={['u-ts-sort', sortKey === col.key && 'is-on']} onclick={() => sortBy(col.key)}>
+                    {col.label}
+                    <svg viewBox="0 0 10 10" aria-hidden="true" class={['u-ts-caret', sortKey === col.key && sortDir === 'asc' && 'is-asc']}>
+                      <path d="M2.5 4 5 6.5 7.5 4" />
+                    </svg>
+                  </button>
+                </th>
+              {/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each legendRows as { s, i, st } (s.name)}
+              <tr
+                class={[hidden.has(s.name) && 'is-off', hoveredSeries === s.name && 'is-focus']}
+                tabindex="0"
+                onmouseenter={() => (hoveredSeries = hidden.has(s.name) ? null : s.name)}
+                onmouseleave={() => (hoveredSeries = null)}
+                onclick={(e) => toggleSeries(s.name, e)}
+                onkeydown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleSeries(s.name, e);
+                  }
+                }}
+              >
+                <td>
+                  <span class="u-ts-name">
+                    <span class={['u-viz-key', s.muted && 'is-dashed']} style:--key={cssColorVar(s, i)}></span>
+                    <span>{#if mirrored}<Icon name={i === 0 ? 'arrow-down' : 'arrow-up'} size={12} class="u-dir-icon" />{/if}{s.name}</span>
+                  </span>
+                </td>
+                <td>{formatUnit(st.min, unit)}</td>
+                <td>{formatUnit(st.mean, unit)}</td>
+                <td>{formatUnit(st.p95, unit)}</td>
+                <td>{formatUnit(st.max, unit)}</td>
+                <td>{formatUnit(st.last, unit)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {:else if legend === 'list' || legend === 'right'}
+        <ul class={['u-ts-list-legend', legend === 'right' && 'is-right'].filter(Boolean).join(' ')}>
+          {#each legendRows as { s, i, st } (s.name)}
+            <li>
+              <button
+                type="button"
+                class={['u-ts-list-item', hidden.has(s.name) && 'is-off', hoveredSeries === s.name && 'is-focus'].filter(Boolean).join(' ')}
+                onmouseenter={() => (hoveredSeries = hidden.has(s.name) ? null : s.name)}
+                onmouseleave={() => (hoveredSeries = null)}
+                onclick={(e) => toggleSeries(s.name, e)}
+              >
+                <span class={['u-viz-key', s.muted && 'is-dashed']} style:--key={cssColorVar(s, i)}></span>
+                <span class="u-ts-list-name">{s.name}</span>
+                <span class="u-ts-list-val">{formatUnit(st.last, unit)}</span>
+              </button>
+            </li>
           {/each}
-          {#if pinned}
-            <div class="u-viz-tip-foot">Pinned · click or Esc to release</div>
-          {/if}
-        </div>
+        </ul>
       {/if}
     </div>
-
-    {#if legend === 'table'}
-      <table class="u-ts-legend">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            {#each COLS as col}
-              <th scope="col" aria-sort={sortKey === col.key ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}>
-                <button type="button" class={['u-ts-sort', sortKey === col.key && 'is-on']} onclick={() => sortBy(col.key)}>
-                  {col.label}
-                  <svg viewBox="0 0 10 10" aria-hidden="true" class={['u-ts-caret', sortKey === col.key && sortDir === 'asc' && 'is-asc']}>
-                    <path d="M2.5 4 5 6.5 7.5 4" />
-                  </svg>
-                </button>
-              </th>
-            {/each}
-          </tr>
-        </thead>
-        <tbody>
-          {#each legendRows as { s, i, st } (s.name)}
-            <tr
-              class={[hidden.has(s.name) && 'is-off', hoveredSeries === s.name && 'is-focus']}
-              tabindex="0"
-              onmouseenter={() => (hoveredSeries = hidden.has(s.name) ? null : s.name)}
-              onmouseleave={() => (hoveredSeries = null)}
-              onclick={(e) => toggleSeries(s.name, e)}
-              onkeydown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  toggleSeries(s.name, e);
-                }
-              }}
-            >
-              <td>
-                <span class="u-ts-name">
-                  <span class={['u-viz-key', s.muted && 'is-dashed']} style:--key={cssColorVar(s, i)}></span>
-                  <span>{#if mirrored}<Icon name={i === 0 ? 'arrow-down' : 'arrow-up'} size={12} class="u-dir-icon" />{/if}{s.name}</span>
-                </span>
-              </td>
-              <td>{fmtValue(st.min, unit)}</td>
-              <td>{fmtValue(st.mean, unit)}</td>
-              <td>{fmtValue(st.p95, unit)}</td>
-              <td>{fmtValue(st.max, unit)}</td>
-              <td>{fmtValue(st.last, unit)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
   {/if}
 </div>
