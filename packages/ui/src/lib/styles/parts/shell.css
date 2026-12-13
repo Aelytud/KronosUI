@@ -834,3 +834,22 @@ button.u-topbar-crumb.is-current {
 .u-notif-foot a .u-icon { transition: transform var(--dur-2) var(--ease-out); }
 .u-notif-foot button:disabled { opacity: .45; cursor: default; }
 
+
+/* ---------- Frame ----------
+   The sidebar sits on the window background; the page is a sheet inset by a few pixels with
+   softly rounded corners, like a desktop whose screen edges are rounded. Kept subtle: 6px
+   inset, 12px radius, one hairline. Pages without a sidebar get the same sheet on all sides. */
+.u-app { --frame: 6px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
+.u-app > .u-sidebar { border-right: 0; background: transparent; }
+.u-app > .u-sidebar .u-sidebar-brand { border-bottom: 0; }
+.u-app > .u-main {
+  margin: var(--frame) var(--frame) var(--frame) 0;
+  border-radius: var(--frame-radius);
+  background: var(--bg-000);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  overflow: hidden;
+}
+.u-app.no-rail.no-sidebar > .u-main, .u-app.is-sb-overlay > .u-main { margin-left: var(--frame); }
+.u-app > .u-main > .u-topbar { height: 52px; }
+[data-theme="light"] .u-app { --frame-bg: color-mix(in srgb, var(--bg-000) 94%, var(--ink)); }
+.u-app > .u-sidebar .u-sidebar-foot { border-top: 0; }

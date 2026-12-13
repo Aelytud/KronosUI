@@ -8,4 +8,6 @@
 @import "./parts/table.css";
 @import "./parts/charts.css";
 @import "./parts/icons.css";
-@import "./parts/domain.css";
+@import "./parts/dashboard.css";
+@import "./parts/editors.css";
+@import "./parts/access.css";

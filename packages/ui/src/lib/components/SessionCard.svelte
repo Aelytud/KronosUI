@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { BrandIcon } from '../brand/match.js';
+  import BrandMark from './BrandMark.svelte';
   import type { Snippet } from 'svelte';
   import type { IconName, RailIconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
@@ -19,6 +21,8 @@
     thumbnail?: string;
     /** Mark for the workspace when there is no preview. */
     icon?: IconName | RailIconName;
+    /** Logo from the brand icon pack; wins over icon. */
+    brand?: BrandIcon | null;
     hue?: number;
     /** Epoch ms the session started; drives the live duration. */
     started?: number;
@@ -41,6 +45,7 @@
     state: phase,
     thumbnail,
     icon = 'monitor',
+    brand = null,
     hue = 220,
     started,
     progress,
@@ -93,7 +98,7 @@
       <img src={thumbnail} alt="" onerror={() => (broken = true)} />
     {:else}
       <span class="u-session-blank">
-        <span class="u-session-mark"><Icon name={icon as IconName} size={22} /></span>
+        <span class="u-session-mark">{#if brand}<BrandMark icon={brand} size={24} />{:else}<Icon name={icon as IconName} size={22} />{/if}</span>
       </span>
     {/if}
     {#if phase === 'starting'}

@@ -8,6 +8,7 @@ packed tarball) so the result builds before a KronosUI release.
 """
 import argparse
 import fnmatch
+import json
 import os
 import re
 import shutil
@@ -44,7 +45,9 @@ def main() -> None:
         rel = src.relative_to(ROOT).as_posix()
         if rel in IGNORE or "/node_modules/" in f"/{rel}" or rel.startswith("target/"):
             continue
-        dst = out / render(rel, v)
+        # cargo-generate drops a `.liquid` suffix; the template's Cargo manifests carry it so that
+        # Cargo does not pick the unrendered files up when it scans the KronosUI git dependency.
+        dst = out / render(rel.removesuffix(".liquid"), v)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if any(fnmatch.fnmatch(rel, pat) for pat in EXCLUDE):
             shutil.copy2(src, dst)
@@ -60,8 +63,13 @@ def main() -> None:
             cargo.read_text(),
         ))
         pkg = out / "web/package.json"
-        tgz = kronos / "packages/ui/.local-pkgs/aelytud-kronos-ui-0.1.0.tgz"
-        pkg.write_text(pkg.read_text().replace('"https://github.com/Aelytud/KronosUI/releases/download/v0.1.0/aelytud-kronos-ui-0.1.0.tgz"', f'"file:{tgz}"'))
+        version = json.loads((kronos / "packages/ui/package.json").read_text())["version"]
+        tgz = kronos / f"packages/ui/.local-pkgs/aelytud-kronos-ui-{version}.tgz"
+        pkg.write_text(re.sub(
+            r'"https://github\.com/Aelytud/KronosUI/releases/download/[^"]+\.tgz"',
+            f'"file:{tgz}"',
+            pkg.read_text(),
+        ))
     print(f"rendered {a.app} into {out}")
 
 

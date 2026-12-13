@@ -21,6 +21,12 @@
     skeletonRows?: number;
     /** A quiet line under the rows: counts, what is hidden, what the filter does. */
     footer?: Snippet;
+    /** Checkbox column for picking several rows; Shift-click selects a range. */
+    selectable?: boolean;
+    /** Keys of the checked rows. */
+    selection?: (string | number)[];
+    /** Bar shown above the table while rows are checked: the bulk actions. */
+    bulkActions?: Snippet<[(string | number)[]]>;
     class?: string;
   }
 
@@ -37,6 +43,9 @@
     loading = false,
     skeletonRows = 8,
     footer,
+    selectable = false,
+    selection = $bindable([]),
+    bulkActions,
     class: className = ''
   }: Props = $props();
 
@@ -97,6 +106,34 @@
       .map((x) => x.row);
   });
 
+  let lastPicked: number | null = null;
+  const selSet = $derived(new Set(selection));
+
+  function pickRow(idx: number, key: string | number, shift: boolean): void {
+    const next = new Set(selection);
+    const on = !next.has(key);
+    if (shift && lastPicked !== null) {
+      const [a, b] = lastPicked < idx ? [lastPicked, idx] : [idx, lastPicked];
+      for (let i = a; i <= b; i++) {
+        const r = sortedRows[i];
+        if (r === undefined) continue;
+        const k = rowKey(r, i);
+        if (on) next.add(k);
+        else next.delete(k);
+      }
+    } else if (on) next.add(key);
+    else next.delete(key);
+    lastPicked = idx;
+    selection = [...next];
+  }
+
+  const allKeys = $derived(sortedRows.map((r, i) => rowKey(r, i)));
+  const allOn = $derived(allKeys.length > 0 && allKeys.every((k) => selSet.has(k)));
+  const someOn = $derived(!allOn && allKeys.some((k) => selSet.has(k)));
+  function toggleAll(): void {
+    selection = allOn ? [] : allKeys;
+  }
+
   function hold(on: boolean): void {
     if (on === holding) return;
     heldOrder = on ? sortedRows.map((row, i) => rowKey(row, i)) : [];
@@ -124,9 +161,28 @@
     if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) hold(false);
   }}
 >
+  {#if selectable && bulkActions && selection.length > 0}
+    <div class="u-bulk" role="region" aria-label="Selection">
+      <span class="u-bulk-count u-num">{selection.length} selected</span>
+      <div class="u-bulk-actions">{@render bulkActions(selection)}</div>
+      <button type="button" class="u-link-btn" onclick={() => (selection = [])}>Clear</button>
+    </div>
+  {/if}
   <table class={['u-table', dense ? 'is-dense' : '', onrowclick ? 'is-interactive' : ''].filter(Boolean).join(' ')}>
     <thead>
       <tr>
+        {#if selectable}
+          <th class="u-td-select">
+            <input
+              type="checkbox"
+              class="u-row-check"
+              aria-label="Select all rows"
+              checked={allOn}
+              indeterminate={someOn}
+              onchange={toggleAll}
+            />
+          </th>
+        {/if}
         {#each columns as col}
           {@const isSorted = sortState?.key === col.key}
           <th
@@ -169,6 +225,7 @@
       {#if loading}
         {#each Array(skeletonRows) as _, r}
           <tr class="is-skel" aria-hidden="true">
+            {#if selectable}<td class="u-td-select"></td>{/if}
             {#each columns as col, c}
               {@const w = col.num ? 36 + ((r * 7 + c * 13) % 5) * 8 : 42 + ((r * 17 + c * 29) % 9) * 6}
               <td class={[col.num ? 'is-num' : '', col.optional ? 'is-optional' : ''].filter(Boolean).join(' ')}>
@@ -183,7 +240,7 @@
         {/each}
       {:else if sortedRows.length === 0}
         <tr class="is-empty">
-          <td colspan={columns.length + (rowActions ? 1 : 0)} class="u-table-empty">
+          <td colspan={columns.length + (rowActions ? 1 : 0) + (selectable ? 1 : 0)} class="u-table-empty">
             {#if empty}
               {@render empty()}
             {:else}
@@ -198,7 +255,7 @@
           <tr
             animate:flip={moveOpts}
             style:--row-delay={settled ? null : `${Math.min(idx, 14) * 16}ms`}
-            class={[onrowclick ? 'is-clickable' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ')}
+            class={[onrowclick ? 'is-clickable' : '', isSelected ? 'is-selected' : '', selSet.has(key) ? 'is-checked' : ''].filter(Boolean).join(' ')}
             aria-selected={onrowclick ? isSelected : undefined}
             tabindex={onrowclick ? 0 : undefined}
             onclick={() => onrowclick?.(row)}
@@ -210,6 +267,19 @@
               }
             }}
           >
+            {#if selectable}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+              <td class="u-td-select" onclick={(e) => e.stopPropagation()}>
+                <input
+                  type="checkbox"
+                  class="u-row-check"
+                  aria-label="Select row"
+                  checked={selSet.has(key)}
+                  onclick={(e) => pickRow(idx, key, e.shiftKey)}
+                />
+              </td>
+            {/if}
             {#each columns as col}
               <td
                 use:flash={col.live ? liveValue(col, row) : undefined}

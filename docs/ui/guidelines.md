@@ -21,8 +21,8 @@ It comes in six themes and has its own data-viz layer for dashboards. Start with
 | --- | --- |
 | Uppercase, letter-spaced micro labels (eyebrows, section labels) | Sentence case `label` style (13px 500 `ink-muted`), or no label and more space |
 | Small label above a title (“WORKLOAD / gitlab”) | A specific title: “gitlab” with a mono fact line |
-| Icon + title + description cards, icons in squares | Table rows; Card only for free-standing objects like topology nodes, without icons |
-| Stat cards with big numbers | The PageHeader `meta` strip: `14 guests · 2 unhealthy · 48 / 62 GB memory` |
+| Icon + title + description cards in lists of records | Table rows. Exception: tiles on a dashboard or launcher (see *Dashboards and launchers*) |
+| Stat cards with big numbers on list and detail pages | The PageHeader `meta` strip: `14 guests · 2 unhealthy · 48 / 62 GB memory`. On user-built dashboards, tiles may lead with their value |
 | A border around a surface that already differs in tone | Tone step only; hairlines only for row dividers, inputs, the inspector edge |
 | Boxed tables | Unboxed table on the pane, dividers drawn once |
 | Status dots, pills, tinted badges, key-cap boxes | `Status` glyph + word, `Count`, `Kbd` as text |
@@ -35,6 +35,15 @@ It comes in six themes and has its own data-viz layer for dashboards. Start with
 | Card grids of stats | A MetricList in a Panel next to the main chart, on a ruled board of Panels |
 | A grey, smaller word hanging off the right of a title, tab, value or field (actor, count, unit, weekday, “today”) | One run in one style, or its own support line, or nothing |
 | Boxes, rings or tiles around status icons | The bare glyph |
+
+## Dashboards and launchers
+
+Lists of records stay tables. Two kinds of screen are different, because the user arranges them and reads them at a glance:
+
+- **Dashboards** (Homemanager home, a server's overview) are a `DashboardGrid` of tiles the user can move, resize, add and remove. A tile is a Panel or an EntityTile; it may lead with its state or value (“21.5 °C”, “On · 80 %”) and an icon that names the device. Edit mode is explicit (an *Edit dashboard* button), and the layout is saved per user.
+- **Launchers** (Autoland) are a grid of app tiles: icon, name, one line of status. Favourites and recently opened apps come first; typing filters at once; `Enter` opens the first match.
+
+Domain-specific widgets (energy flow, server cards, workspace tiles) live in the app that owns them, built from kit primitives. The kit only holds what at least two apps use.
 
 ## Themes
 

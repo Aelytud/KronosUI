@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getRegisteredHotkeys, registerHotkey } from '../platform/hotkeys.svelte.js';
+  import { keyNavActive } from '../platform/keynav.js';
   import Dialog from './Dialog.svelte';
   import Kbd from './Kbd.svelte';
 
@@ -32,7 +33,21 @@
       }
       map.set(group, list);
     }
-    return Array.from(map.entries());
+    const out = Array.from(map.entries());
+    if (keyNavActive()) {
+      out.unshift([
+        'Moving around',
+        [
+          { combo: 'up', label: 'Move up (or W)' },
+          { combo: 'down', label: 'Move down (or S)' },
+          { combo: 'left', label: 'Move left (or A)' },
+          { combo: 'right', label: 'Move right (or D)' },
+          { combo: 'e', label: 'Open or press (or Enter)' },
+          { combo: 'q', label: 'Close or go back (or Escape)' }
+        ]
+      ]);
+    }
+    return out;
   });
 </script>
 

@@ -5,6 +5,7 @@ export * from './tokens.js';
 export * from './platform/types.js';
 export * from './platform/theme.svelte.js';
 export * from './platform/hotkeys.svelte.js';
+export * from './platform/keynav.js';
 export * from './platform/toast.svelte.js';
 export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
@@ -109,6 +110,9 @@ export { default as ChartSkeleton } from './components/ChartSkeleton.svelte';
 export { default as ListSkeleton } from './components/ListSkeleton.svelte';
 export { default as StatTile } from './components/StatTile.svelte';
 export { default as AppTile } from './components/AppTile.svelte';
+export { default as BrandMark } from './components/BrandMark.svelte';
+export { default as BrandIconPicker } from './components/BrandIconPicker.svelte';
+export { BRAND_ICONS, brandIcon, brandColor, matchBrandIcon, type BrandIcon } from './brand/match.js';
 export { default as Terminal, parseAnsi, type AnsiSpan } from './components/Terminal.svelte';
 export { default as Gauge } from './components/Gauge.svelte';
 export { default as ThermostatDial } from './components/ThermostatDial.svelte';
@@ -126,17 +130,36 @@ export { default as Topology } from './components/Topology.svelte';
 export { default as PortMap, type PortItem } from './components/PortMap.svelte';
 export { default as TopologyNode, TOPO_NODE, topoNodeHeight, type TopoDetail } from './components/TopologyNode.svelte';
 
-// Shared domain primitives
+// Overlays, inputs and editors
+export { default as Popover } from './components/Popover.svelte';
+export { default as ContextMenu } from './components/ContextMenu.svelte';
+export { default as Drawer } from './components/Drawer.svelte';
+export { default as Combobox, type ComboOption } from './components/Combobox.svelte';
+export { default as TagInput } from './components/TagInput.svelte';
+export { default as ColorPicker } from './components/ColorPicker.svelte';
+export { default as KeyValueEditor, type KeyValueRow } from './components/KeyValueEditor.svelte';
+export { default as CodeEditor } from './components/CodeEditor.svelte';
+export { default as DiffView, diffLines, type DiffOp } from './components/DiffView.svelte';
+export {
+  default as FilterBar,
+  applyFilters,
+  type FilterField,
+  type FilterOp,
+  type ActiveFilter
+} from './components/FilterBar.svelte';
+export { default as Wizard, type WizardStep } from './components/Wizard.svelte';
+
+// Dashboards
+export {
+  default as DashboardGrid,
+  type DashboardItem,
+  type DashboardGridLabels
+} from './components/DashboardGrid.svelte';
+
+// Access control (kronos-rbac)
 export { default as PermissionMatrix } from './components/PermissionMatrix.svelte';
 export { default as AccessManager } from './components/AccessManager.svelte';
-export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
-export {
-  default as WidgetGrid,
-  type WidgetSpan,
-  type WidgetInstance,
-  type WidgetCatalogEntry
-} from './components/WidgetGrid.svelte';
-export { default as ServerCard } from './components/ServerCard.svelte';
-export { default as SubNav, type SubNavItem } from './components/SubNav.svelte';
-export { default as WorkspaceTile } from './components/WorkspaceTile.svelte';
-export { default as SessionDock, type SessionDockItem } from './components/SessionDock.svelte';
+
+// TEMPORARY dev tooling: mock backend + data-source banner (remove before release)
+export * from './dev/mock.js';
+export { default as DataSourceBanner } from './components/DataSourceBanner.svelte';

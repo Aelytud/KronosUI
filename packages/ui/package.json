@@ -1,6 +1,6 @@
 {
   "name": "@aelytud/kronos-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Svelte 5 component library, design tokens, and unified Aelytud platform shell for KronosUI",
   "type": "module",
   "svelte": "./dist/index.js",
@@ -36,7 +36,8 @@
     "pack:local": "npm run build:lib && node -e \"require('fs').mkdirSync('.local-pkgs',{recursive:true})\" && npm pack --pack-destination .local-pkgs",
     "check": "npm run build:tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint:kronos": "node dist/kronos-lint.js src/routes",
-    "dev": "npm run build:tokens && vite dev"
+    "dev": "npm run build:tokens && vite dev",
+    "build:brand": "tsx scripts/build-brand-icons.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -56,6 +57,7 @@
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tailwindcss/vite": "^4.1.4",
     "@types/node": "^22.15.0",
+    "simple-icons": "^16.40.0",
     "svelte": "^5.28.0",
     "svelte-check": "^4.1.6",
     "tailwindcss": "^4.1.4",

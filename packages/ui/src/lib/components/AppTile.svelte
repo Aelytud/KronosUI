@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { BrandIcon } from '../brand/match.js';
+  import BrandMark from './BrandMark.svelte';
   import type { Snippet } from 'svelte';
   import type { IconName, RailIconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
@@ -15,6 +17,8 @@
     href?: string;
     /** Logo URL; falls back to the generated mark. */
     image?: string;
+    /** Logo from the brand icon pack (see matchBrandIcon); wins over icon and letters. */
+    brand?: BrandIcon | null;
     /** Or an icon from the set instead of letters. */
     icon?: IconName | RailIconName;
     /** Hue 0–360 for the generated mark; derived from the name when unset. */
@@ -39,6 +43,7 @@
     description,
     href,
     image,
+    brand = null,
     icon,
     hue,
     external = false,
@@ -61,19 +66,25 @@
 </script>
 
 <div class={['u-app-tile', `is-${size}`, disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}>
-  <a
+  <!-- A link when it goes somewhere, a button when the page handles the click. -->
+  <svelte:element
+    this={href ? 'a' : 'button'}
     class="u-app-tile-main"
-    href={disabled ? undefined : href}
-    target={external ? '_blank' : undefined}
-    rel={external ? 'noopener noreferrer' : undefined}
+    href={href && !disabled ? href : undefined}
+    type={href ? undefined : 'button'}
+    target={href && external ? '_blank' : undefined}
+    rel={href && external ? 'noopener noreferrer' : undefined}
     aria-disabled={disabled || undefined}
-    onclick={(e) => {
+    role={href && disabled ? 'link' : undefined}
+    onclick={(e: MouseEvent) => {
       if (disabled) e.preventDefault();
       else onclick?.(e);
     }}
   >
-    <span class="u-app-mark" style:--h={h}>
-      {#if image && !broken}
+    <span class={['u-app-mark', brand || (image && !broken) ? 'has-logo' : ''].filter(Boolean).join(' ')} style:--h={h}>
+      {#if brand}
+        <BrandMark icon={brand} size={size === 'lg' ? 26 : 22} />
+      {:else if image && !broken}
         <img src={image} alt="" loading="lazy" onerror={() => (broken = true)} />
       {:else if icon}
         <Icon name={icon as IconName} size={size === 'lg' ? 24 : 20} />
@@ -89,7 +100,7 @@
       {#if description}<span class="u-app-desc">{description}</span>{/if}
       {#if meta}<span class="u-app-meta">{meta}</span>{/if}
     </span>
-  </a>
+  </svelte:element>
   {#if onfavorite || actions}
     <span class="u-app-tools">
       {@render actions?.()}

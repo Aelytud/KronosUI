@@ -110,7 +110,7 @@
     topbarLinks?: ShellLink[];
     /** Right side of the top bar: connection, alerts, help. */
     topbar?: Snippet;
-    /** The tmux-style line at the bottom. Off when the top bar carries the status. */
+    /** The tmux-style line at the bottom. Off by default: the top bar carries the status. */
     showStatusLine?: boolean;
     children?: Snippet;
   }
@@ -152,7 +152,7 @@
     crumbs = [],
     topbarLinks = [],
     topbar,
-    showStatusLine = true,
+    showStatusLine = false,
     children
   }: Props = $props();
 

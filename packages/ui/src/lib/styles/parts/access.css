@@ -1,0 +1,160 @@
+/* ---------- AccessManager & PermissionMatrix ---------- */
+.u-access {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.u-access-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.u-access-intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u-access-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .u-access-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.u-access-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.u-access-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+}
+.u-access-item:hover {
+  background: var(--hover);
+}
+.u-access-item.is-active {
+  background: var(--bg-200);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.u-access-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.u-access-item-name {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-access-item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-access-meta-row {
+  max-width: 560px;
+}
+.u-access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.u-access-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.u-perm-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.u-perm-domain {
+  border-radius: var(--radius-md);
+  background: var(--bg-000);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.u-perm-domain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--s-elevated);
+}
+.u-perm-domain-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u-perm-domain-title h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.u-perm-domain-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u-perm-list {
+  display: flex;
+  flex-direction: column;
+}
+.u-perm-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.u-perm-row:first-child {
+  border-top: 0;
+}
+.u-perm-row.is-on {
+  background: color-mix(in oklab, var(--bg-200) 45%, transparent);
+}
+.u-perm-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.u-perm-key {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+@media (max-width: 720px) {
+  .u-perm-row {
+    flex-direction: column;
+  }
+}

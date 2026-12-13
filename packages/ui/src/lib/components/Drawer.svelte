@@ -1,0 +1,64 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { Dialog as BitsDialog } from 'bits-ui';
+
+  /**
+   * A sheet that slides in from the side: details, edit forms and settings that should
+   * keep the page behind in view. Modal, focus-trapped, closes on Escape and scrim click.
+   */
+  interface Props {
+    title: string;
+    description?: string;
+    open?: boolean;
+    side?: 'right' | 'left';
+    width?: string;
+    onclose?: () => void;
+    /** Right side of the header, next to the close button. */
+    actions?: Snippet;
+    footer?: Snippet;
+    children?: Snippet;
+  }
+
+  let {
+    title,
+    description,
+    open = $bindable(false),
+    side = 'right',
+    width = '480px',
+    onclose,
+    actions,
+    footer,
+    children
+  }: Props = $props();
+
+  function handleOpenChange(next: boolean): void {
+    open = next;
+    if (!next) onclose?.();
+  }
+</script>
+
+<BitsDialog.Root {open} onOpenChange={handleOpenChange}>
+  <BitsDialog.Portal>
+    <BitsDialog.Overlay class="u-drawer-scrim" />
+    <BitsDialog.Content class={`u-drawer is-${side}`} style={`--drawer-w: ${width}`}>
+      <header class="u-drawer-head">
+        <div class="u-drawer-titles">
+          <BitsDialog.Title class="u-drawer-title">{title}</BitsDialog.Title>
+          {#if description}
+            <BitsDialog.Description class="u-drawer-desc">{description}</BitsDialog.Description>
+          {/if}
+        </div>
+        {#if actions}{@render actions()}{/if}
+        <BitsDialog.Close class="u-drawer-close" aria-label="Close">
+          <svg viewBox="0 0 256 256" class="u-icon" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z" fill="currentColor" stroke="none" /></svg>
+        </BitsDialog.Close>
+      </header>
+      <div class="u-drawer-body">
+        {#if children}{@render children()}{/if}
+      </div>
+      {#if footer}
+        <footer class="u-drawer-foot">{@render footer()}</footer>
+      {/if}
+    </BitsDialog.Content>
+  </BitsDialog.Portal>
+</BitsDialog.Root>
