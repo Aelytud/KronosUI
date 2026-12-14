@@ -3,8 +3,10 @@
    * Standard login page of every Kronos app. Renders whatever `/api/v1/auth/config` enables:
    * local username/password, one button per OIDC provider, a dev shortcut, and a hint for
    * forward-auth (Authentik outpost) setups. Reads `?return_to=` and `?error=` from the URL.
+   * A roomy card sits on a moving ASCII field (`art` picks the motif per app).
    */
   import { onMount } from 'svelte';
+  import AsciiBackdrop, { type AsciiBackdropVariant } from './AsciiBackdrop.svelte';
   import Button from './Button.svelte';
   import Callout from './Callout.svelte';
   import DitherImage from './DitherImage.svelte';
@@ -17,13 +19,19 @@
     session: Session;
     /** Product name shown in the heading. */
     appName: string;
-    /** Optional picture for the right-hand panel. */
+    /** The app's mark (e.g. `/logo.svg`); the Kronos logo when omitted. */
+    logo?: string;
+    /** One short line under the heading. */
+    tagline?: string;
+    /** Motif of the moving ASCII background. */
+    art?: AsciiBackdropVariant;
+    /** Optional picture, dithered faintly behind the ASCII field. */
     wallpaper?: string;
     /** Optional "Forgot password?" / help link. */
     helpUrl?: string;
   }
 
-  let { session, appName, wallpaper, helpUrl }: Props = $props();
+  let { session, appName, logo, tagline, art = 'plasma', wallpaper, helpUrl }: Props = $props();
 
   const ERRORS: Record<string, string> = {
     invalid_credentials: 'Wrong username or password.',
@@ -86,136 +94,178 @@
   }
 </script>
 
-<div class="lg" class:lg--solo={!wallpaper}>
-  <section class="lg-side">
-    <main class="lg-main">
-      <span class="lg-logo"><KronosLogo size={28} /></span>
-      <h1 class="lg-h">Sign in to {appName}</h1>
-
-      {#if error}
-        <div class="lg-error"><Callout tone="danger" word="Error">{error}</Callout></div>
-      {/if}
-
-      {#if loading}
-        <p class="lg-muted">Loading…</p>
-      {:else if forwardOnly}
-        <p class="lg-muted">Sign-in is handled by your single sign-on portal.</p>
-        <Button variant="primary" block icon="shield-check" onclick={() => window.location.assign(returnTo)}>Continue</Button>
-      {:else}
-        {#if local}
-          {#key shake}
-            <form
-              class="lg-form"
-              class:is-shake={shake > 0}
-              novalidate
-              onsubmit={(e) => {
-                e.preventDefault();
-                void submit();
-              }}
-            >
-              <Input label="Username" autocomplete="username" bind:value={username} oninput={() => (error = '')} />
-              <div class="lg-field">
-                <div class="lg-label">
-                  <label for="lg-pw">Password</label>
-                  {#if helpUrl}<a href={helpUrl} class="lg-forgot">Forgot password?</a>{/if}
-                </div>
-                <Input id="lg-pw" type="password" autocomplete="current-password" bind:value={password} oninput={() => (error = '')} />
-              </div>
-              <Button type="submit" variant="primary" block loading={busy}>Sign in</Button>
-            </form>
-          {/key}
-        {/if}
-
-        {#if local && (oidc.length > 0 || dev)}
-          <div class="lg-or" aria-hidden="true">or</div>
-        {/if}
-
-        <div class="lg-alts">
-          {#each oidc as method (method.loginUrl)}
-            <Button variant={local ? 'secondary' : 'primary'} block icon="shield-check" disabled={busy} onclick={() => session.loginWithOidc(method, returnTo)}>
-              Sign in with {method.displayName}
-            </Button>
-          {/each}
-          {#if dev}
-            <Button variant="secondary" block icon="terminal" onclick={() => window.location.assign(returnTo)}>Continue as dev user</Button>
-          {/if}
-        </div>
-      {/if}
-    </main>
-  </section>
-
+<div class="lg">
   {#if wallpaper}
-    <section class="lg-art">
-      <DitherImage animate src={wallpaper} gamma={1.35} contrast={1.05} />
-    </section>
+    <div class="lg-wall"><DitherImage animate src={wallpaper} gamma={1.35} contrast={1.05} /></div>
   {/if}
+  <AsciiBackdrop variant={art} />
+
+  <main class="lg-card">
+    <span class="lg-logo">
+      {#if logo}<img src={logo} alt="" width="56" height="56" />{:else}<KronosLogo size={44} />{/if}
+    </span>
+    <h1 class="lg-h">Sign in to {appName}</h1>
+    {#if tagline}<p class="lg-tag">{tagline}</p>{/if}
+
+    {#if error}
+      <div class="lg-error"><Callout tone="danger" word="Error">{error}</Callout></div>
+    {/if}
+
+    {#if loading}
+      <p class="lg-muted">Loading…</p>
+    {:else if forwardOnly}
+      <p class="lg-muted">Sign-in is handled by your single sign-on portal.</p>
+      <Button variant="primary" block icon="shield-check" onclick={() => window.location.assign(returnTo)}>Continue</Button>
+    {:else}
+      {#if local}
+        {#key shake}
+          <form
+            class="lg-form"
+            class:is-shake={shake > 0}
+            novalidate
+            onsubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <Input label="Username" autocomplete="username" bind:value={username} oninput={() => (error = '')} />
+            <div class="lg-field">
+              <div class="lg-label">
+                <label for="lg-pw">Password</label>
+                {#if helpUrl}<a href={helpUrl} class="lg-forgot">Forgot password?</a>{/if}
+              </div>
+              <Input id="lg-pw" type="password" autocomplete="current-password" bind:value={password} oninput={() => (error = '')} />
+            </div>
+            <Button type="submit" variant="primary" block loading={busy}>Sign in</Button>
+          </form>
+        {/key}
+      {/if}
+
+      {#if local && (oidc.length > 0 || dev)}
+        <div class="lg-or" aria-hidden="true">or</div>
+      {/if}
+
+      <div class="lg-alts">
+        {#each oidc as method (method.loginUrl)}
+          <Button variant={local ? 'secondary' : 'primary'} block icon="shield-check" disabled={busy} onclick={() => session.loginWithOidc(method, returnTo)}>
+            Sign in with {method.displayName}
+          </Button>
+        {/each}
+        {#if dev}
+          <Button variant="secondary" block icon="terminal" onclick={() => window.location.assign(returnTo)}>Continue as dev user</Button>
+        {/if}
+      </div>
+    {/if}
+  </main>
 </div>
 
 <style>
   .lg {
+    position: relative;
     min-height: 100vh;
     display: grid;
-    grid-template-columns: minmax(360px, 34%) 1fr;
+    place-items: center;
+    padding: 48px 20px;
     background: var(--bg-000);
+    overflow: hidden;
+    isolation: isolate;
   }
-  .lg--solo {
-    grid-template-columns: 1fr;
+  .lg-wall {
+    position: absolute;
+    inset: 0;
+    opacity: 0.18;
   }
-  .lg-side {
-    display: flex;
-    flex-direction: column;
-    padding: 28px 32px 22px;
-    background: var(--bg-100);
+  .lg-wall :global(.u-dither-img) {
+    position: absolute;
+    inset: 0;
   }
-  .lg-main {
-    flex: 1;
+  .lg-card {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    width: 100%;
-    max-width: 320px;
-    margin: 0 auto;
+    width: min(440px, 100%);
+    padding: 44px 44px 40px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--bg-100) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      0 24px 60px -20px rgb(0 0 0 / 0.45);
     text-align: center;
+    animation: lg-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .lg-logo {
     display: inline-flex;
-    margin-bottom: 28px;
+    margin-bottom: 22px;
     color: var(--ink);
   }
+  .lg-logo img {
+    display: block;
+    border-radius: 14px;
+  }
   .lg-h {
-    margin: 0 0 24px;
-    font-size: 24px;
-    line-height: 30px;
+    margin: 0;
+    font-size: 28px;
+    line-height: 36px;
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--ink);
+  }
+  .lg-tag {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+  .lg-card > .lg-error,
+  .lg-card > .lg-form,
+  .lg-card > .lg-alts,
+  .lg-card > .lg-muted {
+    margin-top: 28px;
   }
   .lg-error {
     width: 100%;
-    margin-bottom: 16px;
     text-align: left;
+  }
+  .lg-or + .lg-alts,
+  .lg-error + .lg-form,
+  .lg-error + .lg-alts {
+    margin-top: 16px !important;
   }
   .lg-muted {
     margin: 0 0 16px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-muted);
   }
   .lg-form,
   .lg-alts {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     width: 100%;
     text-align: left;
   }
   .lg-alts {
     gap: 10px;
   }
-  .lg-main :global(.u-btn) {
-    height: 38px;
+  .lg-card :global(.u-btn) {
+    height: 44px;
+    font-size: 15px;
+  }
+  .lg-card :global(.u-input) {
+    min-height: 44px;
+  }
+  .lg-card :global(.u-input input) {
+    font-size: 15px;
+  }
+  .lg-card :global(.u-field-label) {
+    font-size: 14px;
   }
   .lg-form :global(.u-btn) {
-    margin-top: 4px;
+    margin-top: 6px;
   }
   .lg-field {
     display: flex;
@@ -226,12 +276,12 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--ink);
   }
   .lg-forgot {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--ink-muted);
     text-decoration: none;
   }
@@ -244,8 +294,8 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    margin: 20px 0;
-    font-size: 11px;
+    margin: 22px 0;
+    font-size: 12px;
     color: var(--ink-subtle);
   }
   .lg-or::before,
@@ -258,22 +308,15 @@
   .is-shake {
     animation: lg-shake 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
   }
-  .lg-art {
-    position: relative;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .lg-art :global(.u-dither-img) {
-    position: absolute;
-    inset: 0;
-    opacity: 0.55;
-  }
-  @media (max-width: 860px) {
-    .lg {
-      grid-template-columns: 1fr;
+  @media (max-width: 520px) {
+    .lg-card {
+      padding: 32px 24px 28px;
     }
-    .lg-art {
-      display: none;
+  }
+  @keyframes lg-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
     }
   }
   @keyframes lg-shake {
@@ -287,7 +330,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .is-shake {
+    .is-shake,
+    .lg-card {
       animation: none;
     }
   }

@@ -220,10 +220,12 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-group-more { flex: none; color: var(--ink); }
 
 /* ---------- Empty state -------------------------------------------------- */
-.u-empty { padding: 32px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 520px; }
-.u-empty-text { margin: 0; font-size: 14px; line-height: 21px; color: var(--ink-muted); }
-.u-empty-title { color: var(--ink); font-weight: 500; }
-.u-empty-action { display: flex; gap: 8px; align-items: center; }
+.u-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 440px; margin: 0 auto; padding: 48px 16px; text-align: center; }
+.u-empty-art { margin: 0 0 2px; font-family: var(--font-mono); font-size: 12px; line-height: 14px; color: var(--ink-subtle); opacity: 0.8; user-select: none; }
+.u-empty-text { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; font-size: 14px; line-height: 21px; color: var(--ink-muted); }
+.u-empty-title { color: var(--ink); font-size: 16px; line-height: 22px; font-weight: 600; }
+.u-empty-desc { max-width: 38ch; }
+.u-empty-action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 /* Inside a card the empty state centres, Kumo style. */
 .u-panel-body > .u-empty { align-self: stretch; align-items: center; text-align: center; max-width: none; padding: 40px 16px; }
 .u-nodata-pill { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: var(--bg-100); box-shadow: 0 0 0 1px var(--line); color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -379,6 +381,10 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 
 /* ---------- LogView: level strip, fresh-line flash, jump to latest ---------- */
 .u-logs-wrap { position: relative; }
+/* height="fill": the log takes the rest of the page instead of a fixed box with blank space below. */
+.u-logs.is-fill { flex: 1; min-height: 320px; }
+.u-logs.is-fill .u-logs-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.u-logs.is-fill .u-logs-body { flex: 1; min-height: 0; }
 .u-log { position: relative; }
 .u-log::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: transparent; }
 .u-log.is-info::before { background: color-mix(in srgb, var(--info) 55%, transparent); }

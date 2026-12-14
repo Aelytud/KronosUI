@@ -9,7 +9,8 @@
 
   /**
    * Grafana panel: flat 1px-ringed surface with a compact header bar (title,
-   * quiet info trigger, live dot, right controls) and hover-revealed fullscreen view.
+   * quiet info trigger, a plain "Live" word, right controls) and hover-revealed fullscreen view.
+   * Pass `live` only when data actually streams in; a refresh timer alone is not "live".
    */
   interface Props {
     title: string;
@@ -58,7 +59,7 @@
         </Tooltip>
       {/if}
       {#if live}
-        <span class="u-chart-live"><i aria-hidden="true"></i>live</span>
+        <span class="u-chart-live">Live</span>
       {/if}
     </div>
 

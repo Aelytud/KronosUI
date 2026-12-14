@@ -443,19 +443,10 @@
 .u-chart-live {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--emerald);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-}
-.u-chart-live i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--emerald);
-  animation: u-breathe 2.6s var(--ease-in-out) infinite;
 }
 .u-chart-toolbtn {
   display: inline-grid;

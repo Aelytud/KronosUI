@@ -6,7 +6,8 @@
 
   interface Props {
     lines: LogLine[];
-    height?: number;
+    /** Height of the list in px, or 'fill' to take all the space the parent column leaves. */
+    height?: number | 'fill';
     follow?: boolean;
     wrap?: boolean;
     defaultLevel?: 'all' | 'warn' | 'error';
@@ -107,7 +108,7 @@
   }
 </script>
 
-<div class={['u-logs', wrap ? 'is-wrap' : ''].filter(Boolean).join(' ')}>
+<div class={['u-logs', wrap ? 'is-wrap' : '', height === 'fill' ? 'is-fill' : ''].filter(Boolean).join(' ')}>
   <div class="u-logs-bar">
     <div class="u-logs-filter">
       <Input icon="search" placeholder="Filter logs" {hotkey} bind:value={query} />
@@ -128,9 +129,9 @@
   </div>
 
   <div class="u-logs-wrap">
-  <div bind:this={bodyEl} class="u-logs-body" style:height="{height}px" onscroll={onScroll}>
+  <div bind:this={bodyEl} class="u-logs-body" style:height={height === 'fill' ? undefined : `${height}px`} onscroll={onScroll}>
     {#if loading}
-      {#each Array(Math.max(8, Math.floor(height / 26))) as _, i}
+      {#each Array(Math.max(8, Math.floor((height === 'fill' ? 520 : height) / 26))) as _, i}
         <div class="u-log is-skel" aria-hidden="true" style:--d="{Math.min(i, 16) * 25}ms">
           <span class="u-skel is-text" style:width="62px"></span>
           <span class="u-skel is-text" style:width="38px"></span>

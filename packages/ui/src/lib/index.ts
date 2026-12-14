@@ -126,6 +126,7 @@ export { default as SessionCard } from './components/SessionCard.svelte';
 export { default as StreamViewer, type StreamTool } from './components/StreamViewer.svelte';
 export { default as NotificationCenter, type NotificationItem } from './components/NotificationCenter.svelte';
 export { default as AsciiField } from './components/AsciiField.svelte';
+export { default as AsciiBackdrop, type AsciiBackdropVariant } from './components/AsciiBackdrop.svelte';
 export { default as AsciiSpinner } from './components/AsciiSpinner.svelte';
 export { default as DitherImage } from './components/DitherImage.svelte';
 export { default as NavProgress } from './components/NavProgress.svelte';

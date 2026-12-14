@@ -1,9 +1,11 @@
 <script lang="ts">
   interface Props {
     code: string;
+    /** Small caption in the bar above the code, e.g. `YAML`. */
+    label?: string;
   }
 
-  let { code }: Props = $props();
+  let { code, label }: Props = $props();
   let copied = $state(false);
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -19,8 +21,11 @@
 </script>
 
 <div class="u-code">
-  <button type="button" class="u-code-copy" onclick={copy}>
-    {copied ? 'Copied' : 'Copy'}
-  </button>
+  <div class="u-code-bar">
+    <span class="u-code-label">{label ?? ''}</span>
+    <button type="button" class="u-code-copy" onclick={copy}>
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  </div>
   <pre><code>{code}</code></pre>
 </div>
