@@ -1,0 +1,171 @@
+<script lang="ts">
+  /*
+   * A quiet ASCII background layer: runs one style from `ascii/engine.ts` on a canvas that fills
+   * its positioned parent. Animates only while visible (about 15 frames a second, 30 when
+   * interactive); with reduced motion it draws a single still frame and ignores the pointer.
+   * Ink is `--ascii-ink` (default: the text colour); `strength` is the strongest opacity, so keep
+   * it low. Never in place of a logo, icon or illustration.
+   */
+  import { onMount } from 'svelte';
+  import { asciiStyle, type AsciiStyleId, type Pointer } from '../ascii/engine.js';
+
+  interface Props {
+    variant: AsciiStyleId;
+    /** Font size of one cell in px. */
+    cell?: number;
+    /** Ink colour; defaults to the text colour. */
+    ink?: string;
+    /** Strongest ink opacity. */
+    strength?: number;
+    speed?: number;
+    /** Follow the pointer (smoothed) and pass it to the style; clicks become pings. */
+    interactive?: boolean;
+    class?: string;
+  }
+  let { variant, cell = 13, ink, strength = 0.2, speed = 1, interactive = false, class: className = '' }: Props = $props();
+  const style = $derived(asciiStyle(variant));
+
+  let host: HTMLDivElement;
+  let canvas: HTMLCanvasElement;
+
+  onMount(() => {
+    const ctx = canvas.getContext('2d')!;
+    let cols = 0, rows = 0, cw = 0, ch = 0, dpr = 1;
+    let state: unknown;
+    let seed = 1;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    let color = '#fff';
+    let visible = true;
+    let raf = 0;
+    let last = 0;
+    let t = 0;
+    /*
+     * Pointer in cell units. The raw position is only a target: the drawn one follows it with a
+     * critically damped approach, presence fades in on movement and out after a pause, and the
+     * velocity is smoothed too. Styles never see a jump.
+     */
+    const ptr: Pointer = { x: 0, y: 0, vx: 0, vy: 0, on: 0, pings: [] };
+    let target = { x: 0, y: 0, inside: false, moved: -1e9 };
+    let snapped = false;
+    function local(e: PointerEvent): { x: number; y: number; inside: boolean } {
+      const r = host.getBoundingClientRect();
+      const x = (e.clientX - r.left) / cw, y = (e.clientY - r.top) / ch;
+      return { x, y, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom };
+    }
+    function onMove(e: PointerEvent): void {
+      const l = local(e);
+      target = { ...l, moved: performance.now() };
+      if (!snapped && l.inside) {
+        ptr.x = l.x;
+        ptr.y = l.y;
+        snapped = true;
+      }
+    }
+    function onDown(e: PointerEvent): void {
+      const l = local(e);
+      if (l.inside) ptr.pings.push({ x: l.x, y: l.y, t });
+    }
+    function onLeave(): void {
+      target.inside = false;
+    }
+    function stepPointer(dt: number, now: number): void {
+      const k = 1 - Math.exp(-dt * 9);
+      const px = ptr.x, py = ptr.y;
+      ptr.x += (target.x - ptr.x) * k;
+      ptr.y += (target.y - ptr.y) * k;
+      const kv = 1 - Math.exp(-dt * 6);
+      ptr.vx += ((ptr.x - px) / Math.max(dt, 1e-3) - ptr.vx) * kv;
+      ptr.vy += ((ptr.y - py) / Math.max(dt, 1e-3) - ptr.vy) * kv;
+      const want = target.inside && now - target.moved < 2500 ? 1 : 0;
+      ptr.on += (want - ptr.on) * (1 - Math.exp(-dt * (want ? 4 : 1.2)));
+      while (ptr.pings.length && t - ptr.pings[0]!.t > 8) ptr.pings.shift();
+    }
+
+    function resize(): void {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const r = host.getBoundingClientRect();
+      ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
+      cw = ctx.measureText('M').width;
+      ch = Math.round(cell * 1.18);
+      cols = Math.max(1, Math.floor(r.width / cw));
+      rows = Math.max(1, Math.floor(r.height / ch));
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      canvas.style.width = `${r.width}px`;
+      canvas.style.height = `${r.height}px`;
+      seed = 7;
+      state = style.init?.(cols, rows, rnd);
+      color = ink ?? getComputedStyle(host).color;
+    }
+
+    function draw(): void {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cols * cw + cw, rows * ch + ch);
+      ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = color;
+      style.frame(
+        (x, y, c, a = 1) => {
+          if (c === ' ' || x < 0 || y < 0 || x >= cols || y >= rows) return;
+          ctx.globalAlpha = Math.max(0, Math.min(1, a)) * strength;
+          ctx.fillText(c, x * cw, y * ch);
+        },
+        cols,
+        rows,
+        t,
+        state,
+        rnd,
+        ptr
+      );
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(now: number): void {
+      raf = requestAnimationFrame(loop);
+      if (!visible || now - last < (interactive ? 33 : 66)) return;
+      const dt = last ? Math.min(0.2, (now - last) / 1000) : 0.066;
+      last = now;
+      t += dt * speed;
+      if (interactive) stepPointer(dt, now);
+      draw();
+    }
+
+    resize();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      t = 3;
+      draw();
+    } else raf = requestAnimationFrame(loop);
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      draw();
+    });
+    ro.observe(host);
+    if (interactive && !reduced) {
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerdown', onDown, { passive: true });
+      document.documentElement.addEventListener('pointerleave', onLeave);
+    }
+    const io = new IntersectionObserver(([e]) => (visible = Boolean(e?.isIntersecting)));
+    io.observe(host);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+      ro.disconnect();
+      io.disconnect();
+    };
+  });
+</script>
+
+<div class="u-ascii-layer {className}" bind:this={host} aria-hidden="true"><canvas bind:this={canvas}></canvas></div>
+
+<style>
+  .u-ascii-layer { position: absolute; inset: 0; overflow: hidden; color: var(--ascii-ink, var(--ink)); pointer-events: none; }
+  canvas { display: block; }
+</style>

@@ -147,7 +147,7 @@
   function formatCell(col: TableColumn<R>, row: R): string {
     if (col.text) return String(col.text(row));
     const raw = (row as Record<string, unknown>)[col.key];
-    return raw === undefined || raw === null ? '–' : String(raw);
+    return raw === undefined || raw === null ? '' : String(raw);
   }
 </script>
 

@@ -48,7 +48,7 @@
   }
 
   function fmtIso(d: Date | null): string {
-    if (!d) return '–';
+    if (!d) return 'Any';
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -114,7 +114,7 @@
     .join(' ')}
 >
   <Button class="u-range-btn" iconRight="chevron-down" onclick={openMenu}>
-    {fmtHuman(committed[0])} – {fmtHuman(committed[1])}
+    {fmtHuman(committed[0])} to {fmtHuman(committed[1])}
   </Button>
 
   {#if open}

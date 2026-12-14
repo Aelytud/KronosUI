@@ -58,7 +58,6 @@
   import NavGroup from './NavGroup.svelte';
   import NavItem from './NavItem.svelte';
   import ShortcutHelp from './ShortcutHelp.svelte';
-  import Dropdown from './Dropdown.svelte';
   import Sidebar from './Sidebar.svelte';
   import StatusLine from './StatusLine.svelte';
   import ToastViewport from './ToastViewport.svelte';
@@ -217,13 +216,24 @@
   }
 
   /** The menu under the app name: this app, search and help, then the other apps. */
-  const brandItems = $derived<MenuItem[]>([
-    { label: `${appName} home`, onSelect: () => follow(homeHref) },
-    { label: 'Search', shortcut: 'mod+k', onSelect: () => openSearch() },
-    ...(apps.length
-      ? [{ separator: true }, { heading: 'Kronos apps' }, ...apps.filter((a) => a.id !== appId).map((a) => ({ label: a.name, hint: a.description, onSelect: () => (a.external ? window.open(a.href, '_blank', 'noreferrer') : follow(a.href)) }))]
-      : [])
-  ]);
+  const otherApps = $derived(apps.filter((a) => a.id !== appId));
+  let brandOpen = $state(false);
+  let brandEl = $state<HTMLDivElement | null>(null);
+  $effect(() => {
+    if (!brandOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && !brandEl?.contains(e.target)) brandOpen = false;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') brandOpen = false;
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  });
 
   // effCollapsed is declared further down; read it lazily.
   const collapsedNow = (): boolean => effCollapsed;
@@ -431,19 +441,48 @@
               onclick={onSwitcherClick}
             />
           {:else}
-            <div class="u-brand-menu">
-              <Dropdown items={brandItems}>
-                {#snippet trigger({ open, toggle })}
-                  <button type="button" class={['u-brand-box', open ? 'is-open' : ''].filter(Boolean).join(' ')} aria-haspopup="menu" aria-expanded={open} aria-label="{appName} menu" onclick={toggle}>
-                    {#if !showRail}<span class="u-brand-logo">{#if logo}{@render logo()}{:else}<KronosLogo size={32} label={appName} />{/if}</span>{/if}
-                    <span class="u-brand-text">
-                      <span class="u-brand-name">{appName}</span>
-                      {#if appSub}<span class="u-brand-sub">{appSub}</span>{/if}
-                    </span>
-                    <Icon name="chevrons-up-down" size={14} class="u-brand-caret" />
-                  </button>
-                {/snippet}
-              </Dropdown>
+            <!--
+              The brand box opens downwards in place: the panel is part of the sidebar head and
+              pushes the navigation down, instead of a menu floating over it.
+            -->
+            <div class="u-brand-menu" class:is-open={brandOpen} bind:this={brandEl}>
+              <button
+                type="button"
+                class="u-brand-box"
+                aria-expanded={brandOpen}
+                aria-controls="u-brand-panel"
+                aria-label="{appName} menu"
+                onclick={() => (brandOpen = !brandOpen)}
+              >
+                {#if !showRail}<span class="u-brand-logo">{#if logo}{@render logo()}{:else}<KronosLogo size={32} label={appName} />{/if}</span>{/if}
+                <span class="u-brand-text">
+                  <span class="u-brand-name">{appName}</span>
+                  {#if appSub}<span class="u-brand-sub">{appSub}</span>{/if}
+                </span>
+                <Icon name="chevron-down" size={14} class="u-brand-caret" />
+              </button>
+              {#if brandOpen && !effCollapsed}
+                <div id="u-brand-panel" class="u-brand-panel" transition:slide={{ duration: reducedMotion() ? 0 : 200, easing: cubicOut }}>
+                  <a class="u-brand-row" href={homeHref} onclick={() => (brandOpen = false)}>
+                    <Icon name="home" size={16} /><span>{appName} home</span>
+                  </a>
+                  {#if otherApps.length}
+                    <p class="u-brand-heading">Other apps</p>
+                    {#each otherApps as a (a.id)}
+                      <a
+                        class="u-brand-row"
+                        href={a.href}
+                        target={a.external ? '_blank' : undefined}
+                        rel={a.external ? 'noreferrer' : undefined}
+                        onclick={() => (brandOpen = false)}
+                      >
+                        <Icon name={a.icon} size={16} />
+                        <span class="u-brand-row-text"><span>{a.name}</span>{#if a.description}<small>{a.description}</small>{/if}</span>
+                      </a>
+                    {/each}
+                  {/if}
+                </div>
+              {/if}
             </div>
           {/if}
         </div>

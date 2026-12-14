@@ -490,7 +490,7 @@
     <ChartSkeleton kind="bars" {height} series={stack?.length ?? 1} legend={legend ? 'line' : false} />
   {:else if data.length === 0}
     <div class="u-chart-empty" style:height="{height}px">
-      <p><b>{emptyTitle}</b> — {emptyDescription}</p>
+      <p><b>{emptyTitle}.</b> {emptyDescription}</p>
     </div>
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
@@ -513,7 +513,7 @@
 
       {#if isZoomed}
         <div class="u-chart-zoom" style:left="{axisW + 8}px">
-          <span class="u-chart-zoom-info">{data[visLo]?.label ?? ''} – {data[visHi]?.label ?? ''}</span>
+          <span class="u-chart-zoom-info">{data[visLo]?.label ?? ''} to {data[visHi]?.label ?? ''}</span>
           <button type="button" class="u-chart-reset" onclick={() => resetZoom()}>Reset zoom</button>
         </div>
       {/if}

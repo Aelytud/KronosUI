@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cubicIn, cubicOut } from 'svelte/easing';
-  import { fade, scale } from 'svelte/transition';
+  import { fade, fly } from 'svelte/transition';
   import { reducedMotion } from '../platform/motion.js';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
   import type { CommandGroup, CommandItem } from '../platform/types.js';
@@ -170,15 +170,16 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="u-cmd-scrim"
-    in:fade={{ duration: dur(140) }}
-    out:fade={{ duration: dur(100) }}
+    in:fade={{ duration: dur(160), easing: cubicOut }}
+    out:fade={{ duration: dur(120), easing: cubicIn }}
     onclick={(e) => {
       if (e.target === e.currentTarget) closeMenu();
     }}
   >
     <div
-      in:scale={{ start: 0.97, opacity: 0, duration: dur(150), easing: cubicOut }}
-      out:scale={{ start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn }}
+      class="u-cmd-wrap"
+      in:fly={{ y: -8, opacity: 0, duration: dur(200), easing: cubicOut }}
+      out:fly={{ y: -4, opacity: 0, duration: dur(120), easing: cubicIn }}
     >
       {@render menuCard()}
     </div>

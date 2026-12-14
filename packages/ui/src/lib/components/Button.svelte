@@ -84,6 +84,18 @@
   );
 </script>
 
+<!--
+  Loading keeps the button's size and colour: the leading icon turns into the spinner, or, without
+  an icon, the label stays in place (hidden) with the spinner over it. It is not disabled, so it
+  does not flash pale; a second click is ignored.
+-->
+{#snippet content()}
+  {#if loading && !icon}<span class="u-btn-busy" aria-hidden="true"><Icon name="spinner" /></span>{/if}
+  {#if loading && icon}<Icon name="spinner" />{:else if icon}<Icon name={icon} />{/if}
+  {#if children}<span class="u-btn-label">{@render children()}</span>{/if}
+  {#if iconRight}<Icon name={iconRight} />{/if}
+{/snippet}
+
 {#snippet buttonNode()}
   {#if href}
     <a
@@ -92,24 +104,29 @@
       class={classes}
       aria-label={label}
       aria-disabled={disabled || loading ? 'true' : undefined}
+      aria-busy={loading || undefined}
     >
-      {#if loading}<Icon name="spinner" />{:else if icon}<Icon name={icon} />{/if}
-      {#if children}{@render children()}{/if}
-      {#if iconRight}<Icon name={iconRight} />{/if}
+      {@render content()}
     </a>
   {:else}
     <button
       bind:this={btnEl}
       {type}
       class={classes}
-      disabled={disabled || loading}
+      {disabled}
       aria-label={label}
-      {onclick}
+      aria-busy={loading || undefined}
+      aria-disabled={loading ? 'true' : undefined}
+      onclick={(e) => {
+        if (loading) {
+          e.preventDefault();
+          return;
+        }
+        onclick?.(e);
+      }}
       {...rest}
     >
-      {#if loading}<Icon name="spinner" />{:else if icon}<Icon name={icon} />{/if}
-      {#if children}{@render children()}{/if}
-      {#if iconRight}<Icon name={iconRight} />{/if}
+      {@render content()}
     </button>
   {/if}
 {/snippet}

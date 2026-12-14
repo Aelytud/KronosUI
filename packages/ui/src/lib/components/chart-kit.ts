@@ -49,7 +49,7 @@ export function compact(n: number): string {
 
 /** Value as shown in tooltips and legends: integers stay, others get one decimal. */
 export function fmtValue(n: number | undefined, unit = ''): string {
-  if (n === undefined || !Number.isFinite(n)) return '–';
+  if (n === undefined || !Number.isFinite(n)) return 'n/a';
   const s = Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return unit ? `${s} ${unit}` : s;
 }
@@ -59,7 +59,7 @@ export function fmtValue(n: number | undefined, unit = ''): string {
  * Supports: 'bytes' | 'B' | 'B/s' | 'W' | 'ms' | 'm' (CPU millicores), or plain unit suffix.
  */
 export function formatUnit(n: number | undefined, unit = '', compactMode = false): string {
-  if (n === undefined || !Number.isFinite(n)) return '–';
+  if (n === undefined || !Number.isFinite(n)) return 'n/a';
   const abs = Math.abs(n);
   const dec = (v: number) =>
     Number.isInteger(v)

@@ -423,7 +423,7 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-portmap-pair { display: flex; flex-direction: column; gap: 4px; }
 .u-portmap-pair:nth-child(6n):not(:last-child) { margin-right: 0; }
 .u-port { position: relative; width: 30px; height: 26px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-subtle); font-family: var(--font-mono); font-size: 11px; line-height: 1; cursor: pointer; overflow: hidden; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
-.u-port:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--control-border-hover, var(--control-border)); transform: translateY(-1px); }
+.u-port:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--control-border-hover, var(--control-border)); }
 .u-port:active { transform: translateY(0) scale(0.96); }
 .u-port.is-up { background: var(--bg-200); color: var(--ink); border-color: transparent; }
 .u-port-led { position: absolute; left: 5px; right: 5px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: transparent; transition: background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
@@ -535,7 +535,7 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 /* ---------- Stat tile ---------- */
 .u-stat { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 16px 0; border: 0; border-radius: var(--radius-lg); background: var(--bg-100); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font: inherit; text-align: left; text-decoration: none; overflow: hidden; transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
 .u-stat.is-link { cursor: pointer; }
-.u-stat.is-link:hover { box-shadow: 0 0 0 1px var(--control-border-active, var(--ink-subtle)); transform: translateY(-1px); }
+.u-stat.is-link:hover { box-shadow: 0 0 0 1px var(--control-border-active, var(--ink-subtle)); }
 .u-stat.is-link:active { transform: translateY(0) scale(.995); }
 .u-stat.is-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .u-stat-head { display: flex; align-items: center; gap: 7px; height: 20px; margin-bottom: 6px; }

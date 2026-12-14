@@ -741,7 +741,7 @@
     <ChartSkeleton kind={mirrored ? 'mirror' : 'line'} {height} series={Math.max(1, series.length)} legend={legend === 'table' ? 'table' : false} />
   {:else if !hasData}
     <div class="u-chart-empty" style:height="{height}px">
-      <p><b>{emptyTitle}</b> — {emptyDescription}</p>
+      <p><b>{emptyTitle}.</b> {emptyDescription}</p>
     </div>
   {:else}
     {#if toolbar}
@@ -803,7 +803,7 @@
 
         {#if isZoomed}
           <div class="u-chart-zoom" style:left="{axisW + 8}px">
-            <span class="u-chart-zoom-info">{labels[visLo] ?? ''} – {labels[visHi] ?? ''}</span>
+            <span class="u-chart-zoom-info">{labels[visLo] ?? ''} to {labels[visHi] ?? ''}</span>
             {#if zoomHistory.length > 0}
               <button type="button" class="u-chart-reset" onclick={zoomOut}>Zoom out</button>
             {/if}

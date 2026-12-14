@@ -175,8 +175,8 @@
   cursor: not-allowed;
 }
 .u-btn.is-loading {
+  position: relative;
   cursor: progress;
-  opacity: 0.8;
 }
 
 .u-btn-group .u-btn[aria-pressed="true"] {
@@ -733,3 +733,10 @@
 .u-cron.is-invalid .u-cron-read .u-icon { color: var(--danger); }
 .u-cron-next { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .u-cron-next span { margin-right: 6px; color: var(--ink-subtle); }
+
+/* ---------- button busy state: same size and colour, the spinner in the icon slot ---------- */
+.u-btn-label { display: contents; }
+.u-btn-busy ~ .u-btn-label { visibility: hidden; }
+.u-btn-busy { position: absolute; inset: 0; display: grid; place-items: center; }
+.u-btn.is-loading > .u-icon.u-i-spinner, .u-btn-busy .u-icon { animation-delay: -200ms; }
+.u-btn.is-loading:active { scale: none; }

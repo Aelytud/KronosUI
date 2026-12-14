@@ -76,7 +76,7 @@
     {#if loading}
       <span class="u-skel u-gauge-skel"></span>
     {:else}
-      <span class="u-gauge-value" style:color={t ? color : undefined}>{value === null ? '–' : format(value)}{#if unit && value !== null}<span class="u-gauge-unit">{unit}</span>{/if}</span>
+      <span class="u-gauge-value" style:color={t ? color : undefined}>{value === null ? 'n/a' : format(value)}{#if unit && value !== null}<span class="u-gauge-unit">{unit}</span>{/if}</span>
     {/if}
     {#if sub}<span class="u-gauge-sub">{sub}</span>{/if}
   </div>

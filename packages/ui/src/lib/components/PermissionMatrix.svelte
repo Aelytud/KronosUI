@@ -35,11 +35,6 @@
     }));
   });
 
-  /** Every level any area offers: each row shows the same columns so they line up like a table. */
-  const allLevels = $derived(
-    (['read', 'write', 'manage'] as AccessLevel[]).filter((l) => grouped.some((g) => g.levels.includes(l)))
-  );
-
   const upTo = (items: PermissionDef[], l: AccessLevel) => items.filter((i) => RANK[i.access] <= RANK[l]);
 
   /** The level that matches exactly what is ticked, or 'custom'. */
@@ -56,7 +51,7 @@
   function sentence(items: PermissionDef[], c: Choice | 'custom'): string {
     if (c === 'none') return 'No access.';
     const on = items.filter((i) => selectedSet.has(i.key)).map((i) => i.label.toLowerCase());
-    const list = on.length > 3 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const list = on.length > 2 ? `${on.slice(0, 2).join(', ')} and ${on.length - 2} more` : on.join(' and ');
     return `Can ${list}.`.replace(/^Can can /i, 'Can ');
   }
 
@@ -90,26 +85,24 @@
       <div class="u-perm-area-row">
         <div class="u-perm-area-text">
           <h3>{g.domain}</h3>
-          <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom"> Custom</span>{/if}</p>
+          <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom">Mixed</span>{/if}</p>
         </div>
         <div class="u-seg u-perm-seg" role="radiogroup" aria-label="{g.domain} access">
-          {#each ['none', ...allLevels] as l (l)}
-            {@const offered = l === 'none' || g.levels.includes(l as AccessLevel)}
+          {#each ['none', ...g.levels] as l (l)}
             <button
               type="button"
               role="radio"
               class="u-seg-item"
               class:is-on={c === l}
               aria-checked={c === l}
-              disabled={disabled || !offered}
-              title={offered ? undefined : `${g.domain} has no separate ${LEVEL_NAME[l as AccessLevel].toLowerCase()} level`}
+              {disabled}
               onclick={() => choose(g.items, l as Choice)}
             >{l === 'none' ? 'None' : LEVEL_NAME[l as AccessLevel]}</button>
           {/each}
         </div>
       </div>
       <button type="button" class="u-perm-more" aria-expanded={open[g.domain] ?? false} onclick={() => (open[g.domain] = !open[g.domain])}>
-        <Icon name="chevron-right" size={12} />Fine-tune · {g.items.filter((i) => selectedSet.has(i.key)).length} of {g.items.length}
+        <Icon name="chevron-right" size={12} />{g.items.filter((i) => selectedSet.has(i.key)).length} of {g.items.length} permissions
       </button>
       {#if open[g.domain] || c === 'custom'}
         <div class="u-perm-list" transition:slide={{ duration: 180 }}>

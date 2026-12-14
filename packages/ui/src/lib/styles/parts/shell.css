@@ -117,7 +117,7 @@
 
 /* ---------- quick search ---------- */
 .u-quicksearch-wrap {
-  margin-bottom: 8px;
+  margin: 4px 0 18px;
 }
 
 .u-quicksearch {
@@ -494,8 +494,8 @@
 /* While folded the label keeps its width so it is clipped, not squeezed into "Netw…". */
 .u-sidebar.is-collapsed .u-nav-text { flex: none; width: 160px; }
 .u-sidebar.is-collapsed .u-nav-item.is-open > .u-nav-chevron { transform: rotate(90deg) translateY(6px); }
-.u-sidebar.is-collapsed .u-quicksearch { padding-left: 9px; }
-.u-sidebar .u-quicksearch { padding-left: 9px; }
+.u-sidebar.is-collapsed .u-quicksearch { padding-left: 10px; }
+.u-sidebar .u-quicksearch { padding-left: 10px; }
 .u-sidebar-brand .u-switcher-root { min-width: 0; }
 
 /* Section titles cross-fade into a thin rule at the same height. */
@@ -876,7 +876,7 @@ button.u-topbar-crumb.is-current {
 /* Brand menu under the app name. */
 /* While the brand menu is open, the sidebar and its head stop clipping so the menu can show. */
 .u-app > .u-sidebar:has(.u-brand-menu .u-dropdown.is-open),
-.u-sidebar-brand:has(.u-dropdown.is-open) { overflow: visible; }
+.u-sidebar-brand:has(.u-dropdown.is-open), .u-sidebar-brand:has(.u-brand-menu) { overflow: visible; }
 .u-app > .u-sidebar:has(.u-brand-menu .u-dropdown.is-open) { position: relative; z-index: 60; }
 
 /* ---------- Sidebar head and foot ----------
@@ -895,7 +895,21 @@ button.u-topbar-crumb.is-current {
 .u-brand-name { font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-brand-sub { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-brand-caret { flex: none; color: var(--ink-muted); }
-.u-brand-menu .u-dropdown > .u-menu { left: 0; right: 0; min-width: 0; }
+/* Open: box and panel read as one surface that grew downwards. */
+.u-brand-menu { border-radius: var(--radius-md); transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.u-brand-menu.is-open { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-brand-menu.is-open .u-brand-box { background: transparent; }
+.u-brand-caret { transition: rotate var(--dur-2) var(--ease-out); }
+.u-brand-menu.is-open .u-brand-caret { rotate: 180deg; }
+.u-brand-panel { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px 6px; border-top: 1px solid var(--line); --r-inner: calc(var(--radius-md) - 6px); }
+.u-brand-heading { margin: 8px 0 2px; padding: 0 8px; font-size: 12px; color: var(--ink-muted); }
+.u-brand-row { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 6px 8px; border-radius: var(--r-inner); color: var(--ink); text-decoration: none; font-size: 13px; transition: background-color var(--dur-1) var(--ease-out); }
+.u-brand-row:first-child { margin-top: 2px; }
+.u-brand-row:hover { background: var(--hover); }
+.u-brand-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-brand-row .u-icon { flex: none; color: var(--ink-muted); }
+.u-brand-row-text { display: flex; flex-direction: column; min-width: 0; }
+.u-brand-row-text small { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-sidebar.is-collapsed .u-brand-text, .u-sidebar.is-collapsed .u-brand-caret { opacity: 0; pointer-events: none; }
 
 .u-app > .u-sidebar .u-sidebar-foot { padding: 8px 12px 12px; border-top: 1px solid var(--line); }

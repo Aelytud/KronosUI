@@ -5,15 +5,16 @@
    * shortcut, and a note for forward-auth (Authentik outpost) setups. Reads `?return_to=` and
    * `?error=` from the URL.
    *
-   * Layout: the form sits in a plain column on the left, left-aligned under the app's logo and
-   * name, the way people scan a form. The right side is a recessed picture panel: the moving
-   * ASCII field is its background and the app's tagline is the only text on it. Below 900px the
-   * panel goes away and the form is the whole page.
+   * Layout: one centred column on the page's own black, no card. Behind it, three quiet layers:
+   * a scanned hex dump that barely changes, a fine braille grain drifting over it (both masked
+   * away around the form), and the app's name as a huge outline along the bottom edge.
    */
   import { onMount } from 'svelte';
-  import AsciiBackdrop, { type AsciiBackdropVariant } from './AsciiBackdrop.svelte';
+  import { slide } from 'svelte/transition';
+  import type { AsciiBackdropVariant } from './AsciiBackdrop.svelte';
+  import AsciiLayer from './AsciiLayer.svelte';
   import Button from './Button.svelte';
-  import DitherImage from './DitherImage.svelte';
+  import Icon from './Icon.svelte';
   import Input from './Input.svelte';
   import KronosLogo from './KronosLogo.svelte';
   import { ApiError, errorMessage } from '../platform/api.js';
@@ -25,17 +26,20 @@
     appName: string;
     /** The app's mark (e.g. `/logo.svg`); the Kronos logo when omitted. */
     logo?: string;
-    /** What the app is for, in a few words: set large on the picture panel. */
+    /** What the app is for, in a few words: the line under the heading. */
     tagline?: string;
-    /** Motif of the moving ASCII background on the picture panel. */
+    /** @deprecated No longer used: every app shares the same background. */
     art?: AsciiBackdropVariant;
-    /** Optional picture, dithered faintly under the ASCII field. */
+    /** @deprecated No longer used. */
     wallpaper?: string;
     /** Optional "Forgot password?" / help link. */
     helpUrl?: string;
   }
 
-  let { session, appName, logo, tagline, art = 'plasma', wallpaper, helpUrl }: Props = $props();
+  let { session, appName, logo, tagline, helpUrl }: Props = $props();
+
+  /** The outlined name fills most of the width whatever its length. */
+  const nameSize = $derived(`min(30vw, ${Math.round(190 / Math.max(4, appName.length))}vw)`);
 
   const ERRORS: Record<string, string> = {
     invalid_credentials: 'Wrong username or password.',
@@ -98,17 +102,22 @@
   }
 </script>
 
-<div class="lg" class:has-art={!!tagline || !!art}>
-  <section class="lg-side">
-    <header class="lg-brand">
-      {#if logo}<img src={logo} alt="" width="28" height="28" />{:else}<KronosLogo size={28} />{/if}
-      <span>{appName}</span>
-    </header>
+<div class="lg">
+  <div class="lg-hex"><AsciiLayer variant="hexdump" cell={12} strength={0.2} speed={0.12} /></div>
+  <div class="lg-grain"><AsciiLayer variant="grain" strength={0.22} speed={2} /></div>
+  <div class="lg-name" aria-hidden="true" style:font-size={nameSize}>{appName}</div>
 
-    <main class="lg-main">
-      <h1 class="lg-h">Sign in</h1>
+  <main class="lg-center">
+    <section class="lg-col" aria-labelledby="lg-title">
+      <header class="lg-head">
+        {#if logo}<img src={logo} alt="" width="40" height="40" />{:else}<KronosLogo size={40} label="" />{/if}
+        <h1 id="lg-title">Sign in to {appName}</h1>
+        {#if tagline}<p>{tagline}</p>{/if}
+      </header>
 
-      <p class="lg-error" role="alert" aria-live="assertive">{error}</p>
+      {#if error}
+        <p class="lg-error" role="alert" transition:slide={{ duration: 160 }}><Icon name="alert-circle" size={14} />{error}</p>
+      {/if}
 
       {#if loading}
         <div class="lg-wait" aria-busy="true">
@@ -125,6 +134,7 @@
               <Button
                 variant={i === 0 ? 'primary' : 'secondary'}
                 block
+                iconRight={i === 0 ? 'arrow-right' : undefined}
                 disabled={busy}
                 onclick={() => session.loginWithOidc(method, returnTo)}
               >
@@ -136,7 +146,7 @@
 
         {#if local}
           {#if oidc.length > 0}
-            <p class="lg-or"><span>or with a local account</span></p>
+            <p class="lg-or"><span>or</span></p>
           {/if}
           {#key shake}
             <form
@@ -148,7 +158,7 @@
                 void submit();
               }}
             >
-              <Input label="Username" autocomplete="username" bind:value={username} oninput={() => (error = '')} />
+              <Input label="User name" autocomplete="username" spellcheck={false} bind:value={username} oninput={() => (error = '')} />
               <div class="lg-field">
                 <div class="lg-label">
                   <label for="lg-pw">Password</label>
@@ -167,88 +177,122 @@
           </button>
         {/if}
       {/if}
-    </main>
-  </section>
-
-  <aside class="lg-art" aria-hidden="true">
-    {#if wallpaper}
-      <div class="lg-wall"><DitherImage animate src={wallpaper} gamma={1.35} contrast={1.05} /></div>
-    {/if}
-    <AsciiBackdrop variant={art} calmCenter={false} speed={0.6} />
-    {#if tagline}<p class="lg-tagline">{tagline}</p>{/if}
-  </aside>
+    </section>
+    <p class="lg-help">Trouble signing in? Ask whoever runs this server.</p>
+  </main>
 </div>
 
 <style>
   .lg {
-    --lg-inset: 12px;
-    display: grid;
-    grid-template-columns: minmax(380px, 1fr) minmax(0, 1.25fr);
+    position: relative;
     min-height: 100vh;
     background: var(--bg-000);
     color: var(--ink);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* Underneath, barely changing: strongest at the edges, gone around the form. */
+  .lg-hex {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 45%, transparent 22%, #000 78%);
+    mask-image: radial-gradient(ellipse 60% 60% at 50% 45%, transparent 22%, #000 78%);
+    animation: lg-fade 900ms var(--ease-out) both;
+  }
+  /* The grain drifts over it, calm around the content, denser at the edges. */
+  .lg-grain {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 30%, #000 85%);
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 30%, #000 85%);
+    animation: lg-fade 900ms var(--ease-out) both;
+  }
+  .lg-name {
+    position: absolute;
+    left: -2vw;
+    bottom: -0.14em;
+    line-height: 0.8;
+    font-weight: 700;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--line-strong);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
   }
 
-  /* ----- form column ----- */
-  .lg-side {
+  .lg-center {
+    position: relative;
     display: flex;
     flex-direction: column;
-    padding: 28px 56px;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    min-height: 100vh;
+    padding: 48px 16px 96px;
+  }
+  .lg-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: min(360px, 100%);
     animation: lg-in 320ms var(--ease-out) both;
   }
-  .lg-brand {
+  .lg-head {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 600;
+    margin-bottom: 8px;
+    text-align: center;
   }
-  .lg-brand img {
+  .lg-head img {
     display: block;
   }
-  .lg-main {
-    width: 100%;
-    max-width: 360px;
-    margin: auto 0;
-    padding: 56px 0;
-  }
-  .lg-h {
-    margin: 0;
-    font-size: 26px;
-    line-height: 32px;
+  .lg-head h1 {
+    margin: 20px 0 6px;
+    font-size: 22px;
+    line-height: 28px;
     font-weight: 600;
     letter-spacing: -0.015em;
   }
-  .lg-error {
-    min-height: 20px;
-    margin: 12px 0 12px;
+  .lg-head p {
+    margin: 0;
+    max-width: 32ch;
     font-size: 14px;
-    line-height: 20px;
+    line-height: 21px;
+    color: var(--ink-muted);
+  }
+  .lg-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--danger);
   }
-  .lg-error:empty {
-    margin-bottom: 4px;
+  .lg-error :global(svg) {
+    flex: none;
+    margin-top: 2px;
   }
   .lg-note {
-    margin: 0 0 16px;
+    margin: 0;
     font-size: 14px;
     line-height: 20px;
     color: var(--ink-muted);
+    text-align: center;
   }
   .lg-sso,
   .lg-form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
   .lg-sso {
     gap: 8px;
   }
-  .lg-side :global(.u-btn) {
-    height: 40px;
-  }
-  .lg-side :global(.u-input) {
+  .lg-col :global(.u-btn),
+  .lg-col :global(.u-input) {
     height: 40px;
   }
   .lg-form > :global(.u-btn) {
@@ -274,11 +318,12 @@
   .lg-or {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin: 24px 0 20px;
+    gap: 14px;
+    margin: 0;
     font-size: 13px;
     color: var(--ink-subtle);
   }
+  .lg-or::before,
   .lg-or::after {
     content: '';
     flex: 1;
@@ -286,8 +331,7 @@
     background: var(--line);
   }
   .lg-dev {
-    display: block;
-    margin: 20px 0 0;
+    align-self: center;
     padding: 0;
     border: 0;
     background: none;
@@ -302,6 +346,12 @@
   .lg-dev:hover {
     color: var(--ink);
   }
+  .lg-help {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-subtle);
+    text-align: center;
+  }
 
   /* Loading: the shape of the buttons that are about to appear, so nothing jumps. */
   .lg-wait {
@@ -313,60 +363,6 @@
     height: 40px;
     border-radius: var(--radius-md);
     background: var(--bg-100);
-  }
-
-  /* ----- picture panel ----- */
-  .lg-art {
-    position: relative;
-    margin: var(--lg-inset) var(--lg-inset) var(--lg-inset) 0;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    isolation: isolate;
-    background: var(--bg-100);
-    box-shadow: inset 0 0 0 1px var(--line);
-    animation: lg-fade 600ms var(--ease-out) both;
-  }
-  .lg-art :global(.u-ascii-bg) {
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, transparent 18%, #000 60%);
-    mask-image: linear-gradient(to top, transparent 0%, transparent 18%, #000 60%);
-  }
-  .lg-wall {
-    position: absolute;
-    inset: 0;
-    opacity: 0.2;
-  }
-  .lg-wall :global(.u-dither-img) {
-    position: absolute;
-    inset: 0;
-  }
-  .lg-tagline {
-    position: absolute;
-    left: 48px;
-    right: 48px;
-    bottom: 44px;
-    max-width: 18ch;
-    margin: 0;
-    font-size: 34px;
-    line-height: 40px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-
-  @media (max-width: 900px) {
-    .lg {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .lg-art {
-      display: none;
-    }
-    .lg-side {
-      padding: 24px;
-    }
-    .lg-main {
-      margin: auto;
-    }
   }
 
   .is-shake {
@@ -395,8 +391,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .is-shake,
-    .lg-side,
-    .lg-art {
+    .lg-col,
+    .lg-hex,
+    .lg-grain {
       animation: none;
     }
   }

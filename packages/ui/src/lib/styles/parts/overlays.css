@@ -247,7 +247,9 @@
 .u-dialog-foot { margin-top: 24px; gap: 8px; }
 
 /* ---------- command menu ---------- */
-.u-cmd-scrim { background: var(--scrim); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); padding-top: 14vh; animation: k-fade-in 150ms var(--ease-out); }
+/* One transition (from the component), no CSS animation on top and no blur to repaint. */
+.u-cmd-scrim { background: var(--scrim); padding-top: 14vh; animation: none; }
+.u-cmd-wrap { height: fit-content; will-change: transform, opacity; }
 .u-cmd { width: 600px; border-radius: 12px; transform-origin: top center; display: flex; flex-direction: column; }
 .u-cmd-scrim .u-cmd { animation: none; }
 .u-cmd-input { height: 48px; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--pop-sep); color: var(--ink-subtle); }
@@ -257,7 +259,7 @@
 .u-cmd-list { padding: 6px; max-height: min(360px, 50vh); overscroll-behavior: contain; }
 .u-cmd-group-title { padding: 8px 8px 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-subtle); }
 .u-cmd-group-title:first-child { padding-top: 4px; }
-.u-cmd-item { height: 36px; gap: 10px; padding: 0 8px; border-radius: 6px; font-size: 14px; transition: none; }
+.u-cmd-item { height: 36px; gap: 10px; padding: 0 10px; border-radius: 6px; font-size: 14px; transition: background-color 80ms linear; }
 .u-cmd-item:hover { background: transparent; }
 .u-cmd-item.is-active, .u-cmd-item.is-active:hover { background: var(--pop-hl); }
 .u-cmd-item .u-cmd-icon { width: 16px; height: 16px; color: var(--ink-muted); flex: none; }

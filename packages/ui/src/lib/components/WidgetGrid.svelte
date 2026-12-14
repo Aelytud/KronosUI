@@ -118,7 +118,7 @@
     <div class="u-wgrid-bar">
       <div class="u-wgrid-bar-left">
         <Icon name="sliders" size={16} />
-        <span>Customizing Home — reorder cards, resize columns, or add new widgets.</span>
+        <span>Customizing Home: reorder cards, resize columns or add new widgets.</span>
       </div>
       <div class="u-wgrid-bar-actions">
         <Button size="sm" variant="secondary" icon="plus" onclick={() => (addOpen = true)}>

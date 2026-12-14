@@ -483,6 +483,9 @@ export function yAxisSize(values: number[], unit: string, mirrored: boolean): nu
     const av = Math.abs(v);
     if (Number.isFinite(av) && av > maxVal) maxVal = av;
   }
-  const sample = `${mirrored ? '-' : ''}${compact(maxVal)}${unit ? ` ${unit}` : ''}`;
+  // Small ranges get decimal ticks ("0.8 kWh"), so measure at least three characters of figure.
+  const fig = compact(maxVal);
+  const figure = maxVal < 10 && fig.length < 3 ? '0.8' : fig;
+  const sample = `${mirrored ? '-' : ''}${figure}${unit ? ` ${unit}` : ''}`;
   return Math.max(46, Math.min(92, Math.ceil(sample.length * 6.8) + 14));
 }

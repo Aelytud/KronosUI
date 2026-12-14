@@ -128,6 +128,8 @@ export { default as NotificationCenter, type NotificationItem } from './componen
 export { default as AsciiField } from './components/AsciiField.svelte';
 export { default as AsciiBackdrop, type AsciiBackdropVariant } from './components/AsciiBackdrop.svelte';
 export { default as AsciiSpinner } from './components/AsciiSpinner.svelte';
+export { default as AsciiLayer } from './components/AsciiLayer.svelte';
+export { ASCII_STYLES, asciiStyle, type AsciiStyle, type AsciiStyleId } from './ascii/engine.js';
 export { default as DitherImage } from './components/DitherImage.svelte';
 export { default as NavProgress } from './components/NavProgress.svelte';
 export { default as Topology } from './components/Topology.svelte';

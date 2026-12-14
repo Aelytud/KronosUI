@@ -31,11 +31,15 @@
 
   $effect(() => {
     const saved = Number(localStorage.getItem(STORE + widthKey));
-    width = Number.isFinite(saved) && saved >= MIN ? saved : null;
+    width = Number.isFinite(saved) && saved >= MIN ? Math.min(max(), saved) : null;
   });
 
+  /**
+   * Wide enough for long YAML, never so wide that the list it belongs to is crushed: at most
+   * 640 px and at most 40 % of the window.
+   */
   function max(): number {
-    return Math.max(MIN, Math.round(window.innerWidth * 0.75));
+    return Math.max(MIN, Math.min(640, Math.round(window.innerWidth * 0.4)));
   }
 
   function set(px: number | null): void {
