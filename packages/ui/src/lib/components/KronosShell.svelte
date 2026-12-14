@@ -32,6 +32,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { isMac, registerHotkey } from '../platform/hotkeys.svelte.js';
+  import { slide, fade } from 'svelte/transition';
+  import { cubicOut, cubicInOut } from 'svelte/easing';
+  import { reducedMotion } from '../platform/motion.js';
   import {
     KRONOS_THEMES,
     getKronosTheme,
@@ -55,6 +58,7 @@
   import NavGroup from './NavGroup.svelte';
   import NavItem from './NavItem.svelte';
   import ShortcutHelp from './ShortcutHelp.svelte';
+  import Dropdown from './Dropdown.svelte';
   import Sidebar from './Sidebar.svelte';
   import StatusLine from './StatusLine.svelte';
   import ToastViewport from './ToastViewport.svelte';
@@ -104,6 +108,13 @@
     collapsible?: boolean;
     logo?: Snippet;
     sidebarFooter?: Snippet;
+    /**
+     * Show the top bar. Off by default: the page sheet starts at the top, the account sits at
+     * the foot of the sidebar (with theme and notifications next to it, like Discord's user
+     * panel), and `topbar` / `topbarLinks` move into a status block just above it.
+     * Breadcrumbs (`crumbs`) only show with the top bar.
+     */
+    showTopbar?: boolean;
     /** Breadcrumbs in the top bar, Cloudflare style. The last plain one is the current page. */
     crumbs?: ShellCrumb[];
     /** Quiet links on the right of the top bar ("Ask AI", "Support"). */
@@ -152,14 +163,75 @@
     crumbs = [],
     topbarLinks = [],
     topbar,
+    showTopbar = false,
     showStatusLine = false,
     children
   }: Props = $props();
 
+  // ---- Notifications in the sidebar: app notifications plus toasts already shown ----
+  const NOTES_KEY = 'kronos.notes.open';
+  /** How many notifications the folded stack shows; the oldest of them fade out. */
+  const NOTES_SHOWN = 3;
+  /** Keeps a scrolling list at its bottom, where the newest entry is. */
+  function stickBottom(node: HTMLElement, on: boolean) {
+    const go = (v: boolean) => { if (v) requestAnimationFrame(() => (node.scrollTop = node.scrollHeight)); };
+    go(on);
+    return { update: go };
+  }
+  let notesOpen = $state(typeof localStorage !== 'undefined' && localStorage.getItem(NOTES_KEY) === 'open');
+  interface Note { key: string; title: string; detail?: string; time: number; tone?: string; href?: string; read: boolean; src: 'app' | 'toast'; id: string }
+  // Only the app's notifications: things that matter and stay. Short confirmations ("Saved")
+  // are toasts in the corner and leave no trace here.
+  const notesList = $derived<Note[]>(
+    (notifications ?? [])
+      .map((n) => ({ key: `a-${n.id}`, id: n.id, title: n.title, detail: n.status ? `${n.status} · ${n.detail ?? ''}`.replace(/ · $/, '') : n.detail, time: n.time, tone: n.tone, href: n.href, read: Boolean(n.read), src: 'app' as const }))
+      .sort((a, b) => a.time - b.time)
+  );
+
+  const notesUnread = $derived(notesList.filter((n) => !n.read).length);
+  function toggleNotes(): void {
+    notesOpen = !notesOpen;
+    try { localStorage.setItem(NOTES_KEY, notesOpen ? 'open' : 'closed'); } catch { /* private mode */ }
+    if (notesOpen) {
+      const unreadApp = (notifications ?? []).filter((n) => !n.read).map((n) => n.id);
+      if (unreadApp.length) onNotificationsRead?.(unreadApp);
+    }
+  }
+  function openNote(n: Note): void {
+    if (n.src === 'app' && !n.read) onNotificationsRead?.([n.id]);
+    if (n.href) follow(n.href);
+  }
+  function removeNote(n: Note): void {
+    onNotificationsDismiss?.([n.id]);
+  }
+  function clearNotes(): void {
+    const ids = (notifications ?? []).map((n) => n.id);
+    if (ids.length) onNotificationsDismiss?.(ids);
+  }
+  function ago(t: number): string {
+    const m = Math.round((Date.now() - t) / 60_000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `${h} h ago` : new Date(t).toLocaleDateString();
+  }
+
+  /** The menu under the app name: this app, search and help, then the other apps. */
+  const brandItems = $derived<MenuItem[]>([
+    { label: `${appName} home`, onSelect: () => follow(homeHref) },
+    { label: 'Search', shortcut: 'mod+k', onSelect: () => openSearch() },
+    ...(apps.length
+      ? [{ separator: true }, { heading: 'Kronos apps' }, ...apps.filter((a) => a.id !== appId).map((a) => ({ label: a.name, hint: a.description, onSelect: () => (a.external ? window.open(a.href, '_blank', 'noreferrer') : follow(a.href)) }))]
+      : [])
+  ]);
+
+  // effCollapsed is declared further down; read it lazily.
+  const collapsedNow = (): boolean => effCollapsed;
   const accountItems = $derived<MenuItem[]>([
     ...(onUserClick ? [{ label: 'Account', shortcut: 'g u', onSelect: onUserClick }] : []),
     ...(accessHref ? [{ label: 'Access & Permissions', onSelect: () => follow(accessHref) }] : []),
     ...(settingsHref ? [{ label: 'Settings', onSelect: () => follow(settingsHref) }] : []),
+    ...(collapsible && !showTopbar ? [{ label: collapsedNow() ? 'Expand sidebar' : 'Collapse sidebar', shortcut: 'mod+b', onSelect: () => setCollapsed(!collapsedNow()) }] : []),
     ...(onSignOut ? [{ separator: true }, { label: 'Sign out', danger: true, onSelect: onSignOut }] : [])
   ]);
 
@@ -310,7 +382,7 @@
 />
 
 <div
-  class={shellClass}
+  class={[shellClass, showTopbar ? '' : 'no-topbar'].filter(Boolean).join(' ')}
   onclickcapture={(e) => {
     if (!overlayOpen) return;
     const t = e.target as HTMLElement;
@@ -344,19 +416,36 @@
     <Sidebar label={appName} collapsed={effCollapsed} onexpand={() => setCollapsed(false)}>
       {#snippet header()}
         <div class="u-sidebar-brand">
-          {#if !showRail}
-            <a class="u-sidebar-logo" href={homeHref} aria-label="{appName} home">
-              {#if logo}{@render logo()}{:else}<KronosLogo size={24} label={appName} />{/if}
-            </a>
+          {#if switcherItems || onSwitcherClick}
+            {#if !showRail}
+              <a class="u-sidebar-logo" href={homeHref} aria-label="{appName} home">
+                {#if logo}{@render logo()}{:else}<KronosLogo size={24} label={appName} />{/if}
+              </a>
+            {/if}
+            <WorkspaceSwitcher
+              name={appName}
+              sub={appSub}
+              items={switcherItems}
+              current={switcherCurrent}
+              onselect={(id) => onSwitch?.(id)}
+              onclick={onSwitcherClick}
+            />
+          {:else}
+            <div class="u-brand-menu">
+              <Dropdown items={brandItems}>
+                {#snippet trigger({ open, toggle })}
+                  <button type="button" class={['u-brand-box', open ? 'is-open' : ''].filter(Boolean).join(' ')} aria-haspopup="menu" aria-expanded={open} aria-label="{appName} menu" onclick={toggle}>
+                    {#if !showRail}<span class="u-brand-logo">{#if logo}{@render logo()}{:else}<KronosLogo size={32} label={appName} />{/if}</span>{/if}
+                    <span class="u-brand-text">
+                      <span class="u-brand-name">{appName}</span>
+                      {#if appSub}<span class="u-brand-sub">{appSub}</span>{/if}
+                    </span>
+                    <Icon name="chevrons-up-down" size={14} class="u-brand-caret" />
+                  </button>
+                {/snippet}
+              </Dropdown>
+            </div>
           {/if}
-          <WorkspaceSwitcher
-            name={appName}
-            sub={appSub}
-            items={switcherItems}
-            current={switcherCurrent}
-            onselect={(id) => onSwitch?.(id)}
-            onclick={onSwitcherClick ?? openSearch}
-          />
         </div>
       {/snippet}
 
@@ -394,10 +483,47 @@
       {/each}
 
       {#snippet footer()}
+        {#if !showTopbar}
+          <!-- Notifications as one stack above the account: the newest at the bottom, older ones
+               above it fading out. The toggle opens the whole history. Without a topbar the app's
+               status snippet is not shown: anything worth saying there is a notification. -->
+          <section class={['u-notes', notesOpen ? 'is-open' : ''].filter(Boolean).join(' ')} aria-label="Notifications">
+            {#if notesList.length > NOTES_SHOWN || notesOpen}
+              <button type="button" class="u-notes-toggle" aria-expanded={notesOpen} onclick={toggleNotes}>
+                <span>{notesOpen ? 'Show fewer' : `All notifications (${notesList.length})`}</span>
+                {#if !notesOpen && notesUnread}<span class="u-notes-count">{notesUnread} new</span>{/if}
+                <Icon name={notesOpen ? 'chevron-down' : 'chevron-up'} size={14} />
+              </button>
+            {/if}
+            {#if notesList.length}
+              <ol class={['u-notes-list', !notesOpen && notesList.length > 1 ? 'is-faded' : ''].filter(Boolean).join(' ')} use:stickBottom={notesOpen}>
+                {#each notesOpen ? notesList : notesList.slice(-NOTES_SHOWN) as n (n.key)}
+                  <li
+                    class={['u-note', n.read ? '' : 'is-new', n.tone ? `is-${n.tone}` : ''].filter(Boolean).join(' ')}
+                    transition:slide={{ duration: reducedMotion() ? 0 : 320, easing: cubicInOut }}
+                  >
+                    <button type="button" class="u-note-main" onclick={() => openNote(n)} disabled={!n.href}>
+                      <span class="u-note-title">{n.title}</span>
+                      {#if n.detail}<span class="u-note-detail">{n.detail}</span>{/if}
+                      <span class="u-note-time">{ago(n.time)}</span>
+                    </button>
+                    <button type="button" class="u-note-x" aria-label="Remove “{n.title}”" onclick={() => removeNote(n)}><Icon name="x" size={12} /></button>
+                  </li>
+                {/each}
+              </ol>
+              {#if notesOpen}
+                <div class="u-notes-foot" transition:fade={{ duration: reducedMotion() ? 0 : 200, easing: cubicOut }}>
+                  {#if notificationsHref}<a href={notificationsHref} class="u-notes-link">Open notification page</a>{/if}
+                  <button type="button" class="u-notes-link" onclick={clearNotes}>Clear all</button>
+                </div>
+              {/if}
+            {/if}
+          </section>
+        {/if}
         <div class="u-sidebar-foot-row">
           {#if sidebarFooter}
             <div class="u-sidebar-foot-extra">{@render sidebarFooter()}</div>
-          {:else if principal && accountPlacement === 'sidebar'}
+          {:else if principal && (accountPlacement === 'sidebar' || !showTopbar)}
             <AccountPanel
               name={principal.displayName ?? principal.username}
               sub={principal.displayName ? principal.username : principal.groups[0]}
@@ -406,25 +532,15 @@
               items={accountItems}
             />
           {/if}
-          {#if collapsible}
-            <Tooltip label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} shortcut="mod+b" side={effCollapsed ? 'right' : 'top'}>
-              <button
-                type="button"
-                class="u-sidebar-trigger"
-                aria-expanded={!effCollapsed}
-                aria-label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                onclick={() => setCollapsed(!effCollapsed)}
-              >
-                <Icon name="sidebar" size={18} />
-              </button>
-            </Tooltip>
-          {/if}
+          <!-- Theme and collapse live in the account menu: the foot is one control. -->
         </div>
       {/snippet}
     </Sidebar>
   {/if}
 
-  <main class="u-main">
+  <a class="u-skip" href="#main-content">Skip to content</a>
+  <main class="u-main" id="main-content" tabindex="-1">
+    {#if showTopbar}
     <header class="u-topbar">
       <nav class="u-topbar-crumbs" aria-label="Breadcrumb">
           {#each crumbs as crumb, i (i)}
@@ -536,6 +652,7 @@
           {/if}
         </div>
       </header>
+    {/if}
       <div class="u-main-row">
         {#if children}
           {@render children()}

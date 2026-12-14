@@ -29,18 +29,19 @@
     ontabchange,
     actions
   }: Props = $props();
+
+  // Titles stay lean: the description is kept as the title's tooltip, not a second line.
+  const crumbs = $derived(breadcrumbs?.length === 1 && !breadcrumbs[0]?.href ? [] : (breadcrumbs ?? []));
 </script>
 
 <header class={['u-page-head', tabs && tabs.length > 0 ? 'has-tabs' : ''].filter(Boolean).join(' ')}>
-  {#if breadcrumbs && breadcrumbs.length > 0}
-    <Breadcrumbs items={breadcrumbs} />
+  <!-- A lone crumb that links nowhere only repeats the nav: left out. -->
+  {#if crumbs.length > 0}
+    <Breadcrumbs items={crumbs} />
   {/if}
   <div class="u-page-head-row">
     <div class="u-page-head-text">
-      <h1 class="u-page-title">{title}</h1>
-      {#if description}
-        <p class="u-page-desc">{description}</p>
-      {/if}
+      <h1 class="u-page-title" title={description}>{title}</h1>
       {#if meta && meta.length > 0}
         <Meta items={meta} {loading} />
       {/if}

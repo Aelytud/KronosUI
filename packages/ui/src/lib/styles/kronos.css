@@ -687,6 +687,21 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 @keyframes u-loadbar-y { from { top: -40%; } to { top: 100%; } }
 .u-steps.is-vertical .u-step-text { padding: 0 0 18px; }
 .u-steps.is-vertical .u-step:last-child .u-step-text { padding-bottom: 4px; }
+/* Numbered steps (create flows): circle + label, joined by a short rule. Done = filled check. */
+.u-steps.is-numbered { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0; }
+.u-nstep { display: flex; align-items: center; min-width: 0; font-size: 13px; line-height: 20px; color: var(--ink-muted); }
+.u-nstep + .u-nstep::before { content: ""; width: 24px; height: 1px; margin: 0 10px; background: var(--line-strong); flex: none; }
+.u-nstep-pick { all: unset; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border-radius: var(--radius-sm); padding: 2px 4px; margin: -2px -4px; }
+.u-nstep-pick:hover .u-nstep-label { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.u-nstep-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.u-nstep > .u-nstep-num { margin-right: 8px; }
+.u-nstep-num { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.u-nstep-num .u-icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.u-nstep.is-current { color: var(--ink); font-weight: 500; }
+.u-nstep.is-current .u-nstep-num { background: var(--ink); box-shadow: none; color: var(--bg-000); }
+.u-nstep.is-done .u-nstep-num { box-shadow: inset 0 0 0 1px var(--ink-muted); color: var(--ink); }
+.u-nstep.is-failed .u-nstep-num { background: var(--danger); color: var(--bg-000); }
+@media (max-width: 560px) { .u-nstep:not(.is-current) .u-nstep-label { display: none; } }
 .u-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- topology ---------- */
@@ -1226,3 +1241,13 @@ button.u-topbar-crumb.is-current { cursor: pointer; }
 /* Settings: a group of rows is one card, rows split by hairlines. */
 .u-section > div:has(> .u-setting) { background: var(--bg-100); border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line-strong); padding: 0 16px; }
 .u-section-title { font-size: 14px; font-weight: 500; }
+
+/* Status without dots: the word itself carries the tone. */
+.u-status-dot { display: none !important; }
+.u-status.is-pulse::before { content: none !important; }
+.u-status.is-success { color: var(--success); }
+.u-status.is-warning { color: var(--warning); }
+.u-status.is-danger { color: var(--danger); }
+.u-status.is-info { color: var(--info); }
+.u-status.is-quiet.is-success, .u-status.is-quiet.is-warning, .u-status.is-quiet.is-danger, .u-status.is-quiet.is-info { font-weight: 400; }
+.u-badge-dot { display: none !important; }

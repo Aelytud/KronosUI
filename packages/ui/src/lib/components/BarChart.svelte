@@ -34,6 +34,8 @@
     /** Stack each bar from `data[i].parts` (Grafana logs volume by level). */
     stack?: BarStack[];
     legend?: boolean;
+    /** Show the Min / Mean / p95 / Max / Last row under the chart. Default true. */
+    stats?: boolean;
     /** Cross-panel crosshair sync group (`false` to disable). */
     syncGroup?: string | false;
     /** Grafana series color palette preset. */
@@ -53,7 +55,7 @@
     color,
     thresholds = [],
     stack = [],
-    legend = true,
+    stats: showStats = true, legend = true,
     syncGroup = 'kronos',
     palette = 'classic',
     loading = false,
@@ -578,11 +580,13 @@
             <span>{series}</span>
           </span>
         {/if}
+        {#if showStats}
         <span class="u-bars-stat"><span>Min</span>{formatUnit(stats.min, unit)}</span>
         <span class="u-bars-stat"><span>Mean</span>{formatUnit(stats.mean, unit)}</span>
         <span class="u-bars-stat"><span>p95</span>{formatUnit(stats.p95, unit)}</span>
         <span class="u-bars-stat"><span>Max</span>{formatUnit(stats.max, unit)}</span>
         <span class="u-bars-stat"><span>Last</span>{formatUnit(stats.last, unit)}</span>
+        {/if}
       </div>
     {/if}
   {/if}

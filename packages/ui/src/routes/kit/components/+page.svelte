@@ -6,7 +6,6 @@
     ColorPicker,
     Combobox,
     ContextMenu,
-    DataSourceBanner,
     DiffView,
     Drawer,
     FilterBar,
@@ -66,7 +65,6 @@
   let wizName = $state('');
 </script>
 
-<DataSourceBanner />
 <ToastViewport />
 <div style="padding: 24px; display: flex; flex-direction: column; gap: 24px; max-width: 1100px;">
   <h1 style="margin: 0; font-size: 18px;">Kit components</h1>

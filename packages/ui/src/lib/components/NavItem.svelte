@@ -125,8 +125,9 @@
       .filter(Boolean)
       .join(' ')
   );
-  // Tooltips: the label when only the icon shows; the shortcut whenever there is one.
-  const tipLabel = $derived(collapsed || shortcut ? label : undefined);
+  // Tooltip only when the sidebar shows icons alone. Expanded, the label is already there and a
+  // tooltip would only stick out over the page; shortcuts are listed in the shortcut help.
+  const tipLabel = $derived(collapsed ? label : undefined);
 </script>
 
 {#snippet itemContent()}
@@ -183,7 +184,7 @@
 {/snippet}
 
 <li class="u-nav-li">
-  <Tooltip label={tipLabel} {shortcut} side="right" block>
+  <Tooltip label={tipLabel} shortcut={collapsed ? shortcut : undefined} side="right" block>
     {@render itemNode()}
   </Tooltip>
   {#if isGroup && items}

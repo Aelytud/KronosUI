@@ -129,10 +129,16 @@ function focus(el: HTMLElement): void {
 }
 
 let installed = 0;
+let gameKeys = 0;
 
 /** True while an app has keyboard navigation on (ShortcutHelp lists the keys then). */
 export function keyNavActive(): boolean {
   return installed > 0;
+}
+
+/** True when W A S D / E / Q are on too (TV-remote and wall-panel mode). */
+export function keyNavGameKeys(): boolean {
+  return gameKeys > 0;
 }
 
 /** Starts listening; returns the function that stops it. Install once per app (layout). */
@@ -166,7 +172,14 @@ export function installKeyNav(options: KeyNavOptions = {}): () => void {
       const inScope = onPage && list.includes(onPage);
       let next: HTMLElement | null;
       if (!inScope) {
-        next = list.find((el) => el.hasAttribute('data-nav-default')) ?? nearest(edge(dir), dir, list, null);
+        // Nothing focused yet: start in the page content, not in the sidebar beside it. Moving
+        // left from nowhere is the one way that means "the sidebar".
+        const content = document.querySelector<HTMLElement>('[data-nav-main], .u-main-row, main');
+        const inContent = content && dir !== 'left' && scope().contains(content) ? list.filter((el) => content.contains(el)) : [];
+        next =
+          list.find((el) => el.hasAttribute('data-nav-default')) ??
+          (inContent.length ? nearest(edge(dir === 'up' ? 'up' : 'down'), dir === 'up' ? 'up' : 'down', inContent, null) : null) ??
+          nearest(edge(dir), dir, list, null);
       } else {
         next = nearest(onPage.getBoundingClientRect(), dir, list, onPage);
       }
@@ -176,6 +189,9 @@ export function installKeyNav(options: KeyNavOptions = {}): () => void {
       }
       return;
     }
+
+    // E / Q only belong to the TV-remote mode (with W A S D); on a desk they are letters.
+    if (!wasd) return;
 
     if (key === 'e' && !e.shiftKey && onPage) {
       e.preventDefault();
@@ -200,8 +216,10 @@ export function installKeyNav(options: KeyNavOptions = {}): () => void {
 
   window.addEventListener('keydown', onKey);
   installed += 1;
+  if (wasd) gameKeys += 1;
   return () => {
     installed -= 1;
+    if (wasd) gameKeys -= 1;
     window.removeEventListener('keydown', onKey);
   };
 }

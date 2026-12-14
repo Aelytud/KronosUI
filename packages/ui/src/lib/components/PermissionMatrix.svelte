@@ -1,9 +1,14 @@
 <script lang="ts">
+  /*
+   * Permissions the way people think about them: per area (servers, console, files …) one choice,
+   * None · View · Use · Manage, and a sentence saying what that allows. "Fine-tune" opens the
+   * single permissions as plain checkboxes for the rare mixed case; the technical key is only a
+   * quiet hint there. Same data in and out as before: a list of permission keys.
+   */
+  import { slide } from 'svelte/transition';
   import type { AccessLevel, PermissionDef } from '../platform/rbac.js';
-  import type { Tone } from '../platform/types.js';
-  import Badge from './Badge.svelte';
-  import Button from './Button.svelte';
   import Checkbox from './Checkbox.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     permissions: PermissionDef[];
@@ -13,112 +18,105 @@
     class?: string;
   }
 
-  let {
-    permissions,
-    selected = $bindable([]),
-    disabled = false,
-    onchange,
-    class: className = ''
-  }: Props = $props();
+  let { permissions, selected = $bindable([]), disabled = false, onchange, class: className = '' }: Props = $props();
+
+  const RANK: Record<AccessLevel, number> = { read: 1, write: 2, manage: 3 };
+  const LEVEL_NAME: Record<AccessLevel, string> = { read: 'View', write: 'Use', manage: 'Manage' };
+  type Choice = 'none' | AccessLevel;
 
   const selectedSet = $derived(new Set(selected));
-
   const grouped = $derived.by(() => {
     const map = new Map<string, PermissionDef[]>();
-    for (const perm of permissions) {
-      const list = map.get(perm.domain) ?? [];
-      list.push(perm);
-      map.set(perm.domain, list);
-    }
-    return Array.from(map.entries()).map(([domain, items]) => ({ domain, items }));
+    for (const perm of permissions) map.set(perm.domain, [...(map.get(perm.domain) ?? []), perm]);
+    return Array.from(map.entries()).map(([domain, items]) => ({
+      domain,
+      items: [...items].sort((a, b) => RANK[a.access] - RANK[b.access]),
+      levels: (['read', 'write', 'manage'] as AccessLevel[]).filter((l) => items.some((i) => i.access === l))
+    }));
   });
 
-  function accessTone(level: AccessLevel): Tone | 'neutral' {
-    if (level === 'manage') return 'warning';
-    if (level === 'write') return 'info';
-    return 'neutral';
+  const upTo = (items: PermissionDef[], l: AccessLevel) => items.filter((i) => RANK[i.access] <= RANK[l]);
+
+  /** The level that matches exactly what is ticked, or 'custom'. */
+  function current(items: PermissionDef[], levels: AccessLevel[]): Choice | 'custom' {
+    const on = items.filter((i) => selectedSet.has(i.key));
+    if (!on.length) return 'none';
+    for (const l of levels) {
+      const want = upTo(items, l);
+      if (want.length === on.length && want.every((w) => selectedSet.has(w.key))) return l;
+    }
+    return 'custom';
   }
 
-  function accessLabel(level: AccessLevel): string {
-    if (level === 'manage') return 'Manage';
-    if (level === 'write') return 'Write';
-    return 'Read';
+  function sentence(items: PermissionDef[], c: Choice | 'custom'): string {
+    if (c === 'none') return 'No access.';
+    const on = items.filter((i) => selectedSet.has(i.key)).map((i) => i.label.toLowerCase());
+    const list = on.length > 3 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return `Can ${list}.`.replace(/^Can can /i, 'Can ');
   }
 
-  function setKeys(next: Set<string>): void {
+  function commit(next: Set<string>): void {
     const arr = Array.from(next).sort();
     selected = arr;
     onchange?.(arr);
   }
-
-  function toggleOne(key: string, checked: boolean): void {
+  function choose(items: PermissionDef[], c: Choice): void {
     if (disabled) return;
     const next = new Set(selected);
-    if (checked) next.add(key);
+    for (const i of items) next.delete(i.key);
+    if (c !== 'none') for (const i of upTo(items, c)) next.add(i.key);
+    commit(next);
+  }
+  function toggleOne(key: string, on: boolean): void {
+    if (disabled) return;
+    const next = new Set(selected);
+    if (on) next.add(key);
     else next.delete(key);
-    setKeys(next);
+    commit(next);
   }
 
-  function toggleDomain(items: PermissionDef[], enable: boolean): void {
-    if (disabled) return;
-    const next = new Set(selected);
-    for (const item of items) {
-      if (enable) next.add(item.key);
-      else next.delete(item.key);
-    }
-    setKeys(next);
-  }
+  let open = $state<Record<string, boolean>>({});
 </script>
 
 <div class={['u-perm-matrix', className].filter(Boolean).join(' ')}>
-  {#each grouped as group (group.domain)}
-    {@const activeCount = group.items.filter((i) => selectedSet.has(i.key)).length}
-    {@const allSelected = activeCount === group.items.length}
-    <section class="u-perm-domain">
-      <header class="u-perm-domain-head">
-        <div class="u-perm-domain-title">
-          <h3>{group.domain}</h3>
-          <span class="u-count">{activeCount}/{group.items.length}</span>
+  {#each grouped as g (g.domain)}
+    {@const c = current(g.items, g.levels)}
+    <section class="u-perm-area" class:is-on={c !== 'none'}>
+      <div class="u-perm-area-row">
+        <div class="u-perm-area-text">
+          <h3>{g.domain}</h3>
+          <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom"> Custom</span>{/if}</p>
         </div>
-        {#if !disabled}
-          <div class="u-perm-domain-actions">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={allSelected}
-              onclick={() => toggleDomain(group.items, true)}
-            >
-              Select all
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={activeCount === 0}
-              onclick={() => toggleDomain(group.items, false)}
-            >
-              Clear
-            </Button>
-          </div>
-        {/if}
-      </header>
-      <div class="u-perm-list">
-        {#each group.items as perm (perm.key)}
-          {@const checked = selectedSet.has(perm.key)}
-          <div class={['u-perm-row', checked ? 'is-on' : ''].filter(Boolean).join(' ')}>
+        <div class="u-seg u-perm-seg" role="radiogroup" aria-label="{g.domain} access">
+          {#each ['none', ...g.levels] as l (l)}
+            <button
+              type="button"
+              role="radio"
+              class="u-seg-item"
+              class:is-on={c === l}
+              aria-checked={c === l}
+              {disabled}
+              onclick={() => choose(g.items, l as Choice)}
+            >{l === 'none' ? 'None' : LEVEL_NAME[l as AccessLevel]}</button>
+          {/each}
+        </div>
+      </div>
+      <button type="button" class="u-perm-more" aria-expanded={open[g.domain] ?? false} onclick={() => (open[g.domain] = !open[g.domain])}>
+        <Icon name="chevron-right" size={12} />Fine-tune · {g.items.filter((i) => selectedSet.has(i.key)).length} of {g.items.length}
+      </button>
+      {#if open[g.domain] || c === 'custom'}
+        <div class="u-perm-list" transition:slide={{ duration: 180 }}>
+          {#each g.items as perm (perm.key)}
             <Checkbox
-              {checked}
+              checked={selectedSet.has(perm.key)}
               {disabled}
               label={perm.label}
-              description={perm.description}
-              onchange={(val) => toggleOne(perm.key, val)}
+              description={`${perm.description}${perm.description ? ' · ' : ''}${perm.key}`}
+              onchange={(v) => toggleOne(perm.key, v)}
             />
-            <div class="u-perm-meta">
-              <Badge tone={accessTone(perm.access)}>{accessLabel(perm.access)}</Badge>
-              <code class="u-perm-key">{perm.key}</code>
-            </div>
-          </div>
-        {/each}
-      </div>
+          {/each}
+        </div>
+      {/if}
     </section>
   {/each}
 </div>

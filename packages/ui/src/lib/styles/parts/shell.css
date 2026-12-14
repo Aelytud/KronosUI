@@ -836,20 +836,113 @@ button.u-topbar-crumb.is-current {
 
 
 /* ---------- Frame ----------
-   The sidebar sits on the window background; the page is a sheet inset by a few pixels with
-   softly rounded corners, like a desktop whose screen edges are rounded. Kept subtle: 6px
-   inset, 12px radius, one hairline. Pages without a sidebar get the same sheet on all sides. */
+   Sidebar and top bar sit on the window background; only the page content is a sheet, inset
+   by a few pixels with softly rounded corners, like a desktop whose screen edges are rounded.
+   The top bar stays outside the sheet, above it. Kept subtle: 6px inset, 12px radius, one
+   hairline. Pages without a sidebar get the same sheet on all sides. */
 .u-app { --frame: 6px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
 .u-app > .u-sidebar { border-right: 0; background: transparent; }
 .u-app > .u-sidebar .u-sidebar-brand { border-bottom: 0; }
-.u-app > .u-main {
-  margin: var(--frame) var(--frame) var(--frame) 0;
+.u-app > .u-main { background: transparent; overflow: visible; }
+.u-app > .u-main > .u-topbar { height: 58px; border-bottom: 0; background: transparent; padding-left: 12px; }
+.u-app > .u-main > .u-main-row {
+  margin: 0 var(--frame) var(--frame) 0;
   border-radius: var(--frame-radius);
   background: var(--bg-000);
   box-shadow: 0 0 0 1px var(--line-strong);
   overflow: hidden;
 }
-.u-app.no-rail.no-sidebar > .u-main, .u-app.is-sb-overlay > .u-main { margin-left: var(--frame); }
-.u-app > .u-main > .u-topbar { height: 52px; }
+.u-app.no-rail.no-sidebar > .u-main > .u-main-row, .u-app.is-sb-overlay > .u-main > .u-main-row { margin-left: var(--frame); }
+.u-app.no-rail.no-sidebar > .u-main > .u-topbar, .u-app.is-sb-overlay > .u-main > .u-topbar { padding-left: 20px; }
 [data-theme="light"] .u-app { --frame-bg: color-mix(in srgb, var(--bg-000) 94%, var(--ink)); }
 .u-app > .u-sidebar .u-sidebar-foot { border-top: 0; }
+
+/* ---------- No top bar (default) ----------
+   The sheet starts at the top with the same inset as on the other sides. The account sits at
+   the foot of the sidebar with theme and notifications beside it (like Discord's user panel);
+   what the top bar used to carry on the right sits in a status block just above. */
+.u-app.no-topbar > .u-main > .u-main-row { margin-top: var(--frame); }
+.u-sidebar-status { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--bg-000) 60%, transparent); box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; transition: var(--sb-fade-in); }
+.u-sidebar-status-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.u-sidebar-status-link { all: unset; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 0; color: var(--ink-muted); cursor: pointer; }
+.u-sidebar-status-link:hover { color: var(--ink); }
+.u-sidebar-status-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.u-sidebar.is-collapsed .u-sidebar-status { opacity: 0; height: 0; margin: 0; padding: 0; overflow: hidden; pointer-events: none; transition: var(--sb-fade-out); }
+.u-app > .u-sidebar .u-sidebar-foot { padding: 8px 8px 10px; }
+.u-sidebar-foot-row { gap: 2px; }
+.u-sidebar-foot-row > .u-acct { margin-right: 2px; }
+/* The bell's list opens to the right of the sidebar, bottom-aligned, so the sidebar never clips it. */
+.u-sidebar .u-notif-pop { position: fixed; top: auto; right: auto; left: calc(var(--sb-w) + 12px); bottom: 12px; transform-origin: bottom left; }
+/* Brand menu under the app name. */
+/* While the brand menu is open, the sidebar and its head stop clipping so the menu can show. */
+.u-app > .u-sidebar:has(.u-brand-menu .u-dropdown.is-open),
+.u-sidebar-brand:has(.u-dropdown.is-open) { overflow: visible; }
+.u-app > .u-sidebar:has(.u-brand-menu .u-dropdown.is-open) { position: relative; z-index: 60; }
+
+/* ---------- Sidebar head and foot ----------
+   One edge for everything in the sidebar: 12px from the sidebar's side, 9px inside a row, the
+   same as the nav items. No boxes: the head (logo, app name, menu caret) and the account row
+   are rows like any other, with the same hover. */
+.u-app > .u-sidebar .u-sidebar-brand { height: auto; margin: 0; padding: 12px 12px 4px; border-bottom: 0; }
+.u-brand-menu { flex: 1; min-width: 0; }
+.u-brand-menu > .u-dropdown { display: block; width: 100%; }
+.u-brand-box { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; padding: 0 9px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out); }
+.u-brand-box:hover, .u-brand-box.is-open { background: var(--hover); }
+.u-brand-box:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-brand-logo { display: grid; place-items: center; width: 32px; height: 32px; flex: none; margin-left: -4px; }
+.u-brand-logo img, .u-brand-logo svg { width: 32px !important; height: 32px !important; }
+.u-brand-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.u-brand-name { font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-brand-sub { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-brand-caret { flex: none; color: var(--ink-muted); }
+.u-brand-menu .u-dropdown > .u-menu { left: 0; right: 0; min-width: 0; }
+.u-sidebar.is-collapsed .u-brand-text, .u-sidebar.is-collapsed .u-brand-caret { opacity: 0; pointer-events: none; }
+
+.u-app > .u-sidebar .u-sidebar-foot { padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+.u-sidebar-foot-row { gap: 2px; padding: 0; background: none; box-shadow: none; }
+.u-sidebar-foot-row .u-acct-me { height: 44px; padding: 0 9px; gap: 10px; border-radius: var(--radius-md); }
+.u-sidebar:not(.is-collapsed) .u-sidebar-status { margin: 0 0 4px; padding: 6px 9px; border-radius: 0; background: none; box-shadow: none; }
+
+/* ---------- Notifications in the sidebar ----------
+   Above the account box: a header that folds the list of past notifications open and closed,
+   and under it the live toasts, which arrive at the bottom and fade out upwards. */
+.u-notes { display: flex; flex-direction: column; min-width: 0; }
+.u-notes-toggle { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 9px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.u-notes-toggle > span:first-child { flex: 1; text-align: left; }
+.u-notes-toggle:hover { background: var(--hover); color: var(--ink); }
+.u-notes-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Folded: the oldest visible entries fade out towards the top. */
+.u-notes-list { transition: -webkit-mask-image var(--dur-3) var(--ease-out); }
+.u-notes-list.is-faded { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px); mask-image: linear-gradient(to bottom, transparent 0, #000 64px); }
+.u-notes.is-open .u-notes-list { max-height: min(420px, 50vh); }
+.u-notes .u-sidebar-status { margin: 0; padding: 6px 9px; font-size: 12px; }
+.u-notes-count { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.u-notes-list { list-style: none; margin: 0; padding: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+.u-note { position: relative; display: flex; align-items: flex-start; border-radius: 8px; }
+.u-note:hover { background: var(--hover); }
+.u-note-main { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 9px 6px 24px; cursor: default; }
+.u-note-main:not(:disabled) { cursor: pointer; }
+.u-note-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.u-note::before { content: ""; position: absolute; left: 12px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px; background: var(--line); transition: background-color var(--dur-2) var(--ease-out); }
+.u-note.is-new::before { background: var(--ink); }
+.u-note.is-success::before { background: var(--success); }
+.u-note.is-warning::before { background: var(--warning); }
+.u-note.is-danger::before { background: var(--danger); }
+.u-note-title { font-size: 13px; line-height: 18px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.u-note:not(.is-new) .u-note-title { color: var(--ink-muted); }
+.u-note-detail { font-size: 12px; line-height: 16px; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.u-note-time { font-size: 12px; line-height: 16px; color: var(--ink-subtle); }
+.u-note-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 4px 4px 0 0; border: 0; border-radius: 6px; background: none; color: var(--ink-subtle); cursor: pointer; opacity: 0; }
+.u-note:hover .u-note-x, .u-note-x:focus-visible { opacity: 1; }
+.u-note-x:hover { background: var(--hover); color: var(--ink); }
+.u-notes-foot { display: flex; justify-content: flex-end; gap: 12px; padding: 0 9px 8px; }
+.u-notes-link { all: unset; font-size: 12px; color: var(--ink-muted); cursor: pointer; text-decoration: none; }
+.u-notes-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.u-notes-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* Live toasts in the sidebar: full width, compact; they leave by fading up. */
+.u-toast-viewport.is-sidebar .u-toast { width: 100%; padding: 8px 4px 8px 9px; font-size: 13px; line-height: 18px; animation: u-note-in 220ms var(--ease-out); }
+.u-toast-viewport.is-sidebar .u-toast.is-leaving { animation: u-note-out 200ms var(--ease-in) forwards; }
+@keyframes u-note-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes u-note-out { to { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .u-toast-viewport.is-sidebar .u-toast, .u-toast-viewport.is-sidebar .u-toast.is-leaving { animation: none; } }
+.u-sidebar.is-collapsed .u-notes { display: none; }

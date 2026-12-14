@@ -114,7 +114,6 @@ function main(): void {
   // 3. Generate src/lib/styles/generated/fonts.css
   const fontsCss = [
     '/* Self-hosted IBM Plex font imports for KronosUI (no external CDN). */',
-    '@import "@fontsource-variable/inter/index.css";',
     '@import "@fontsource/ibm-plex-sans/400.css";',
     '@import "@fontsource/ibm-plex-sans/500.css";',
     '@import "@fontsource/ibm-plex-sans/600.css";',

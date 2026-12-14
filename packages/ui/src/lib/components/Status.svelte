@@ -1,7 +1,8 @@
 <script lang="ts">
   /*
-   * A state as a coloured dot + word: "Running" in green, "Offline" in red.
-   * While the state changes (busy) a small spinner leads. Optional `pill`
+   * A state as a coloured word: "Running" in green, "Offline" in red. No dot:
+   * the colour of the word carries the state. While the state changes (busy)
+   * a small spinner leads. Optional `pill`
    * gives a tinted pill container for headers and summary cards.
    */
   import type { Snippet } from 'svelte';
@@ -41,8 +42,6 @@
       <circle class="u-status-track" cx="7" cy="7" r="4.5" />
       <path class="u-status-arc" d="M7 2.5a4.5 4.5 0 0 1 4.5 4.5" />
     </svg>
-  {:else}
-    <span class="u-status-dot" aria-hidden="true"></span>
   {/if}
   {#if children}
     <span>{@render children()}</span>

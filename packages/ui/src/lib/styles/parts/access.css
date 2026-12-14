@@ -158,3 +158,5 @@
     flex-direction: column;
   }
 }
+
+.u-access-head-acts { display: flex; align-items: center; gap: 2px; margin-right: -8px; }

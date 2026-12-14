@@ -8,6 +8,12 @@
     vertical?: boolean;
     running?: boolean;
     failed?: boolean;
+    /**
+     * Numbered circles joined by short rules, for the steps of a create flow shown above it
+     * (1 Choose — 2 Set up — 3 Deploy). Done steps show a check and, with `onselect`, can
+     * be clicked to go back; later steps cannot.
+     */
+    numbered?: boolean;
     onselect?: (index: number) => void;
   }
 
@@ -17,9 +23,30 @@
     vertical = false,
     running = false,
     failed = false,
+    numbered = false,
     onselect
   }: Props = $props();
 </script>
+
+{#if numbered}
+<ol class="u-steps is-numbered" aria-label="Steps">
+  {#each items as item, idx}
+    {@const isDone = idx < current}
+    {@const isCurrent = idx === current}
+    <li class={['u-nstep', isDone ? 'is-done' : '', isCurrent ? 'is-current' : '', isCurrent && failed ? 'is-failed' : ''].filter(Boolean).join(' ')} aria-current={isCurrent ? 'step' : undefined}>
+      {#if onselect && isDone}
+        <button type="button" class="u-nstep-pick" onclick={() => onselect(idx)}>
+          <span class="u-nstep-num" aria-hidden="true"><Icon name="check" /></span>
+          <span class="u-nstep-label">{item.label}<span class="u-sr-only"> (done, go back)</span></span>
+        </button>
+      {:else}
+        <span class="u-nstep-num" aria-hidden="true">{#if isDone}<Icon name="check" />{:else if isCurrent && failed}<Icon name="x" />{:else}{idx + 1}{/if}</span>
+        <span class="u-nstep-label">{item.label}{#if isDone}<span class="u-sr-only"> (done)</span>{/if}</span>
+      {/if}
+    </li>
+  {/each}
+</ol>
+{:else}
 
 <ol class={['u-steps', vertical ? 'is-vertical' : ''].filter(Boolean).join(' ')}>
   {#each items as item, idx}
@@ -81,3 +108,4 @@
     </li>
   {/each}
 </ol>
+{/if}

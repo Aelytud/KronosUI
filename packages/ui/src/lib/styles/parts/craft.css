@@ -1,0 +1,168 @@
+/* ---------- Craft layer (loaded last) ----------
+   Rules that keep neighbouring things in line everywhere. Earlier layers grew per component;
+   these settle the shared ones in one place.
+   1. Every control is one height (--control-md). "sm" only tightens padding and type, so a
+      small button next to a select or a segmented control still lines up.
+   2. Edges are drawn inside the box (inset), never outside: a 32px button looks 32px.
+   3. Tags are small rectangles, not capsules.
+   4. Dots beside text sit on the middle of the first line. */
+
+:root { --control-sm: var(--control-md); }
+
+/* 1 + 2: buttons */
+.u-btn, .u-btn-sm { height: var(--control-md); }
+.u-btn-sm { padding: 0 10px; }
+.u-btn-sm.u-btn-icon, .u-btn.u-btn-icon { width: var(--control-md); padding: 0; }
+.u-btn-secondary { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-btn-secondary:hover { box-shadow: inset 0 0 0 1px var(--control-border); }
+.u-btn-primary { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inverse) 70%, black), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.u-btn-danger { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-btn-danger:hover { box-shadow: inset 0 0 0 1px var(--danger); }
+.u-quicksearch { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-quicksearch:hover { box-shadow: inset 0 0 0 1px var(--control-border); }
+.u-seg { height: var(--control-md); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-seg-item { height: calc(var(--control-md) - 4px); }
+.u-input, .u-select { height: var(--control-md); }
+
+/* Switch: the same height as a button row can hold, a thumb that stretches while pressed and
+   springs across, the accent when on. */
+.u-switch { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: var(--bg-300); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: pointer; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+.u-switch:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 18%, var(--bg-300)); }
+.u-switch.is-on { background: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 80%, black); }
+.u-switch.is-on:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, white); }
+.u-switch-thumb, .u-switch:hover:not(:disabled) .u-switch-thumb, .u-switch.is-on .u-switch-thumb, .u-switch.is-on:hover:not(:disabled) .u-switch-thumb {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  transform: translateX(0);
+  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1), width 160ms var(--ease-out);
+}
+.u-switch.is-on .u-switch-thumb, .u-switch.is-on:hover:not(:disabled) .u-switch-thumb { transform: translateX(16px); }
+.u-switch:active:not(:disabled) .u-switch-thumb { width: 22px; }
+.u-switch.is-on:active:not(:disabled) .u-switch-thumb { transform: translateX(12px); width: 22px; }
+.u-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.u-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .u-switch-thumb { transition: none !important; } }
+
+/* 3: tags */
+.u-badge { height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; line-height: 20px; font-weight: 500; background-image: none !important; }
+
+/* 4: dots */
+.u-status { align-items: baseline; }
+.u-status-dot { align-self: center; }
+
+/* Copy field: value and its copy button as one field. */
+.u-copy { height: 28px; padding: 0 2px 0 8px; gap: 2px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
+.u-copy .u-copy-value { line-height: 28px; }
+.u-copy.is-mono .u-copy-value { font-size: 13px; }
+.u-copy .u-btn.u-copy-btn { width: 24px; height: 24px; border-radius: 4px; }
+
+/* Menus that open from a sidebar box take the box's full width: the app menu under the head,
+   the account menu above the whole foot row (account, theme and collapse buttons). */
+.u-brand-menu .u-dropdown { position: relative; }
+.u-brand-menu .u-dropdown > .u-menu { left: 0 !important; right: 0 !important; width: auto !important; min-width: 0 !important; }
+.u-sidebar-foot-row { position: relative; align-items: center; }
+.u-sidebar-foot-row > .u-acct { position: static; }
+.u-sidebar-foot-row .u-acct-pop { left: 0; right: 0; min-width: 0; width: auto; }
+.u-sidebar-foot-row > .u-btn, .u-sidebar-foot-row > button:not(.u-acct-me) { width: var(--control-md); height: var(--control-md); }
+
+/* No capsules: chips, tags, counts and small floating buttons use the small radius. */
+.u-pill, .u-panel-pill, .u-filter-chip, .u-cell-tag, .u-nav-badge, .u-kpi-nodata, .u-nodata-pill, .u-logs-jump, .u-term-jump { border-radius: 6px; }
+
+/* ---------- Motion polish ----------
+   Short and light: things settle in rather than pop. Only opacity and translate/scale move, so
+   nothing reflows, and `translate` is used instead of `transform` so drag and press transforms
+   on the same element keep working. Everything stops for reduced motion. */
+
+/* Things that appear: panels, cards, dashboard cells, callouts. The first few stagger. */
+@keyframes u-rise { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: none; } }
+@keyframes u-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes u-pop { from { opacity: 0; scale: 0.96; } to { opacity: 1; scale: 1; } }
+.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-empty, .u-kv, .u-srow { animation: u-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(2) { animation-delay: 30ms; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(3) { animation-delay: 60ms; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(4) { animation-delay: 90ms; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(5) { animation-delay: 110ms; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(6) { animation-delay: 130ms; }
+:is(.u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-srow):nth-child(n+7) { animation-delay: 150ms; }
+/* Loading → content: skeletons fade out of the way, real content fades in. */
+.u-skel { animation: u-fade 200ms ease both, u-skel-shimmer 1.4s ease-in-out 200ms infinite; }
+@keyframes u-skel-shimmer { 50% { opacity: 0.55; } }
+.u-badge, .u-status { animation: u-fade 200ms ease both; }
+
+/* Presses: everything clickable gives a little. */
+.u-btn:active:not(:disabled), .u-seg-item:active, .u-nav-item:active, .u-menu-item:active, .u-srow:active { scale: 0.97; }
+.u-btn, .u-seg-item, .u-nav-item, .u-menu-item, .u-srow { transition-property: background-color, border-color, color, opacity, box-shadow, scale; transition-duration: 120ms; }
+.u-btn:active:not(:disabled) { transition-duration: 60ms; }
+
+/* Menus and popovers open from where they were opened. */
+.u-menu, .u-pop, .u-tip { animation: u-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .u-panel, .u-cpanel, .u-card, .u-dgrid-cell, .u-empty, .u-kv, .u-srow, .u-skel, .u-badge, .u-status, .u-menu, .u-pop, .u-tip { animation: none !important; }
+  .u-btn:active, .u-seg-item:active, .u-nav-item:active, .u-menu-item:active, .u-srow:active { scale: none; }
+}
+
+/* Chrome is not content: images and icons cannot be dragged out, and the words on controls
+   (buttons, search fields' hints, nav, shortcuts, tags) cannot be selected by a stray drag.
+   Text people may want to copy (values, addresses, logs, prose) stays selectable. */
+img, svg, .u-icon { -webkit-user-drag: none; user-select: none; }
+a { -webkit-user-drag: none; }
+button, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="radio"], [role="option"], label, summary,
+.u-btn, .u-quicksearch, .u-kbd, .u-nav-item, .u-nav-section, .u-seg, .u-badge, .u-status, .u-tabs, .u-tab, .u-sidebar-head,
+.u-brand-box, .u-acct-me, .u-menu, .u-tip, .u-toast, .u-notes-toggle, .u-page-crumbs, .u-topbar-crumbs,
+.u-input-icon, .u-input-hint, .u-input-kbd, .u-search-hint { -webkit-user-select: none; user-select: none; }
+input::placeholder, textarea::placeholder { user-select: none; }
+
+/* One line, one size: counts, metas and sub-facts that sit in a line of text take that line's
+   size and differ only by colour or weight. Smaller text is for its own line only. */
+.u-count { font-size: inherit; line-height: inherit; }
+.u-tab .u-count, .u-subnav-item .u-count, .u-range-btn .u-count { margin-left: 6px; }
+.u-meta-item, .u-meta-value, .u-meta-label { font-size: inherit; }
+.u-status-label { font-size: inherit; }
+
+/* Toasts sit the same distance from the right and the bottom edge; the status line only adds
+   its height when it is actually shown. */
+.u-toast-viewport { right: 16px !important; bottom: 16px !important; }
+body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--statusline) + 16px) !important; }
+
+/* Permission areas: one choice per area, a sentence of what it allows, details on demand. */
+.u-perm-matrix { display: flex; flex-direction: column; gap: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line); }
+.u-perm-area { padding: 14px 16px; }
+.u-perm-area + .u-perm-area { border-top: 1px solid var(--line); }
+.u-perm-area-row { display: flex; align-items: center; gap: 16px; }
+.u-perm-area-text { flex: 1; min-width: 0; }
+.u-perm-area-text h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.u-perm-area-text p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.u-perm-area:not(.is-on) .u-perm-area-text h3 { color: var(--ink-muted); font-weight: 500; }
+.u-perm-custom { color: var(--warning); }
+/* As wide as its choices: no empty stretch when an area has fewer levels. */
+.u-perm-seg { flex: none; width: auto; }
+.u-perm-seg .u-seg-item { min-width: 64px; }
+.u-perm-seg .u-seg-item.is-on { background: var(--bg-200); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
+.u-perm-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.u-perm-more:hover { color: var(--ink); }
+.u-perm-more .u-icon { transition: rotate 160ms ease; }
+.u-perm-more[aria-expanded="true"] .u-icon { rotate: 90deg; }
+.u-perm-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px 0 2px 18px; border-left: 1px solid var(--line); }
+@media (max-width: 720px) { .u-perm-area-row { flex-direction: column; align-items: stretch; } }
+
+/* Session cards: readable facts and full-size actions. */
+.u-session-name { font-size: 15px; }
+.u-session-detail { font-family: inherit; font-size: 13px; }
+.u-session-facts { gap: 4px 16px; margin-top: 6px; font-size: 13px; }
+.u-session-actions { gap: 8px; margin-top: 14px; }
+.u-session-actions .u-btn { font-size: 14px; padding: 0 12px; }
+
+/* --- Keyboard ------------------------------------------------------------------------------ */
+/* Fallback ring for anything focusable an app builds itself; components with their own ring win
+   (zero specificity). */
+:where(a[href], button, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"]), input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.u-main:focus { outline: 0; }
+/* Skip link: first Tab stop, visible only while focused. */
+.u-skip { position: fixed; top: 12px; left: 12px; z-index: 100; padding: 8px 14px; border-radius: var(--radius-md); background: var(--ink); color: var(--bg-000); font-size: 14px; font-weight: 500; text-decoration: none; translate: 0 -200%; transition: translate 160ms var(--ease-out); }
+.u-skip:focus-visible { translate: 0 0; outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Focus moved by arrows scrolls into view with a little room. */
+:where(.u-main-col, .u-main-body) :focus-visible { scroll-margin: 24px; }

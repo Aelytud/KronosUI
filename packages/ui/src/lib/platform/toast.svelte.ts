@@ -10,6 +10,34 @@ export interface ToastState extends ToastItem {
 const EXIT_MS = 160;
 let counter = 1;
 const toastList = $state<ToastState[]>([]);
+
+/** A toast after it was shown: kept so the notification list in the sidebar can show it again. */
+export interface ToastRecord {
+  id: string;
+  title: string;
+  description?: string;
+  tone?: ToastItem['tone'];
+  /** Epoch ms. */
+  time: number;
+  read: boolean;
+}
+const HISTORY_MAX = 50;
+const history = $state<ToastRecord[]>([]);
+
+/** Toasts shown in this session, newest first. */
+export function getToastHistory(): readonly ToastRecord[] {
+  return history;
+}
+export function markToastsRead(): void {
+  for (const h of history) h.read = true;
+}
+export function removeToastRecord(id: string): void {
+  const i = history.findIndex((h) => h.id === id);
+  if (i >= 0) history.splice(i, 1);
+}
+export function clearToastHistory(): void {
+  history.splice(0, history.length);
+}
 const timers = new Map<string, { handle: number; endsAt: number; remaining: number }>();
 
 export function getToasts(): readonly ToastState[] {
@@ -58,6 +86,8 @@ export function pushToast(input: Omit<ToastItem, 'id'>): string {
   const id = `k-toast-${counter++}`;
   const durationMs = input.durationMs ?? 4500;
   toastList.push({ ...input, id, durationMs, leaving: false, paused: false });
+  history.unshift({ id, title: input.title, description: input.description, tone: input.tone, time: Date.now(), read: false });
+  if (history.length > HISTORY_MAX) history.length = HISTORY_MAX;
   // At most four on screen; the oldest goes first.
   const live = toastList.filter((t) => !t.leaving);
   if (live.length > 4) dismissToast(live[0]!.id);

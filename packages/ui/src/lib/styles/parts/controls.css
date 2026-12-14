@@ -701,11 +701,7 @@
 .u-status.is-indigo { color: var(--indigo); }
 .u-status.is-indigo .u-status-dot { background: var(--indigo); }
 .u-status.is-quiet { font-weight: 400; }
-.u-status.is-pill { height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 16px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.u-status.is-pill:is(.is-success, .is-info, .is-warning, .is-danger, .is-emerald, .is-sky, .is-violet, .is-amber, .is-rose, .is-teal, .is-orange, .is-indigo) {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
-}
+/* `pill` is kept for compatibility but draws nothing extra: status is a dot and a word, never a capsule. */
 .u-status.is-pulse .u-status-dot {
   animation: u-status-breathe 2.6s var(--ease-in-out) infinite;
 }

@@ -3,11 +3,20 @@
   import Button from './Button.svelte';
   import Icon from './Icon.svelte';
 
+  interface Props {
+    /**
+     * corner: fixed at the bottom right. sidebar: in the flow, in the shell's sidebar above the
+     * account box; new ones arrive at the bottom, older ones move up and fade out at the top.
+     */
+    placement?: 'corner' | 'sidebar';
+  }
+  let { placement = 'corner' }: Props = $props();
+
   const toasts = $derived(getToasts());
 </script>
 
 {#if toasts.length > 0}
-  <div class="u-toast-viewport" aria-live="polite">
+  <div class={['u-toast-viewport', placement === 'sidebar' ? 'is-sidebar' : ''].filter(Boolean).join(' ')} aria-live="polite">
     {#each toasts as toast (toast.id)}
       <div
         class={['u-toast', toast.leaving ? 'is-leaving' : '', toast.paused ? 'is-paused' : ''].filter(Boolean).join(' ')}
@@ -70,5 +79,11 @@
     flex-direction: column;
     gap: var(--space-2);
     max-width: calc(100vw - var(--space-8));
+  }
+  .u-toast-viewport.is-sidebar {
+    position: static;
+    max-width: none;
+    gap: 6px;
+    margin-bottom: 8px;
   }
 </style>

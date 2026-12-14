@@ -31,7 +31,7 @@
   let {
     api,
     canManage = false,
-    title = 'Access & Authentik groups',
+    title,
     description = 'Create permission groups matching your Authentik group names 1:1. Users inherit the union of permissions from every matching group.',
     class: className = ''
   }: Props = $props();
@@ -187,20 +187,15 @@
 </script>
 
 <div class={['u-access', className].filter(Boolean).join(' ')}>
-  <div class="u-access-intro">
-    <div>
-      <h2 class="u-section-title">{title}</h2>
-      <p class="u-page-desc">{description}</p>
+  {#if title}
+    <!-- The page header usually says this already; only show it when asked for. -->
+    <div class="u-access-intro">
+      <div>
+        <h2 class="u-section-title">{title}</h2>
+        <p class="u-page-desc">{description}</p>
+      </div>
     </div>
-    <div class="u-access-intro-actions">
-      <Button size="sm" variant="ghost" icon="refresh" onclick={() => void load()}>Refresh</Button>
-      {#if canManage}
-        <Button size="sm" variant="primary" icon="plus" onclick={openCreateDialog}>
-          New group
-        </Button>
-      {/if}
-    </div>
-  </div>
+  {/if}
 
   {#if loading}
     <div class="u-access-grid">
@@ -216,6 +211,12 @@
           <div class="u-panel-heading">
             <h3 class="u-panel-title">Groups</h3>
             <span class="u-panel-pill">{groups.length}</span>
+          </div>
+          <div class="u-access-head-acts">
+            <Button size="sm" variant="ghost" icon="refresh" label="Refresh" onclick={() => void load()} />
+            {#if canManage}
+              <Button size="sm" variant="ghost" icon="plus" onclick={openCreateDialog}>New group</Button>
+            {/if}
           </div>
         </div>
         <div class="u-panel-body">

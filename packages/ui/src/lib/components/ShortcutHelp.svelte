@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getRegisteredHotkeys, registerHotkey } from '../platform/hotkeys.svelte.js';
-  import { keyNavActive } from '../platform/keynav.js';
+  import { keyNavActive, keyNavGameKeys } from '../platform/keynav.js';
   import Dialog from './Dialog.svelte';
   import Kbd from './Kbd.svelte';
 
@@ -24,8 +24,14 @@
 
   const grouped = $derived.by(() => {
     const map = new Map<string, Array<{ combo: string; label: string }>>();
+    // A combo is listed once, under the group that registered it first (the sidebar and the
+    // command menu both register "g s"; the help should not show it twice).
+    const seen = new Set<string>();
     for (const hk of getRegisteredHotkeys()) {
       if (!hk.label) continue;
+      const norm = hk.steps.join(' ');
+      if (seen.has(norm)) continue;
+      seen.add(norm);
       const group = hk.group ?? 'Actions';
       const list = map.get(group) ?? [];
       if (!list.some((item) => item.combo === hk.combo)) {
@@ -35,15 +41,16 @@
     }
     const out = Array.from(map.entries());
     if (keyNavActive()) {
+      const g = keyNavGameKeys();
       out.unshift([
         'Moving around',
         [
-          { combo: 'up', label: 'Move up (or W)' },
-          { combo: 'down', label: 'Move down (or S)' },
-          { combo: 'left', label: 'Move left (or A)' },
-          { combo: 'right', label: 'Move right (or D)' },
-          { combo: 'e', label: 'Open or press (or Enter)' },
-          { combo: 'q', label: 'Close or go back (or Escape)' }
+          { combo: 'up', label: g ? 'Move up (or W)' : 'Move to the control above' },
+          { combo: 'down', label: g ? 'Move down (or S)' : 'Move to the control below' },
+          { combo: 'left', label: g ? 'Move left (or A)' : 'Move to the control on the left' },
+          { combo: 'right', label: g ? 'Move right (or D)' : 'Move to the control on the right' },
+          { combo: 'tab', label: 'Next control in reading order' },
+          ...(g ? [{ combo: 'e', label: 'Open or press (or Enter)' }, { combo: 'q', label: 'Close or go back (or Escape)' }] : [{ combo: 'enter', label: 'Open or press' }, { combo: 'escape', label: 'Close, or leave a text field' }])
         ]
       ]);
     }

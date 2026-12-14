@@ -13,11 +13,13 @@
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
   import Callout from './Callout.svelte';
+  import Icon from './Icon.svelte';
+  import Steps from './Steps.svelte';
 
   /**
-   * A multi-step create flow (new server, new automation, new workspace): the steps on
-   * the left, one step at a time on the right, Back / Next / Finish below. Earlier steps
-   * can be revisited; later ones only after the ones before pass validation.
+   * A multi-step create flow (new server, new automation, new workspace), laid out like
+   * Cloudflare's: numbered steps on top, one step at a time in a card, Back on the left and
+   * Next / Finish on the right. Done steps can be revisited from the step row.
    */
   interface Props {
     steps: WizardStep[];
@@ -59,35 +61,23 @@
 </script>
 
 <div class={['u-wizard', className].filter(Boolean).join(' ')}>
-  <ol class="u-wizard-steps">
-    {#each steps as s, i (s.id)}
-      <li>
-        <button
-          type="button"
-          class={['u-wizard-step', i === current ? 'is-current' : '', i < current ? 'is-done' : ''].filter(Boolean).join(' ')}
-          aria-current={i === current ? 'step' : undefined}
-          disabled={i > reached}
-          onclick={() => go(i)}
-        >
-          <span class="u-wizard-num u-num" aria-hidden="true">{i < current ? '✓' : i + 1}</span>
-          <span class="u-wizard-text">
-            <span class="u-wizard-label">{s.label}{#if s.optional}<span class="u-muted"> (optional)</span>{/if}</span>
-            {#if s.hint}<span class="u-wizard-hint">{s.hint}</span>{/if}
-          </span>
-        </button>
-      </li>
-    {/each}
-  </ol>
-  <section class="u-wizard-body" aria-label={steps[current]?.label}>
+  <Steps numbered items={steps.map((s) => ({ label: s.optional ? `${s.label} (optional)` : s.label }))} {current} onselect={(i) => go(i)} />
+  <section class="u-flow-card" aria-label={steps[current]?.label}>
     {#if steps[current]}
-      <h2 class="u-wizard-title">{steps[current]?.label}</h2>
+      <header class="u-flow-head">
+        <h2 class="u-flow-title">{steps[current]?.label}</h2>
+        {#if steps[current]?.hint}<p class="u-flow-lede">{steps[current]?.hint}</p>{/if}
+      </header>
       {@render step(steps[current]!, current)}
     {/if}
     {#if error}<Callout tone="danger" word="Check">{error}</Callout>{/if}
-    <footer class="u-wizard-foot">
-      {#if oncancel}<Button variant="ghost" onclick={oncancel}>Cancel</Button>{/if}
-      <span class="u-wizard-spacer"></span>
-      {#if current > 0}<Button variant="secondary" onclick={() => go(current - 1)}>Back</Button>{/if}
+    <footer class="u-flow-foot">
+      {#if current > 0}
+        <button type="button" class="u-flow-link" onclick={() => go(current - 1)}><Icon name="chevron-left" size={14} />Back</button>
+      {:else if oncancel}
+        <button type="button" class="u-flow-link" onclick={oncancel}>Cancel</button>
+      {/if}
+      <span class="u-flow-foot-spacer"></span>
       <Button variant="primary" loading={busy} onclick={next}>{last ? finishLabel : 'Next'}</Button>
     </footer>
   </section>

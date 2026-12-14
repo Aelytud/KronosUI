@@ -7,6 +7,7 @@ export * from './platform/theme.svelte.js';
 export * from './platform/hotkeys.svelte.js';
 export * from './platform/keynav.js';
 export * from './platform/toast.svelte.js';
+export * from './platform/apps.js';
 export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
 export * from './platform/motion.js';
@@ -112,6 +113,7 @@ export { default as ListSkeleton } from './components/ListSkeleton.svelte';
 export { default as StatTile } from './components/StatTile.svelte';
 export { default as AppTile } from './components/AppTile.svelte';
 export { default as BrandMark } from './components/BrandMark.svelte';
+export { default as SessionRow } from './components/SessionRow.svelte';
 export { default as BrandIconPicker } from './components/BrandIconPicker.svelte';
 export { BRAND_ICONS, brandIcon, brandColor, matchBrandIcon, type BrandIcon } from './brand/match.js';
 export { default as Terminal, parseAnsi, type AnsiSpan } from './components/Terminal.svelte';
@@ -178,6 +180,3 @@ export { default as ChoiceGrid, type ChoiceItem } from './components/ChoiceGrid.
 export { default as SectionDisclosure } from './components/SectionDisclosure.svelte';
 export { formatUnit } from './components/chart-kit.js';
 
-// TEMPORARY dev tooling: mock backend + data-source banner (remove before release)
-export * from './dev/mock.js';
-export { default as DataSourceBanner } from './components/DataSourceBanner.svelte';
