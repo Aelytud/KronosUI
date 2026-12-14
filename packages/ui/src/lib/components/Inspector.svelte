@@ -17,29 +17,40 @@
      * long YAML or logs. Double-click resets. On by default.
      */
     resizable?: boolean;
-    /** Remembers the width per name; pages that show different things can use different names. */
+    /** Remembers the width (and the folded state) per name. */
     widthKey?: string;
+    /** Show a button that folds the panel into a thin strip at the edge. On by default. */
+    collapsible?: boolean;
     children?: Snippet;
   }
 
-  let { title, subtitle, status, actions, onclose, key, resizable = true, widthKey = 'default', children }: Props = $props();
+  let { title, subtitle, status, actions, onclose, key, resizable = true, widthKey = 'default', collapsible = true, children }: Props = $props();
 
   const STORE = 'kronos_inspector_width:';
   const MIN = 280;
+  const FOLD = 'kronos_inspector_folded:';
   let width = $state<number | null>(null);
   let dragging = $state(false);
+  let folded = $state(false);
 
   $effect(() => {
     const saved = Number(localStorage.getItem(STORE + widthKey));
     width = Number.isFinite(saved) && saved >= MIN ? Math.min(max(), saved) : null;
+    folded = collapsible && localStorage.getItem(FOLD + widthKey) === '1';
   });
 
+  function fold(on: boolean): void {
+    folded = on;
+    if (on) localStorage.setItem(FOLD + widthKey, '1');
+    else localStorage.removeItem(FOLD + widthKey);
+  }
+
   /**
-   * Wide enough for long YAML, never so wide that the list it belongs to is crushed: at most
-   * 640 px and at most 40 % of the window.
+   * Wide enough for long YAML and logs: up to 960 px or 55 % of the window. Lists beside it
+   * reflow to fewer columns rather than overlap.
    */
   function max(): number {
-    return Math.max(MIN, Math.min(640, Math.round(window.innerWidth * 0.4)));
+    return Math.max(MIN, Math.min(960, Math.round(window.innerWidth * 0.55)));
   }
 
   function set(px: number | null): void {
@@ -94,6 +105,12 @@
   });
 </script>
 
+{#if folded}
+<aside class="u-inspector is-folded" aria-label={title}>
+  <Button size="sm" variant="ghost" icon="chevron-left" label="Show details" tooltip="Show details" onclick={() => fold(false)} />
+  <span class="u-inspector-folded-name">{title}</span>
+</aside>
+{:else}
 <aside
   class="u-inspector"
   class:is-resizing={dragging}
@@ -126,6 +143,9 @@
       {#if status}
         {@render status()}
       {/if}
+      {#if collapsible}
+        <Button size="sm" variant="ghost" icon="chevron-right" label="Fold away" tooltip="Fold away" class="u-inspector-close" onclick={() => fold(true)} />
+      {/if}
       {#if onclose}
         <Button size="sm" variant="ghost" icon="x" label="Close" shortcut="esc" class="u-inspector-close" onclick={onclose} />
       {/if}
@@ -143,3 +163,4 @@
   </div>
   {/key}
 </aside>
+{/if}

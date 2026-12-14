@@ -87,7 +87,8 @@
           <h3>{g.domain}</h3>
           <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom">Mixed</span>{/if}</p>
         </div>
-        <div class="u-seg u-perm-seg" role="radiogroup" aria-label="{g.domain} access">
+        <div class="u-seg u-perm-seg" class:has-thumb={['none', ...g.levels].includes(c)} role="radiogroup" aria-label="{g.domain} access" style:--i={Math.max(0, ['none', ...g.levels].indexOf(c))}>
+          <span class="u-perm-thumb" aria-hidden="true"></span>
           {#each ['none', ...g.levels] as l (l)}
             <button
               type="button"

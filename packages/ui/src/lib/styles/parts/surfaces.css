@@ -254,6 +254,10 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-inspector-sub { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--ink-muted); }
 .u-inspector-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .u-inspector-close { margin: -4px -6px -4px 0; }
+/* Folded: a thin strip at the edge with the name running down it; one click brings it back. */
+.u-inspector.is-folded { width: 48px; padding: 12px 0; gap: 12px; align-items: center; overflow: hidden; animation: u-insp-fold 180ms var(--ease-out); }
+.u-inspector-folded-name { writing-mode: vertical-rl; font-size: 13px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 60vh; }
+@keyframes u-insp-fold { from { opacity: 0; } }
 /* Resize grip: a zero-height sticky row whose ::before covers the left edge, so it stays put while the panel scrolls. */
 .u-inspector-grip { position: sticky; top: -20px; flex: none; height: 0; margin-bottom: -24px; z-index: 3; outline: none; }
 .u-inspector-grip::before { content: ''; position: absolute; top: -20px; left: -24px; width: 8px; height: 100vh; cursor: col-resize; touch-action: none; }

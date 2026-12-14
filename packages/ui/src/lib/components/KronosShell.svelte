@@ -454,7 +454,7 @@
                 aria-label="{appName} menu"
                 onclick={() => (brandOpen = !brandOpen)}
               >
-                {#if !showRail}<span class="u-brand-logo">{#if logo}{@render logo()}{:else}<KronosLogo size={32} label={appName} />{/if}</span>{/if}
+                {#if !showRail}<span class="u-brand-logo">{#if logo}{@render logo()}{:else}<KronosLogo size={26} label={appName} />{/if}</span>{/if}
                 <span class="u-brand-text">
                   <span class="u-brand-name">{appName}</span>
                   {#if appSub}<span class="u-brand-sub">{appSub}</span>{/if}

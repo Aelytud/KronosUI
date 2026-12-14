@@ -960,3 +960,38 @@ button.u-topbar-crumb.is-current {
 @keyframes u-note-out { to { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .u-toast-viewport.is-sidebar .u-toast, .u-toast-viewport.is-sidebar .u-toast.is-leaving { animation: none; } }
 .u-sidebar.is-collapsed .u-notes { display: none; }
+
+/* ---------- Attached menus (brand at the top, account at the foot) ----------
+   Both boxes keep their size; when open, a panel grows out of them over the navigation (it
+   overlaps, nothing below moves). The box and the panel read as one surface. */
+.u-app > .u-sidebar .u-sidebar-brand { position: relative; z-index: 60; padding: 12px 12px 4px; }
+.u-brand-menu { position: relative; }
+.u-brand-box { height: 44px; gap: 10px; padding: 0 8px; }
+.u-brand-logo { width: 26px; height: 26px; margin-left: -2px; }
+.u-brand-logo img, .u-brand-logo svg { width: 26px !important; height: 26px !important; }
+.u-brand-name { font-size: 14px; }
+.u-brand-menu.is-open { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.u-brand-panel {
+  position: absolute; top: calc(100% - 1px); left: 0; right: 0; z-index: 70;
+  padding: 4px 6px 6px; border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--bg-100);
+  box-shadow: inset 1px 0 0 var(--line-strong), inset -1px 0 0 var(--line-strong), inset 0 -1px 0 var(--line-strong), 0 18px 36px -12px rgb(0 0 0 / 0.55);
+}
+.u-brand-panel::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--line); }
+
+/* Same top and bottom inset as the brand box: 12px from the sidebar's edge. */
+.u-app > .u-sidebar .u-sidebar-foot { position: relative; z-index: 60; padding: 4px 12px 12px; }
+.u-sidebar-foot-row > .u-acct.is-attached { position: relative; border-radius: var(--radius-md); transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.u-sidebar-foot-row > .u-acct.is-attached.is-open { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.u-acct.is-attached.is-open .u-acct-me { background: transparent; }
+.u-acct.is-attached .u-acct-caret { transition: rotate var(--dur-2) var(--ease-out); }
+.u-acct.is-attached.is-open .u-acct-caret { rotate: 180deg; }
+.u-acct.is-attached .u-acct-pop {
+  position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); top: auto; z-index: 70; min-width: 0; width: auto;
+  margin: 0; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--bg-100);
+  box-shadow: inset 1px 0 0 var(--line-strong), inset -1px 0 0 var(--line-strong), inset 0 1px 0 var(--line-strong), 0 -18px 36px -12px rgb(0 0 0 / 0.55);
+  transform: none;
+}
+.u-acct.is-attached .u-acct-pop::after { content: ''; position: absolute; bottom: 0; left: 8px; right: 8px; height: 1px; background: var(--line); }

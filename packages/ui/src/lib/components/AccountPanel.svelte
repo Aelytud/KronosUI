@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
-  import { scale } from 'svelte/transition';
+  import { scale, slide } from 'svelte/transition';
   import { reducedMotion } from '../platform/motion.js';
   import { getKronosTheme, setKronosTheme } from '../platform/theme.svelte.js';
   import { KRONOS_THEMES, type KronosThemeId } from '../tokens.js';
@@ -41,6 +41,14 @@
   let popEl = $state<HTMLDivElement | null>(null);
   const theme = $derived(getKronosTheme());
   const dur = (ms: number) => (reducedMotion() ? 0 : ms);
+  /** In the full sidebar the menu is attached to the row and grows upward over the content. */
+  const attached = $derived(!top && !collapsed);
+  function popIn(node: Element) {
+    return attached ? slide(node, { duration: dur(200), easing: cubicOut }) : scale(node, { start: 0.96, opacity: 0, duration: dur(160), easing: cubicOut });
+  }
+  function popOut(node: Element) {
+    return attached ? slide(node, { duration: dur(140), easing: cubicIn }) : scale(node, { start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn });
+  }
 
   async function toggle(): Promise<void> {
     open = !open;
@@ -83,7 +91,7 @@
   });
 </script>
 
-<div bind:this={rootEl} class={['u-acct', top ? 'is-topbar' : collapsed ? 'is-collapsed' : '', open ? 'is-open' : ''].filter(Boolean).join(' ')}>
+<div bind:this={rootEl} class={['u-acct', top ? 'is-topbar' : collapsed ? 'is-collapsed' : 'is-attached', open ? 'is-open' : ''].filter(Boolean).join(' ')}>
   <Tooltip label={(collapsed || top) && !open ? name : undefined} side={top ? 'bottom' : 'right'} block={!top}>
     <button type="button" class="u-acct-me" aria-haspopup="menu" aria-expanded={open} aria-label={top ? `Account: ${name}` : undefined} onclick={toggle}>
       <Avatar {name} {email} size={top ? 28 : 32} />
@@ -107,19 +115,21 @@
       bind:this={popEl}
       class="u-acct-pop u-menu"
       role="menu"
-      in:scale={{ start: 0.96, opacity: 0, duration: dur(160), easing: cubicOut }}
-      out:scale={{ start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn }}
+      in:popIn
+      out:popOut
     >
-      <div class="u-acct-card">
-        <Avatar {name} {email} size={40} />
-        <span class="u-acct-text">
-          <span class="u-acct-name">{name}</span>
-          {#if email}<span class="u-acct-sub">{email}</span>{:else if sub}<span class="u-acct-sub">{sub}</span>{/if}
-        </span>
-      </div>
+      {#if !attached}
+        <div class="u-acct-card">
+          <Avatar {name} {email} size={40} />
+          <span class="u-acct-text">
+            <span class="u-acct-name">{name}</span>
+            {#if email}<span class="u-acct-sub">{email}</span>{:else if sub}<span class="u-acct-sub">{sub}</span>{/if}
+          </span>
+        </div>
+      {/if}
 
       {#if themes}
-        <div class="u-menu-sep" role="separator"></div>
+        {#if !attached}<div class="u-menu-sep" role="separator"></div>{/if}
         <div class="u-menu-heading">Theme</div>
         <div class="u-acct-themes" role="radiogroup" aria-label="Theme">
           {#each KRONOS_THEMES as t, i (t.id)}
