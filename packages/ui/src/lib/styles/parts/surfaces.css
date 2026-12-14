@@ -31,8 +31,8 @@
    Kumo page body: 32px gutter, 32px top, 20px between blocks. */
 .u-page-head { padding: 32px var(--s-gutter) 20px; }
 .u-page-head:not(.has-tabs) { padding-bottom: 20px; }
-.u-page-head-row { display: flex; align-items: flex-start; gap: 16px; min-height: 36px; }
-.u-page-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.u-page-head-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; min-height: 36px; }
+.u-page-head-text { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .u-page-title, .u-page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
 .u-page-desc { margin: 0; max-width: 720px; font-size: 14px; line-height: 21px; color: var(--ink-muted); }
 .u-page-head .u-meta { margin-top: 2px; }
@@ -250,6 +250,13 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-inspector-sub { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--ink-muted); }
 .u-inspector-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .u-inspector-close { margin: -4px -6px -4px 0; }
+/* Resize grip: a zero-height sticky row whose ::before covers the left edge, so it stays put while the panel scrolls. */
+.u-inspector-grip { position: sticky; top: -20px; flex: none; height: 0; margin-bottom: -24px; z-index: 3; outline: none; }
+.u-inspector-grip::before { content: ''; position: absolute; top: -20px; left: -24px; width: 8px; height: 100vh; cursor: col-resize; touch-action: none; }
+.u-inspector-grip::after { content: ''; position: absolute; top: -20px; left: -21px; width: 2px; height: 100vh; background: transparent; transition: background-color 120ms ease; pointer-events: none; }
+.u-inspector-grip:hover::after, .u-inspector-grip:focus-visible::after, .u-inspector.is-resizing .u-inspector-grip::after { background: var(--accent); }
+.u-inspector.is-resizing { user-select: none; transition: none; }
+.u-inspector.is-resizing, .u-inspector.is-resizing * { cursor: col-resize; }
 .u-inspector .u-callout { min-height: 40px; box-shadow: 0 0 0 1px var(--s-ring); }
 
 /* ---------- Topology viewport, architectural canvas & Kumo binding cards -

@@ -114,8 +114,8 @@
         tokensClient.list(),
         rbacClient.listPermissions().catch(() => ({ permissions: [], groupPrefix: 'grp-' }))
       ]);
-      tokens = tokRes.tokens;
-      allPermissions = permRes.permissions;
+      tokens = tokRes?.tokens ?? [];
+      allPermissions = permRes?.permissions ?? [];
     } catch (err) {
       error = errorMessage(err);
     } finally {

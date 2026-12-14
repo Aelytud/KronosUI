@@ -1,8 +1,12 @@
 /**
  * Keyboard navigation for pointer-free use (TV remote, wall panel, keyboard-only):
  *
- *   arrows / W A S D   move focus to the nearest control in that direction
- *   E / Enter          activate the focused control
+ *   arrows             move focus to the nearest control in that direction
+ *   Enter              activate the focused control (also tiles marked `data-nav`)
+ *
+ * With `wasd` on (TV remote, wall panel; off by default, since on a desk they are letters):
+ *   W A S D            move like the arrows
+ *   E                  activate the focused control
  *   Q                  like Escape: closes the open menu or dialog; if nothing is open,
  *                      calls `onQuit` (for example "leave the display" or "go back")
  *
@@ -15,8 +19,11 @@
  */
 
 export interface KeyNavOptions {
-  /** Also accept W A S D (default true). */
-  wasd?: boolean;
+  /**
+   * Also accept W A S D, E and Q: for a remote or a wall panel, not a desk (default false).
+   * A function decides per key press, e.g. `() => location.pathname.startsWith('/display')`.
+   */
+  wasd?: boolean | (() => boolean);
   /** Called when Q was pressed and nothing closed. */
   onQuit?: () => void;
   /** Turn navigation off while this returns false (for example during a remote stream). */
@@ -129,7 +136,7 @@ function focus(el: HTMLElement): void {
 }
 
 let installed = 0;
-let gameKeys = 0;
+const gameKeyChecks = new Set<() => boolean>();
 
 /** True while an app has keyboard navigation on (ShortcutHelp lists the keys then). */
 export function keyNavActive(): boolean {
@@ -138,18 +145,21 @@ export function keyNavActive(): boolean {
 
 /** True when W A S D / E / Q are on too (TV-remote and wall-panel mode). */
 export function keyNavGameKeys(): boolean {
-  return gameKeys > 0;
+  for (const on of gameKeyChecks) if (on()) return true;
+  return false;
 }
 
 /** Starts listening; returns the function that stops it. Install once per app (layout). */
 export function installKeyNav(options: KeyNavOptions = {}): () => void {
   if (typeof window === 'undefined') return () => {};
-  const { wasd = true, onQuit, when } = options;
+  const { wasd: wasdOpt = false, onQuit, when } = options;
+  const gameKeysOn = typeof wasdOpt === 'function' ? wasdOpt : () => wasdOpt;
 
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (when && !when()) return;
     const key = e.key.toLowerCase();
+    const wasd = gameKeysOn();
     const active = document.activeElement;
     const onPage = active && active !== document.body ? (active as HTMLElement) : null;
 
@@ -190,15 +200,17 @@ export function installKeyNav(options: KeyNavOptions = {}): () => void {
       return;
     }
 
-    // E / Q only belong to the TV-remote mode (with W A S D); on a desk they are letters.
-    if (!wasd) return;
-
-    if (key === 'e' && !e.shiftKey && onPage) {
+    // Enter presses tiles that are not real buttons or links (they carry data-nav).
+    if (key === 'enter' && onPage && !(onPage instanceof HTMLButtonElement) && !(onPage instanceof HTMLAnchorElement) && onPage.hasAttribute('data-nav')) {
       e.preventDefault();
       onPage.click();
       return;
     }
-    if (key === 'enter' && onPage && !(onPage instanceof HTMLButtonElement) && !(onPage instanceof HTMLAnchorElement) && onPage.hasAttribute('data-nav')) {
+
+    // E / Q only belong to the TV-remote mode (with W A S D); on a desk they are letters.
+    if (!wasd) return;
+
+    if (key === 'e' && !e.shiftKey && onPage) {
       e.preventDefault();
       onPage.click();
       return;
@@ -216,10 +228,10 @@ export function installKeyNav(options: KeyNavOptions = {}): () => void {
 
   window.addEventListener('keydown', onKey);
   installed += 1;
-  if (wasd) gameKeys += 1;
+  gameKeyChecks.add(gameKeysOn);
   return () => {
     installed -= 1;
-    if (wasd) gameKeys -= 1;
+    gameKeyChecks.delete(gameKeysOn);
     window.removeEventListener('keydown', onKey);
   };
 }
