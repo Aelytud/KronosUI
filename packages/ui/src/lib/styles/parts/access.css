@@ -27,17 +27,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Groups read like a list of names, not a stack of cards: one line for the name, one quiet line
+   for origin and reach. The open group is marked by a plain fill, no ring, no coloured tag. */
 .u-access-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  margin: 0 -8px;
 }
 .u-access-item {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 2px;
+  padding: 8px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -45,32 +48,58 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+  transition: background-color var(--dur-1) var(--ease-out);
 }
 .u-access-item:hover {
   background: var(--hover);
 }
 .u-access-item.is-active {
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px var(--line-strong);
-}
-.u-access-item-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 .u-access-item-name {
-  font-weight: 500;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
-.u-access-item-badges {
+.u-access-item-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.u-access-count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.u-access-title {
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
+}
+.u-access-title .u-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.u-access-detail-head {
+  align-items: flex-start;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.u-access-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
 }
 .u-access-meta-row {
   max-width: 560px;

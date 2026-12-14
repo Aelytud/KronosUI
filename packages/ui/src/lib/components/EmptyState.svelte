@@ -1,34 +1,23 @@
-<script lang="ts" module>
-  /** A dotted, empty tray: says "nothing here yet" without an icon font. */
-  export const EMPTY_ART = ['+ - - - - - - +', ':             :', ':    . . .    :', ':             :', '+ - - - - - - +'].join('\n');
-</script>
-
 <script lang="ts">
   /*
-   * "Nothing here yet": centred, a small ASCII drawing above a title, one line of help and an
-   * optional action. Pass `art={false}` for a bare text block (e.g. inside a small card).
+   * "Nothing here yet": a title, one line saying what to do about it, and the action that does it.
+   * Text only. ASCII art belongs in backgrounds (AsciiBackdrop, AsciiField), not in place of a
+   * picture or an icon inside the interface.
    */
   import type { Snippet } from 'svelte';
-  import AsciiField from './AsciiField.svelte';
 
   interface Props {
     title: string;
     description?: string;
-    /** ASCII drawing above the title; `false` hides it. */
-    art?: string | false;
-    backdrop?: boolean | 'contours' | 'grain';
+    /** Left-aligned, for lists and tables where the text should start where the rows start. */
+    align?: 'center' | 'start';
     action?: Snippet;
   }
 
-  let { title, description, art = EMPTY_ART, backdrop = false, action }: Props = $props();
-  const pattern = $derived(backdrop === 'grain' ? 'grain' : 'contours');
+  let { title, description, align = 'center', action }: Props = $props();
 </script>
 
-<div class={['u-empty', backdrop ? 'has-backdrop' : ''].filter(Boolean).join(' ')}>
-  {#if backdrop}
-    <AsciiField {pattern} fade="edges" />
-  {/if}
-  {#if art}<pre class="u-empty-art" aria-hidden="true">{art}</pre>{/if}
+<div class={['u-empty', align === 'start' ? 'is-start' : ''].filter(Boolean).join(' ')}>
   <p class="u-empty-text">
     <span class="u-empty-title">{title}</span>
     {#if description}<span class="u-empty-desc">{description}</span>{/if}

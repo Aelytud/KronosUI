@@ -35,6 +35,11 @@
     }));
   });
 
+  /** Every level any area offers: each row shows the same columns so they line up like a table. */
+  const allLevels = $derived(
+    (['read', 'write', 'manage'] as AccessLevel[]).filter((l) => grouped.some((g) => g.levels.includes(l)))
+  );
+
   const upTo = (items: PermissionDef[], l: AccessLevel) => items.filter((i) => RANK[i.access] <= RANK[l]);
 
   /** The level that matches exactly what is ticked, or 'custom'. */
@@ -88,14 +93,16 @@
           <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom"> Custom</span>{/if}</p>
         </div>
         <div class="u-seg u-perm-seg" role="radiogroup" aria-label="{g.domain} access">
-          {#each ['none', ...g.levels] as l (l)}
+          {#each ['none', ...allLevels] as l (l)}
+            {@const offered = l === 'none' || g.levels.includes(l as AccessLevel)}
             <button
               type="button"
               role="radio"
               class="u-seg-item"
               class:is-on={c === l}
               aria-checked={c === l}
-              {disabled}
+              disabled={disabled || !offered}
+              title={offered ? undefined : `${g.domain} has no separate ${LEVEL_NAME[l as AccessLevel].toLowerCase()} level`}
               onclick={() => choose(g.items, l as Choice)}
             >{l === 'none' ? 'None' : LEVEL_NAME[l as AccessLevel]}</button>
           {/each}

@@ -136,8 +136,10 @@ body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--
 .u-perm-area:not(.is-on) .u-perm-area-text h3 { color: var(--ink-muted); font-weight: 500; }
 .u-perm-custom { color: var(--warning); }
 /* As wide as its choices: no empty stretch when an area has fewer levels. */
-.u-perm-seg { flex: none; width: auto; }
-.u-perm-seg .u-seg-item { min-width: 64px; }
+/* Same columns, same widths in every row: the segments line up down the list. */
+.u-perm-seg { flex: none; width: auto; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 76px; }
+.u-perm-seg .u-seg-item { min-width: 0; padding: 0 6px; }
+.u-perm-seg .u-seg-item:disabled:not(.is-on) { color: var(--ink-subtle); opacity: .45; cursor: default; }
 .u-perm-seg .u-seg-item.is-on { background: var(--bg-200); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
 .u-perm-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .u-perm-more:hover { color: var(--ink); }

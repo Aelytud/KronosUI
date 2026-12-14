@@ -2,7 +2,6 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import uPlot from 'uplot';
   import type { BarDatum, BarStack, ChartThreshold } from '../platform/types.js';
-  import AsciiField from './AsciiField.svelte';
   import ChartSkeleton from './ChartSkeleton.svelte';
   import { formatUnit } from './chart-kit.js';
   import {
@@ -491,7 +490,6 @@
     <ChartSkeleton kind="bars" {height} series={stack?.length ?? 1} legend={legend ? 'line' : false} />
   {:else if data.length === 0}
     <div class="u-chart-empty" style:height="{height}px">
-      <AsciiField pattern="grain" fade="edges" />
       <p><b>{emptyTitle}</b> — {emptyDescription}</p>
     </div>
   {:else}

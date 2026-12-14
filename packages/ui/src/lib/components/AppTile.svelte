@@ -9,9 +9,8 @@
 
   /**
    * An app in a launcher: its mark, name and one line about it. The whole
-   * tile opens the app; a star pins it to favourites. Without an image the
-   * mark is drawn from the name (two letters on a hue picked from the name),
-   * so a grid of self-hosted apps still looks deliberate.
+   * tile opens the app; a star pins it to favourites. Without a logo or an
+   * image the mark is a plain line icon: letters are not a logo.
    */
   interface Props {
     name: string;
@@ -21,7 +20,7 @@
     image?: string;
     /** Logo from the brand icon pack (see matchBrandIcon); wins over icon and letters. */
     brand?: BrandIcon | null;
-    /** Or an icon from the set instead of letters. */
+    /** Or an icon from the set (default: a window). */
     icon?: IconName | RailIconName;
     /** Hue 0–360 for the generated mark; derived from the name when unset. */
     hue?: number;
@@ -71,10 +70,6 @@
     class: className = ''
   }: Props = $props();
 
-  const letters = $derived.by(() => {
-    const parts = name.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-    return (parts.length > 1 ? parts[0]![0]! + parts[1]![0]! : (parts[0] ?? '?').slice(0, 2)).toUpperCase();
-  });
   const h = $derived(hue ?? [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7));
   let broken = $state(false);
   $effect(() => {
@@ -107,7 +102,7 @@
       {:else if icon}
         <Icon name={icon as IconName} size={size === 'lg' ? 24 : 20} />
       {:else}
-        <span class="u-app-letters">{letters}</span>
+        <Icon name="window" size={size === 'lg' ? 24 : 20} />
       {/if}
     </span>
     <span class="u-app-text">

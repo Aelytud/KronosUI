@@ -7,11 +7,9 @@
     type PermissionGroup
   } from '../platform/rbac.js';
   import { pushToast } from '../platform/toast.svelte.js';
-  import Badge from './Badge.svelte';
   import Button from './Button.svelte';
   import Callout from './Callout.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
-  import CopyValue from './CopyValue.svelte';
   import Dialog from './Dialog.svelte';
   import EmptyState from './EmptyState.svelte';
   import ErrorState from './ErrorState.svelte';
@@ -104,6 +102,20 @@
   });
 
   const selectedGroup = $derived(groups.find((g) => g.name === selectedName) ?? null);
+
+  /** One quiet line instead of a row of coloured tags: where the group comes from and what it can do. */
+  async function copyName(name: string): Promise<void> {
+    await navigator.clipboard?.writeText(name);
+    pushToast({ title: 'Group name copied', tone: 'success' });
+  }
+
+  function groupLine(g: PermissionGroup): string {
+    const origin = g.builtin ? 'Built-in' : g.autoDiscovered ? 'Seen at sign-in' : 'Custom';
+    const admin = adminGroups.includes(g.name);
+    const n = g.permissions.length;
+    const reach = admin ? 'full admin' : n === 0 ? 'no permissions yet' : `${n} permission${n === 1 ? '' : 's'}`;
+    return `${origin} · ${reach}`;
+  }
 
   const dirty = $derived.by(() => {
     if (!selectedGroup) return false;
@@ -208,10 +220,7 @@
     <div class="u-access-grid">
       <aside class="u-panel u-access-sidebar">
         <div class="u-panel-head">
-          <div class="u-panel-heading">
-            <h3 class="u-panel-title">Groups</h3>
-            <span class="u-panel-pill">{groups.length}</span>
-          </div>
+          <h3 class="u-panel-title">Groups <span class="u-access-count">{groups.length}</span></h3>
           <div class="u-access-head-acts">
             <Button size="sm" variant="ghost" icon="refresh" label="Refresh" onclick={() => void load()} />
             {#if canManage}
@@ -220,7 +229,9 @@
           </div>
         </div>
         <div class="u-panel-body">
-          <Input bind:value={search} placeholder="Filter groups…" icon="search" />
+          {#if groups.length > 6}
+            <Input bind:value={search} placeholder="Filter groups…" icon="search" />
+          {/if}
           <div class="u-access-list" role="listbox" aria-label="Permission groups">
             {#each filteredGroups as grp (grp.name)}
               {@const active = grp.name === selectedName}
@@ -231,60 +242,42 @@
                 class={['u-access-item', active ? 'is-active' : ''].filter(Boolean).join(' ')}
                 onclick={() => selectGroup(grp)}
               >
-                <div class="u-access-item-top">
-                  <span class="u-access-item-name u-mono">{grp.name}</span>
-                  <span class="u-count">{grp.permissions.length}</span>
-                </div>
-                <div class="u-access-item-badges">
-                  {#if grp.builtin}
-                    <Badge tone="info">Built-in</Badge>
-                  {:else if grp.autoDiscovered}
-                    <Badge tone="warning">Auto-discovered</Badge>
-                  {:else}
-                    <Badge tone="neutral">Custom</Badge>
-                  {/if}
-                  {#if adminGroups.includes(grp.name)}
-                    <Badge tone="success">Full admin</Badge>
-                  {/if}
-                </div>
+                <span class="u-access-item-name">{grp.name}</span>
+                <span class="u-access-item-line">{groupLine(grp)}</span>
               </button>
             {:else}
-              <EmptyState title="No matching groups" description="Create a group or clear the filter." />
+              {#if groups.length === 0}
+                <EmptyState
+                  align="start"
+                  title="No groups yet"
+                  description={`People get permissions through groups named like their Authentik groups. Groups starting with ${groupPrefix} appear here after their first sign-in.`}
+                />
+              {:else}
+                <EmptyState align="start" title="No group matches" description="Clear the filter to see all groups." />
+              {/if}
             {/each}
           </div>
-          <p class="u-field-hint">
-            Authentik groups starting with <code class="u-mono">{groupPrefix}*</code> are automatically discovered on first sign-in with zero permissions until configured here.
-          </p>
         </div>
       </aside>
 
       <section class="u-panel u-access-detail">
         {#if selectedGroup}
-          <div class="u-panel-head">
-            <div class="u-panel-heading">
-              <CopyValue value={selectedGroup.name} label="Authentik group name" />
-              {#if selectedGroup.builtin}
-                <Badge tone="info">Built-in</Badge>
-              {:else if selectedGroup.autoDiscovered}
-                <Badge tone="warning">Auto-discovered</Badge>
-              {/if}
+          <div class="u-panel-head u-access-detail-head">
+            <div class="u-access-title">
+              <h3 class="u-panel-title">
+                {selectedGroup.name}
+                <Button size="sm" variant="ghost" icon="copy" label="Copy group name" onclick={() => void copyName(selectedGroup.name)} />
+              </h3>
+              <p class="u-access-item-line">{groupLine(selectedGroup)}</p>
             </div>
             <div class="u-panel-aside">
               {#if canManage && !selectedGroup.builtin}
-                <Button
-                  size="sm"
-                  variant="danger"
-                  icon="trash"
-                  onclick={() => (confirmDeleteOpen = true)}
-                >
-                  Delete
-                </Button>
+                <Button size="sm" variant="ghost" icon="trash" onclick={() => (confirmDeleteOpen = true)}>Delete</Button>
               {/if}
               {#if canManage}
                 <Button
                   size="sm"
                   variant="primary"
-                  icon="save"
                   disabled={!dirty || saving}
                   loading={saving}
                   onclick={() => void saveGroup()}
@@ -299,10 +292,8 @@
               <Callout tone="danger" word="Save failed">{saveError}</Callout>
             {/if}
 
-            {#if selectedGroup.autoDiscovered}
-              <Callout tone="info" word="Auto-discovered">
-                This group was seen in an Authentik token and starts with no permissions. Assign permissions below and save.
-              </Callout>
+            {#if selectedGroup.autoDiscovered && selectedGroup.permissions.length === 0}
+              <p class="u-access-note">Someone signed in with this Authentik group. It can do nothing until you choose what below and save.</p>
             {/if}
 
             <div class="u-access-meta-row">

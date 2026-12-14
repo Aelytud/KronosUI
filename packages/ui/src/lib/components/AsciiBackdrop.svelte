@@ -5,9 +5,11 @@
 
 <script lang="ts">
   /*
-   * A full-bleed field of moving ASCII characters for login screens and empty heroes. Plain text
-   * in a <pre>, redrawn about 12 times a second (paused while the tab is hidden), brighter around
-   * the pointer. With `prefers-reduced-motion` it draws a single still frame. Decorative only.
+   * A field of slowly moving ASCII characters that fills its (positioned) parent: a background
+   * that makes a large empty surface feel alive, such as the picture side of the login page.
+   * Never a stand-in for a logo, an icon or an illustration inside the interface. Plain text in a
+   * <pre>, redrawn about 12 times a second and paused while the tab is hidden; with
+   * `prefers-reduced-motion` it draws one still frame.
    */
   import { onMount } from 'svelte';
 
@@ -35,9 +37,6 @@
     let rows = 0;
     let cw = 8;
     let ch = 16;
-    let px = -1e4;
-    let py = -1e4;
-    let glow = 0;
     let raf = 0;
     let last = 0;
     const t0 = performance.now() - seed * 7919;
@@ -113,9 +112,6 @@
 
     function draw(now: number): void {
       const t = ((now - t0) / 1000) * speed;
-      glow += ((px > -1e3 ? 1 : 0) - glow) * 0.15;
-      const pcx = px / cw;
-      const pcy = py / ch;
       const ccx = cols / 2;
       const ccy = rows / 2;
       const charset = variant === 'rain' ? RAIN : RAMP;
@@ -123,11 +119,6 @@
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
           let v = field(x, y, t);
-          if (glow > 0.01) {
-            const dx = x - pcx;
-            const dy = (y - pcy) * 2;
-            v += glow * 0.5 * Math.exp(-(dx * dx + dy * dy) / 140);
-          }
           if (calmCenter) {
             const dx = (x - ccx) / (cols * 0.32);
             const dy = (y - ccy) / (rows * 0.42);
@@ -162,23 +153,9 @@
     ro.observe(host);
     if (!reduced) raf = requestAnimationFrame(loop);
 
-    const move = (e: PointerEvent) => {
-      const r = host.getBoundingClientRect();
-      px = e.clientX - r.left;
-      py = e.clientY - r.top;
-    };
-    const leave = () => {
-      px = -1e4;
-      py = -1e4;
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    document.addEventListener('pointerleave', leave);
-
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      window.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerleave', leave);
     };
   });
 </script>
@@ -204,9 +181,7 @@
     line-height: 16px;
     letter-spacing: 0;
     white-space: pre;
-    color: color-mix(in srgb, var(--ink) 34%, transparent);
-  }
-  :global([data-theme='light']) pre {
-    color: color-mix(in srgb, var(--ink) 30%, transparent);
+    /* Callers tint the field with --ascii-ink (e.g. the app's brand colour). */
+    color: var(--ascii-ink, color-mix(in srgb, var(--ink) 28%, transparent));
   }
 </style>

@@ -228,6 +228,10 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-empty-action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 /* Inside a card the empty state centres, Kumo style. */
 .u-panel-body > .u-empty { align-self: stretch; align-items: center; text-align: center; max-width: none; padding: 40px 16px; }
+.u-empty.is-start, .u-panel-body > .u-empty.is-start { align-items: flex-start; max-width: none; margin: 0; padding: 12px 8px; text-align: left; }
+.u-empty.is-start .u-empty-text { align-items: flex-start; }
+.u-empty.is-start .u-empty-title { font-size: 14px; line-height: 20px; }
+.u-empty.is-start .u-empty-action { justify-content: flex-start; }
 .u-nodata-pill { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: var(--bg-100); box-shadow: 0 0 0 1px var(--line); color: var(--ink-muted); font-size: 12px; line-height: 16px; font-weight: 500; }
 
 /* ---------- Skeleton: hairline-grey blocks with a slow sheen ------------- */

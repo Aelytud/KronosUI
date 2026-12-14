@@ -1,0 +1,60 @@
+/* ---------- concentric corners ----------
+   Two rounded edges that run parallel only look calm when their arcs share a centre point:
+   inner radius = outer radius − the gap between the edges (padding + border). Anything else
+   leaves a corner that is wider at the diagonal than on the straight runs, which reads as
+   "slightly off" even when nobody can say why.
+
+   A container that holds rounded things close to its edge states the result once as
+   --r-inner, and the things inside use it. Custom properties inherit their computed value,
+   so a container inside a container gets its own, correct, number.
+
+   Gaps larger than the radius need no rule: the inner corner can be any small radius, and
+   --radius-sm is used there. This file loads last and owns these values. */
+
+:root { --r-inner: var(--radius-sm); }
+
+/* Track + thumb controls: 8px track, 3px inset → 5px. */
+.u-seg { padding: 3px; border-radius: var(--radius-md); --r-inner: calc(var(--radius-md) - 3px); }
+.u-seg-item, .u-seg-thumb { border-radius: var(--r-inner); }
+.u-seg-thumb { top: 3px; bottom: 3px; }
+
+.u-chart-modes { padding: 2px; border-radius: 6px; --r-inner: 4px; }
+.u-chart-mode { border-radius: var(--r-inner); }
+
+.u-notif-tabs, .u-notif-acts { padding: 2px; border-radius: var(--radius-md); --r-inner: calc(var(--radius-md) - 2px); }
+.u-notif-tab-ink, .u-notif-acts > * { border-radius: var(--r-inner); }
+
+/* Floating menus and lists: 8px, 4px inset → 4px rows. */
+.u-menu { --r-inner: calc(var(--radius-md) - 4px); }
+.u-menu-item { border-radius: var(--r-inner); }
+
+/* Inputs with a key hint or a clear button sitting near the right edge: 8px, 1px border,
+   4px gap → 3px. */
+.u-input { --r-inner: calc(var(--radius-md) - 5px); }
+.u-input .u-kbd, .u-input-kbd, .u-input .u-btn-icon { border-radius: var(--r-inner); }
+
+/* Stream toolbar: 14px pill-ish bar, 6px inset → 8px tools. */
+.u-stream-bar { padding: 6px; border-radius: 14px; --r-inner: calc(14px - 6px); }
+.u-stream-tool, .u-stream-bar .u-stream-btn { border-radius: var(--r-inner); }
+
+/* Topology controls and minimap: 8px, 4px / 6px inset. */
+.u-topo-controls { --r-inner: calc(var(--radius-md) - 4px); }
+.u-topo-controls .u-zoom, .u-topo-controls .u-btn { border-radius: var(--r-inner); }
+.u-topo-mini { --r-inner: 2px; }
+.u-topo-mini > * { border-radius: var(--r-inner); }
+
+/* Topology card: 12px shell, 1px border + 3px inset → 8px inner card. */
+.u-node { border-radius: var(--radius-lg); --r-inner: calc(var(--radius-lg) - 4px); }
+.u-node-inner { border-radius: var(--r-inner); }
+
+/* Theme picker tiles: the swatch runs 2px from the button sides → 6px. */
+.u-acct-theme { border-radius: var(--radius-md); }
+.u-acct-swatch { border-radius: calc(var(--radius-md) - 2px); }
+
+/* Content pane inside the window frame: the pane is the outer shape for everything that
+   touches its edge (full-bleed headers, sticky bars). */
+.u-main-row { --r-inner: var(--frame-radius, var(--radius-lg)); }
+
+/* Cards whose picture runs to the edge: the picture clips to the card (overflow: hidden),
+   so it inherits the card's own radius minus the 1px ring. */
+.u-card > img:first-child, .u-card > picture:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }

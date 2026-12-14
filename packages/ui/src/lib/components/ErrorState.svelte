@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import AsciiField from './AsciiField.svelte';
   import Button from './Button.svelte';
   import Status from './Status.svelte';
 
@@ -10,7 +9,6 @@
     code?: string;
     details?: string;
     retryLabel?: string;
-    backdrop?: boolean | 'contours' | 'grain';
     onretry?: () => void;
     action?: Snippet;
   }
@@ -21,19 +19,14 @@
     code,
     details,
     retryLabel = 'Try again',
-    backdrop = false,
     onretry,
     action
   }: Props = $props();
 
   let showDetails = $state(false);
-  const pattern = $derived(backdrop === 'contours' ? 'contours' : 'grain');
 </script>
 
-<div class={['u-empty', 'u-error-state', backdrop ? 'has-backdrop' : ''].filter(Boolean).join(' ')}>
-  {#if backdrop}
-    <AsciiField {pattern} fade="left" />
-  {/if}
+<div class="u-empty u-error-state">
   <div class="u-empty-text">
     <Status tone="danger">{title}</Status>
     {#if description}

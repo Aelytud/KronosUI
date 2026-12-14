@@ -8,7 +8,6 @@
     type ApiTokenRecord
   } from '../platform/tokens.js';
   import type { SelectOption, TableColumn } from '../platform/types.js';
-  import Badge from './Badge.svelte';
   import Button from './Button.svelte';
   import Callout from './Callout.svelte';
   import CodeBlock from './CodeBlock.svelte';
@@ -22,7 +21,6 @@
   import RadioGroup from './RadioGroup.svelte';
   import Select from './Select.svelte';
   import Skeleton from './Skeleton.svelte';
-  import Status from './Status.svelte';
   import Table from './Table.svelte';
 
   interface Props {
@@ -40,8 +38,8 @@
     userPermissions = [],
     isAdmin = false,
     samplePath = '/api/v1/auth/me',
-    title = 'Personal API tokens',
-    description = 'Create Bearer tokens for external applications, automation scripts, and AI tools.',
+    title,
+    description = 'Tokens let scripts and other apps act as you. Each one can be limited and set to expire.',
     class: className = ''
   }: Props = $props();
 
@@ -196,49 +194,72 @@
     return iso.slice(0, 10);
   }
 
+  /** "3 days ago", "in 2 months": how people talk about token dates. The exact date is the title. */
+  function relative(iso?: string | null): string {
+    if (!iso) return 'Never';
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return iso;
+    const diff = ms - Date.now();
+    const abs = Math.abs(diff);
+    const steps: [number, Intl.RelativeTimeFormatUnit][] = [
+      [60_000, 'second'],
+      [3_600_000, 'minute'],
+      [86_400_000, 'hour'],
+      [30 * 86_400_000, 'day'],
+      [365 * 86_400_000, 'month']
+    ];
+    const div: Record<string, number> = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000, month: 30 * 86_400_000, year: 365 * 86_400_000 };
+    const unit = steps.find(([limit]) => abs < limit)?.[1] ?? 'year';
+    return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(diff / div[unit]!), unit);
+  }
+
   type TokenRow = ApiTokenRecord & Record<string, unknown>;
 
   const columns: TableColumn<TokenRow>[] = [
     { key: 'name', label: 'Name', sortable: true },
-    { key: 'tokenPrefix', label: 'Prefix', mono: true, text: (r) => `${r.tokenPrefix}…` },
-    { key: 'scopes', label: 'Scopes', render: scopeCell },
+    { key: 'tokenPrefix', label: 'Starts with', mono: true, muted: true, text: (r) => r.tokenPrefix },
+    { key: 'scopes', label: 'Can do', render: scopeCell },
     { key: 'expiresAt', label: 'Expires', render: expiryCell },
-    { key: 'lastUsedAt', label: 'Last used', mono: true, muted: true, text: (r) => formatDate(r.lastUsedAt) },
-    { key: 'createdAt', label: 'Created', mono: true, muted: true, text: (r) => formatDate(r.createdAt) }
+    { key: 'lastUsedAt', label: 'Last used', muted: true, render: lastUsedCell },
+    { key: 'createdAt', label: 'Created', muted: true, render: createdCell }
   ];
 </script>
 
+{#snippet lastUsedCell(row: TokenRow)}
+  <span title={row.lastUsedAt ? formatDate(row.lastUsedAt) : undefined}>{relative(row.lastUsedAt)}</span>
+{/snippet}
+
+{#snippet createdCell(row: TokenRow)}
+  <span title={formatDate(row.createdAt)}>{relative(row.createdAt)}</span>
+{/snippet}
+
 {#snippet scopeCell(row: TokenRow)}
   {#if row.scopes && row.scopes.length > 0}
-    <Badge tone="info" title={row.scopes.join(', ')}>
-      {row.scopes.length} {row.scopes.length === 1 ? 'scope' : 'scopes'}
-    </Badge>
+    <span title={row.scopes.join(', ')}>{row.scopes.length} {row.scopes.length === 1 ? 'permission' : 'permissions'}</span>
   {:else}
-    <Badge tone="neutral">Full access</Badge>
+    <span>Everything you can</span>
   {/if}
 {/snippet}
 
 {#snippet expiryCell(row: TokenRow)}
   {#if isExpired(row)}
-    <Status tone="danger">Expired ({formatDate(row.expiresAt)})</Status>
+    <span class="u-token-expired" title={formatDate(row.expiresAt)}>Expired {relative(row.expiresAt)}</span>
   {:else if row.expiresAt}
-    <span class="u-mono">{formatDate(row.expiresAt)}</span>
+    <span title={formatDate(row.expiresAt)}>{relative(row.expiresAt)}</span>
   {:else}
     <span class="u-muted">Never</span>
   {/if}
 {/snippet}
 
 <div class={['u-access', className].filter(Boolean).join(' ')}>
-  <div class="u-access-intro">
+  <div class="u-token-bar">
     <div>
-      <h2 class="u-section-title">{title}</h2>
+      {#if title}<h2 class="u-section-title">{title}</h2>{/if}
       <p class="u-page-desc">{description}</p>
     </div>
     <div class="u-access-intro-actions">
-      <a class="u-btn u-btn-sm u-btn-ghost" href="/api/v1/openapi.json" target="_blank" rel="noreferrer">
-        OpenAPI JSON
-      </a>
-      <Button size="sm" variant="ghost" icon="refresh" onclick={() => void load()}>Refresh</Button>
+      <a class="u-btn u-btn-sm u-btn-ghost" href="/api/v1/openapi.json" target="_blank" rel="noreferrer">API reference</a>
+      <Button size="sm" variant="ghost" icon="refresh" label="Refresh" onclick={() => void load()} />
       <Button size="sm" variant="primary" icon="plus" onclick={openCreate}>Create token</Button>
     </div>
   </div>
@@ -349,6 +370,19 @@
 />
 
 <style>
+  .u-token-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .u-token-bar .u-page-desc {
+    margin: 0;
+  }
+  .u-token-expired {
+    color: var(--danger);
+  }
   .u-token-reveal {
     display: flex;
     flex-direction: column;

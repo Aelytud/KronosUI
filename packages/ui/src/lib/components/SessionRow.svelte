@@ -6,12 +6,16 @@
    */
   import type { Snippet } from 'svelte';
   import BrandMark from './BrandMark.svelte';
+  import Icon from './Icon.svelte';
+  import type { RailIconName } from '../platform/types.js';
   import type { BrandIcon } from '../brand/match.js';
 
   interface Props {
     title: string;
     /** Brand logo; without one the first two letters of the title show. */
     icon?: BrandIcon | null;
+    /** Line icon shown when there is no brand mark (never letters in place of a logo). */
+    fallbackIcon?: RailIconName;
     /** Short state next to the name: "running · 1 h left", "your files are waiting". */
     meta?: string;
     /** Something is happening (starting, pulling): a small spinner before the meta. */
@@ -31,12 +35,12 @@
     tabindex?: number;
     leading?: Snippet;
   }
-  let { title, icon = null, meta, busy = false, bad = false, off = false, action, current = false, href, external = false, onclick, onpointermove, tabindex, leading }: Props = $props();
+  let { title, icon = null, fallbackIcon = 'window', meta, busy = false, bad = false, off = false, action, current = false, href, external = false, onclick, onpointermove, tabindex, leading }: Props = $props();
 </script>
 
 {#snippet body()}
   <span class="u-srow-logo">
-    {#if leading}{@render leading()}{:else if icon}<BrandMark {icon} size={20} />{:else}<span class="u-srow-letters">{title.slice(0, 2)}</span>{/if}
+    {#if leading}{@render leading()}{:else if icon}<BrandMark {icon} size={20} />{:else}<Icon name={fallbackIcon} size={18} class="u-srow-fallback" />{/if}
   </span>
   <span class="u-srow-name" class:is-off={off}>{title}</span>
   <span class="u-srow-meta" class:is-bad={bad}>{#if busy}<span class="u-srow-spin" aria-hidden="true"></span>{/if}{meta ?? ''}</span>
@@ -55,7 +59,7 @@
   .u-srow:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .u-srow-logo { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
   .u-srow:hover .u-srow-logo, .u-srow.is-current .u-srow-logo { background: var(--bg-000); }
-  .u-srow-letters { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+  .u-srow :global(.u-srow-fallback) { color: var(--ink-muted); }
   .u-srow-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .u-srow-name.is-off { color: var(--ink-muted); }
   .u-srow-meta { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; color: var(--ink-muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

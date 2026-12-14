@@ -2,7 +2,6 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import uPlot from 'uplot';
   import type { AreaSeries, ChartAnnotation, ChartThreshold } from '../platform/types.js';
-  import AsciiField from './AsciiField.svelte';
   import Icon from './Icon.svelte';
   import ChartSkeleton from './ChartSkeleton.svelte';
   import { formatUnit } from './chart-kit.js';
@@ -742,7 +741,6 @@
     <ChartSkeleton kind={mirrored ? 'mirror' : 'line'} {height} series={Math.max(1, series.length)} legend={legend === 'table' ? 'table' : false} />
   {:else if !hasData}
     <div class="u-chart-empty" style:height="{height}px">
-      <AsciiField pattern="grain" fade="edges" />
       <p><b>{emptyTitle}</b> — {emptyDescription}</p>
     </div>
   {:else}
