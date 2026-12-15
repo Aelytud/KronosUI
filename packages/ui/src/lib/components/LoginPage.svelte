@@ -39,13 +39,13 @@
   let { session, appName, logo, tagline, helpUrl }: Props = $props();
 
   /*
-   * The outlined name: the first word only ("Keto", not "Keto Workspace"), sized to fill most of
-   * the width and centred. The outline scales with the letters, so a shorter or longer name has
-   * the same weight of line relative to its size.
+   * The outlined name at the bottom: the first word only ("Keto", not "Keto Workspace"). It has
+   * one size and one line width in every app, sized for an 11 letter name (Homemanager), and
+   * only gets smaller for longer names.
+   * Bold letters with tight tracking are about 0.56em wide, which keeps it inside ~90% of the width.
    */
   const mark = $derived(appName.split(/\s+/)[0] ?? appName);
-  // Bold letters with tight tracking are about 0.56em wide: this keeps the word inside ~90% of the width.
-  const markVw = $derived(Math.min(24, 160 / Math.max(4, mark.length)));
+  const markVw = $derived(Math.min(14.5, 160 / mark.length));
 
   const ERRORS: Record<string, string> = {
     invalid_credentials: 'Wrong username or password.',
@@ -111,7 +111,7 @@
 <div class="lg">
   <div class="lg-hex"><AsciiLayer variant="hexdump" cell={12} strength={0.2} speed={0.12} /></div>
   <div class="lg-grain"><AsciiLayer variant="grain" strength={0.22} speed={2} /></div>
-  <div class="lg-name" aria-hidden="true" style:font-size="{markVw}vw" style:--lg-stroke="{(markVw / 22).toFixed(3)}px">{mark}</div>
+  <div class="lg-name" aria-hidden="true" style:font-size="min({markVw}vw, 26vh)">{mark}</div>
 
   <main class="lg-center">
     <section class="lg-col" aria-labelledby="lg-title">
@@ -223,7 +223,7 @@
     font-weight: 700;
     letter-spacing: -0.06em;
     color: transparent;
-    -webkit-text-stroke: max(0.8px, var(--lg-stroke, 1px)) var(--line-strong);
+    -webkit-text-stroke: 1.25px var(--line-strong);
     white-space: nowrap;
     pointer-events: none;
     user-select: none;

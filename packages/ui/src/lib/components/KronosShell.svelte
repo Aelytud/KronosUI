@@ -101,6 +101,12 @@
     onSwitch?: (id: string) => void;
     /** Where the logo in the sidebar head links to. */
     homeHref?: string;
+    /**
+     * The app's own shortcuts in the brand menu, between "Home" and "Settings": three or four
+     * places people jump to often ("Add device", "Event logs"). Settings, keyboard shortcuts and
+     * the other apps are added by the shell.
+     */
+    brandLinks?: ShellLink[];
     /** Sidebar collapsed to its icon rail; bindable. Remembered in localStorage. */
     collapsed?: boolean;
     /** Show the collapse button in the sidebar foot (and the mod+B hotkey). */
@@ -155,6 +161,7 @@
     switcherCurrent,
     onSwitch,
     homeHref = '/',
+    brandLinks = [],
     collapsed = $bindable(readCollapsed()),
     collapsible = true,
     logo,
@@ -218,6 +225,7 @@
   /** The menu under the app name: this app, search and help, then the other apps. */
   const otherApps = $derived(apps.filter((a) => a.id !== appId));
   let brandOpen = $state(false);
+  let shortcutsOpen = $state(false);
   let brandEl = $state<HTMLDivElement | null>(null);
   $effect(() => {
     if (!brandOpen) return;
@@ -466,6 +474,25 @@
                   <a class="u-brand-row" href={homeHref} onclick={() => (brandOpen = false)}>
                     <Icon name="home" size={16} /><span>{appName} home</span>
                   </a>
+                  {#each brandLinks as l (l.label)}
+                    {#if l.href}
+                      <a class="u-brand-row" href={l.href} onclick={() => { brandOpen = false; l.onclick?.(); }}>
+                        <Icon name={l.icon ?? 'arrow-right'} size={16} /><span>{l.label}</span>
+                      </a>
+                    {:else}
+                      <button type="button" class="u-brand-row" onclick={() => { brandOpen = false; l.onclick?.(); }}>
+                        <Icon name={l.icon ?? 'arrow-right'} size={16} /><span>{l.label}</span>
+                      </button>
+                    {/if}
+                  {/each}
+                  {#if settingsHref}
+                    <a class="u-brand-row" href={settingsHref} onclick={() => (brandOpen = false)}>
+                      <Icon name="settings" size={16} /><span>Settings</span>
+                    </a>
+                  {/if}
+                  <button type="button" class="u-brand-row" onclick={() => { brandOpen = false; shortcutsOpen = true; }}>
+                    <Icon name="command" size={16} /><span>Keyboard shortcuts</span><kbd class="u-brand-kbd">?</kbd>
+                  </button>
                   {#if otherApps.length}
                     <p class="u-brand-heading">Other apps</p>
                     {#each otherApps as a (a.id)}
@@ -703,6 +730,6 @@
     <StatusLine session={appId} left={statusLeft} right={statusRight} />
   {/if}
   <CommandMenu groups={mergedCommands} />
-  <ShortcutHelp />
+  <ShortcutHelp bind:open={shortcutsOpen} />
   <ToastViewport />
 </div>

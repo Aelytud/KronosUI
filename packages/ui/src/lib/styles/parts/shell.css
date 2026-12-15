@@ -906,6 +906,9 @@ button.u-topbar-crumb.is-current {
 .u-brand-row { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 6px 8px; border-radius: var(--r-inner); color: var(--ink); text-decoration: none; font-size: 13px; transition: background-color var(--dur-1) var(--ease-out); }
 .u-brand-row:first-child { margin-top: 2px; }
 .u-brand-row:hover { background: var(--hover); }
+button.u-brand-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+button.u-brand-row:hover { background: var(--hover); }
+.u-brand-kbd { margin-left: auto; padding: 0 6px; border-radius: 4px; background: var(--bg-200); color: var(--ink-muted); font-family: var(--font-mono); font-size: 11px; line-height: 18px; }
 .u-brand-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .u-brand-row .u-icon { flex: none; color: var(--ink-muted); }
 .u-brand-row-text { display: flex; flex-direction: column; min-width: 0; }
