@@ -687,8 +687,28 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 .u-steps.is-vertical .u-step { flex-direction: row; gap: 14px; }
 .u-steps.is-vertical .u-step-bar { width: 3px; height: auto; flex: none; align-self: stretch; min-height: 44px; }
 .u-steps.is-vertical .u-step-fill { transform-origin: center top; }
+@keyframes u-loadbar { from { left: -40%; } to { left: 100%; } }
 .u-steps.is-vertical .u-step.is-running .u-step-bar::after { width: auto; left: 0; right: 0; height: 40%; background: linear-gradient(180deg, transparent, var(--ink), transparent); animation-name: u-loadbar-y; }
 @keyframes u-loadbar-y { from { top: -40%; } to { top: 100%; } }
+/* The running step is alive: its bar creeps down while it waits (it never claims to be done), a
+   bright pulse runs over a dimmed fill, the bar glows softly and the label carries a sheen. A step
+   that finishes fills to the bottom before the next one starts. */
+.u-step.is-running .u-step-fill { background: color-mix(in srgb, var(--ink) 38%, var(--line-strong)); }
+.u-step.is-running.has-progress .u-step-fill { background: var(--ink); }
+.u-step.is-running .u-step-bar { box-shadow: 0 0 10px color-mix(in srgb, var(--ink) 22%, transparent); }
+.u-steps:not(.is-vertical) .u-step.is-running:not(.has-progress) .u-step-fill { animation: u-step-creep-x 30s cubic-bezier(.08, .7, .2, 1) both; }
+.u-steps.is-vertical .u-step.is-running:not(.has-progress) .u-step-fill { animation: u-step-creep-y 30s cubic-bezier(.08, .7, .2, 1) both; }
+@keyframes u-step-creep-x { from { transform: scaleX(.06); } to { transform: scaleX(.92); } }
+@keyframes u-step-creep-y { from { transform: scaleY(.06); } to { transform: scaleY(.92); } }
+.u-steps.is-vertical .u-step.is-running .u-step-bar::after { height: 45%; background: linear-gradient(180deg, transparent, var(--ink) 55%, transparent); animation-duration: 1.25s; }
+.u-step.is-running .u-step-label > span:last-child { background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, var(--ink-muted) 50%, var(--ink) 60%, var(--ink) 100%); background-size: 250% 100%; background-clip: text; -webkit-background-clip: text; color: transparent; animation: u-step-sheen 2.2s linear infinite; }
+@keyframes u-step-sheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.u-step.is-done .u-step-fill { animation: u-step-finish var(--dur-4) var(--ease-out); }
+@keyframes u-step-finish { from { background: var(--ink); } }
+@media (prefers-reduced-motion: reduce) {
+  .u-step.is-running .u-step-fill, .u-step.is-running .u-step-bar::after, .u-step.is-running .u-step-label > span:last-child { animation: none; }
+  .u-step.is-running .u-step-label > span:last-child { color: var(--ink); background: none; }
+}
 .u-steps.is-vertical .u-step-text { padding: 0 0 18px; }
 .u-steps.is-vertical .u-step:last-child .u-step-text { padding-bottom: 4px; }
 /* Numbered steps (create flows): circle + label, joined by a short rule. Done = filled check. */
