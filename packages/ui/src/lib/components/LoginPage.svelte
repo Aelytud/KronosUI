@@ -217,9 +217,10 @@
     position: absolute;
     left: 50%;
     translate: -50% 0;
-    bottom: max(16px, 3vh);
+    bottom: max(8px, 1.5vh);
     max-width: 94vw;
-    line-height: 1;
+    /* Tall enough for descenders: the "g" in Homemanager must not run off the bottom edge. */
+    line-height: 1.22;
     font-weight: 700;
     letter-spacing: -0.06em;
     color: transparent;
