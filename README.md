@@ -22,11 +22,11 @@ The platform every Aelytud application (`Autoland`, `Halcyon-Panel`, `Homemanage
 
 ```toml
 [workspace.dependencies]
-kronos-telemetry = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.0" }
-kronos-config    = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.0" }
-kronos-http      = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.0" }
-kronos-auth      = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.0" }
-kronos-db        = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.0" }
+kronos-telemetry = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.1" }
+kronos-config    = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.1" }
+kronos-http      = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.1" }
+kronos-auth      = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.1" }
+kronos-db        = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.10.1" }
 ```
 
 ```sh
@@ -73,7 +73,7 @@ Then install it in the target app (`web/package.json`):
 ```json
 {
   "dependencies": {
-    "@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.10.0.tgz"
+    "@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.10.1.tgz"
   }
 }
 ```
@@ -85,7 +85,7 @@ Then install it in the target app (`web/package.json`):
 Tagging `KronosUI` (`vX.Y.Z`) runs `.github/workflows/release.yml`, which attaches the packed package to the GitHub release. Apps depend on it by URL, without a registry or token:
 
 ```json
-"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.10.0/aelytud-kronos-ui-0.10.0.tgz"
+"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.10.1/aelytud-kronos-ui-0.10.1.tgz"
 ```
 
 The release steps are in [`docs/platform/delivery.md`](docs/platform/delivery.md#releasing-kronosui).
