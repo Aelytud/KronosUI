@@ -118,7 +118,7 @@ body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--
 /* As wide as its choices: no empty stretch when an area has fewer levels. */
 /* Same columns, same widths in every row: the segments line up down the list. */
 .u-perm-seg { flex: none; width: auto; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 72px; align-items: center; }
-.u-perm-seg .u-seg-item { min-width: 0; padding: 0 6px; }
+.u-perm-seg .u-seg-item { min-width: 0; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .u-perm-seg .u-seg-item.is-on { background: var(--bg-200); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
 .u-perm-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .u-perm-more:hover { color: var(--ink); }
@@ -156,10 +156,11 @@ body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--
 .u-badge.is-warning { color: var(--warning); }
 .u-badge.is-danger { color: var(--danger); }
 
-/* Permission levels: one thumb slides to the chosen level (columns are a fixed 72px), the
-   label brightens a beat later, and a press dips the item slightly. */
+/* Permission levels: thumb measures the selected button so it centers across gaps,
+   the label brightens a beat later, and a press dips the item slightly. */
 .u-perm-seg { position: relative; isolation: isolate; }
-.u-perm-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 72px; z-index: -1; border-radius: var(--r-inner); background: var(--bg-200); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.25); opacity: 0; transform: translateX(calc(var(--i, 0) * 72px)); transition: transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 160ms ease; }
-.u-perm-seg.has-thumb .u-perm-thumb { opacity: 1; }
+.u-perm-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; width: var(--thumb-w, 72px); z-index: -1; border-radius: var(--r-inner); background: var(--bg-200); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.25); opacity: 0; transform: translateX(var(--thumb-x, 2px)); transition: transform 220ms cubic-bezier(0.2, 0.9, 0.25, 1.05), width 220ms cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 160ms ease; }
+.u-perm-seg:not([data-thumb-moved]) .u-perm-thumb { transition: opacity 160ms ease; }
+.u-perm-seg.has-thumb[data-thumb-ready] .u-perm-thumb { opacity: 1; }
 .u-perm-seg .u-seg-item.is-on { background: transparent; box-shadow: none; transition: color 160ms ease 60ms; }
 @media (prefers-reduced-motion: reduce) { .u-perm-thumb { transition: none; } }

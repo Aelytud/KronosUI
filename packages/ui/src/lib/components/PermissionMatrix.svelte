@@ -76,6 +76,47 @@
   }
 
   let open = $state<Record<string, boolean>>({});
+
+  /** Measure the active button inside a permission segment so the thumb always centers over it. */
+  function trackThumb(node: HTMLElement, initialChoice: string) {
+    let choice = initialChoice;
+    let ready = false;
+
+    const measure = () => {
+      const btn = node.querySelector<HTMLButtonElement>(`[data-choice="${CSS.escape(choice)}"]`);
+      if (!btn) {
+        node.removeAttribute('data-thumb-ready');
+        return;
+      }
+      const nextX = `${btn.offsetLeft}px`;
+      const nextW = `${btn.offsetWidth}px`;
+      if (node.style.getPropertyValue('--thumb-x') !== nextX || node.style.getPropertyValue('--thumb-w') !== nextW) {
+        node.style.setProperty('--thumb-x', nextX);
+        node.style.setProperty('--thumb-w', nextW);
+      }
+      if (!ready) {
+        ready = true;
+        node.setAttribute('data-thumb-ready', '');
+        requestAnimationFrame(() => node.setAttribute('data-thumb-moved', ''));
+      }
+    };
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(node);
+    measure();
+
+    return {
+      update(nextChoice: string) {
+        if (nextChoice !== choice) {
+          choice = nextChoice;
+          measure();
+        }
+      },
+      destroy() {
+        ro?.disconnect();
+      }
+    };
+  }
 </script>
 
 <div class={['u-perm-matrix', className].filter(Boolean).join(' ')}>
@@ -87,12 +128,19 @@
           <h3>{g.domain}</h3>
           <p>{sentence(g.items, c)}{#if c === 'custom'}<span class="u-perm-custom">Mixed</span>{/if}</p>
         </div>
-        <div class="u-seg u-perm-seg" class:has-thumb={['none', ...g.levels].includes(c)} role="radiogroup" aria-label="{g.domain} access" style:--i={Math.max(0, ['none', ...g.levels].indexOf(c))}>
+        <div
+          class="u-seg u-perm-seg"
+          class:has-thumb={['none', ...g.levels].includes(c)}
+          role="radiogroup"
+          aria-label="{g.domain} access"
+          use:trackThumb={c}
+        >
           <span class="u-perm-thumb" aria-hidden="true"></span>
           {#each ['none', ...g.levels] as l (l)}
             <button
               type="button"
               role="radio"
+              data-choice={l}
               class="u-seg-item"
               class:is-on={c === l}
               aria-checked={c === l}
