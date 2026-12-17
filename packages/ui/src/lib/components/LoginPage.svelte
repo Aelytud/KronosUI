@@ -224,7 +224,7 @@
     font-weight: 700;
     letter-spacing: -0.06em;
     color: transparent;
-    -webkit-text-stroke: 1.25px var(--line-strong);
+    -webkit-text-stroke: clamp(1.75px, 0.014em, 3px) var(--line-strong);
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
