@@ -14,7 +14,7 @@ Dependency (until the crates are published from a tagged release, see delivery.m
 
 ```toml
 [workspace.dependencies]
-kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.11.0" }
+kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.11.1" }
 ```
 
 ## Config struct

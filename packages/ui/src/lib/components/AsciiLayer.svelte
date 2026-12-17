@@ -22,7 +22,7 @@
     interactive?: boolean;
     class?: string;
   }
-  let { variant, cell = 13, ink, strength = 0.2, speed = 1, interactive = false, class: className = '' }: Props = $props();
+  let { variant, cell = 13, ink, strength = 0.2, speed, interactive = false, class: className = '' }: Props = $props();
   const style = $derived(asciiStyle(variant));
 
   let host: HTMLDivElement;
@@ -128,7 +128,7 @@
       if (!visible || now - last < (interactive ? 33 : 66)) return;
       const dt = last ? Math.min(0.2, (now - last) / 1000) : 0.066;
       last = now;
-      t += dt * speed;
+      t += dt * (speed ?? (variant === 'contours' ? 0.78 : 1));
       if (interactive) stepPointer(dt, now);
       draw();
     }

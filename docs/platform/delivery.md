@@ -15,12 +15,12 @@ Bump versions in **all** repos at once (template first).
 
 ```toml
 # Cargo.toml (workspace.dependencies)
-kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.11.0" }
+kronos-http = { git = "https://github.com/Aelytud/KronosUI", tag = "v0.11.1" }
 ```
 
 ```json
 // web/package.json
-"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.11.0/aelytud-kronos-ui-0.11.0.tgz"
+"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.11.1/aelytud-kronos-ui-0.11.1.tgz"
 ```
 
 Both are public: builds (CI, Docker) need no registry token.
