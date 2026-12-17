@@ -37,6 +37,7 @@ const WASD: Record<string, Dir> = { w: 'up', s: 'down', a: 'left', d: 'right' };
 
 const FOCUSABLE = [
   'a[href]',
+  'summary',
   'button:not([disabled])',
   'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
@@ -60,7 +61,7 @@ function ownsArrows(el: Element | null): boolean {
   for (let n: Element | null = el; n; n = n.parentElement) {
     if (n.getAttribute('data-nav') === 'off') return true;
     const role = n.getAttribute('role');
-    if (role && OWN_ARROWS.has(role)) return true;
+    if (role && OWN_ARROWS.has(role) && !n.hasAttribute('data-nav-spatial')) return true;
     if (n instanceof HTMLInputElement && n.type === 'range') return true;
   }
   return false;
@@ -73,7 +74,7 @@ function scope(): ParentNode {
 }
 
 function visible(el: HTMLElement): boolean {
-  if (el.closest('[inert], [aria-hidden="true"]')) return false;
+  if (el.matches(':disabled, [aria-disabled="true"]') || el.closest('[inert], [aria-hidden="true"]')) return false;
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   const st = getComputedStyle(el);
