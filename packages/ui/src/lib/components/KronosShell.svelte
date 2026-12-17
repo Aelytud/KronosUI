@@ -598,7 +598,19 @@
               items={accountItems}
             />
           {/if}
-          <!-- Theme and collapse live in the account menu: the foot is one control. -->
+          {#if collapsible}
+            <Tooltip label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} shortcut="mod+b" side="right">
+              <button
+                type="button"
+                class="u-sidebar-trigger"
+                aria-label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-expanded={!effCollapsed}
+                onclick={() => setCollapsed(!effCollapsed)}
+              >
+                <Icon name="panel-left" size={16} />
+              </button>
+            </Tooltip>
+          {/if}
         </div>
       {/snippet}
     </Sidebar>

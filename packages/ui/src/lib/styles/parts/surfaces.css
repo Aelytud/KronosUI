@@ -578,7 +578,9 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-app-mark.has-img { padding: 6px; }
 .u-app-letters { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-muted); }
 .u-app-tile.is-lg .u-app-letters { font-size: 16px; }
-.u-app-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 28px; }
+.u-app-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.u-app-tile:has(.u-app-tools) .u-app-text { padding-right: 36px; }
+.u-app-tile:has(.u-app-tools > :nth-child(2)) .u-app-text { padding-right: 68px; }
 .u-app-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-app-title-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .u-app-name .u-app-ext { color: var(--ink-subtle); opacity: 0; transform: translate(-2px, 2px); transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-out); }

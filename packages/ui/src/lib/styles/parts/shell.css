@@ -735,13 +735,40 @@ button.u-topbar-crumb.is-current {
 .u-acct-swatch i::after { content: ""; position: absolute; left: 6px; top: 6px; width: 40%; height: 4px; border-radius: 2px; }
 .u-acct-swatch[data-swatch="true-dark"] { background: #030303; }
 .u-acct-swatch[data-swatch="true-dark"] i { background: #181818; }
-.u-acct-swatch[data-swatch="true-dark"] i::after { background: #4a8dff; }
+.u-acct-swatch[data-swatch="true-dark"] i::after { background: #f6821f; }
 .u-acct-swatch[data-swatch="dark"] { background: #131416; }
 .u-acct-swatch[data-swatch="dark"] i { background: #282b2f; }
-.u-acct-swatch[data-swatch="dark"] i::after { background: #4797ff; }
+.u-acct-swatch[data-swatch="dark"] i::after { background: #f6821f; }
 .u-acct-swatch[data-swatch="light"] { background: #eeeeee; }
 .u-acct-swatch[data-swatch="light"] i { background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
-.u-acct-swatch[data-swatch="light"] i::after { background: #056dff; }
+.u-acct-swatch[data-swatch="light"] i::after { background: #e06c0b; }
+
+/* Standalone compact header theme picker button + 3-theme popover. */
+.u-theme-menu { position: relative; display: inline-flex; }
+.u-theme-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.u-theme-menu-btn:hover, .u-theme-menu-btn.is-open { background: var(--bg-200); color: var(--ink); }
+.u-theme-menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.u-theme-menu-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 80;
+  width: 248px;
+  padding: 6px;
+}
+.u-theme-menu-pop.is-end { right: 0; transform-origin: top right; }
+.u-theme-menu-pop.is-start { left: 0; transform-origin: top left; }
 
 /* Collapsed rail: avatar only, the expand button stacks above it. */
 /* Anchored left in both states, so the trigger stays put while the sidebar animates. */

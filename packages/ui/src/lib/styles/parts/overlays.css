@@ -205,6 +205,7 @@
 
 /* ---------- tooltip (Kumo: base bg, hairline outline, arrow, scale-in) ---------- */
 .u-tooltip-pop {
+  z-index: 9000;
   gap: 8px;
   padding: 6px 10px;
   border-radius: 6px;

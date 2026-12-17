@@ -100,6 +100,7 @@ export { default as Steps } from './components/Steps.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
 export { default as LogView } from './components/LogView.svelte';
 export { default as ThemePicker } from './components/ThemePicker.svelte';
+export { default as ThemeMenu } from './components/ThemeMenu.svelte';
 export { default as KpiStrip } from './components/KpiStrip.svelte';
 export { default as AreaChart } from './components/AreaChart.svelte';
 export { default as BarChart } from './components/BarChart.svelte';

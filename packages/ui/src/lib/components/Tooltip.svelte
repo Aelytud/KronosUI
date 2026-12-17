@@ -26,6 +26,17 @@
     children
   }: Props = $props();
 
+  function portal(node: HTMLElement): { destroy: () => void } {
+    if (typeof document !== 'undefined') {
+      document.body.appendChild(node);
+    }
+    return {
+      destroy() {
+        node.remove();
+      }
+    };
+  }
+
   let wrapper = $state<HTMLSpanElement | null>(null);
   let hovering = $state(false);
   let coords = $state<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -118,6 +129,7 @@
 
 {#if isVisible}
   <span
+    use:portal
     role="tooltip"
     bind:this={popEl}
     class={['u-tooltip-pop', `is-${flipped ? 'bottom' : side}`].join(' ')}

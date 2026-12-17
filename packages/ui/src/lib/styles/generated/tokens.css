@@ -95,14 +95,14 @@
   --line-strong: #42474d;
   --control-border: #737c87;
   --control-border-hover: #99a0a8;
-  --control-border-active: #4797ff;
+  --control-border-active: #a8b0ba;
   --ink: #f9fafa;
   --ink-muted: #b7bcc2;
   --ink-subtle: #99a0a8;
   --inverse: #4797ff;
   --on-inverse: #ffffff;
-  --accent: #4797ff;
-  --on-accent: #ffffff;
+  --accent: #f6821f;
+  --on-accent: #1a0d00;
   --success: #37be5f;
   --warning: #e79913;
   --danger: #ee6368;
@@ -123,9 +123,9 @@
   --series-3: #fade2a;
   --series-4: #b877d9;
   --series-5: #ff9830;
-  --glow: #4797ff33;
+  --glow: #f6821f33;
   --highlight: #ffffff0a;
-  --focus: #0e69d8;
+  --focus: #e9e9e9;
   --shadow-pop: 0 12px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(249,250,250,0.08);
 }
 :root {

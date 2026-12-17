@@ -90,8 +90,8 @@
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       cw = ctx.measureText('M').width;
       ch = Math.round(cell * 1.18);
-      cols = Math.max(1, Math.floor(r.width / cw));
-      rows = Math.max(1, Math.floor(r.height / ch));
+      cols = Math.max(1, Math.ceil(r.width / cw) + 1);
+      rows = Math.max(1, Math.ceil(r.height / ch) + 1);
       canvas.width = Math.round(r.width * dpr);
       canvas.height = Math.round(r.height * dpr);
       canvas.style.width = `${r.width}px`;
