@@ -652,7 +652,7 @@
 <style>
   .ac-body {
     gap: var(--space-6);
-    padding-bottom: 96px;
+    padding-bottom: calc(var(--space-12) * 2);
   }
   .ac-tab {
     display: flex;
@@ -673,8 +673,8 @@
   .ac-hero {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding: 20px;
+    gap: var(--space-5);
+    padding: var(--space-5);
     border-radius: var(--radius-md);
     background: var(--bg-100);
     box-shadow: 0 0 0 1px var(--line-strong);
@@ -684,7 +684,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .ac-hero-name {
     margin: 0;
@@ -695,14 +695,14 @@
   }
   .ac-hero-line {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     font-size: 14px;
     color: var(--ink-muted);
   }
   .ac-hero-groups {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-size: 13px;
     color: var(--ink-muted);
   }
@@ -713,7 +713,7 @@
   .ac-scope {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-family: var(--font-mono);
     font-size: 13px;
     color: var(--ink);
@@ -730,7 +730,7 @@
   .ac-locked {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     color: var(--ink);
   }
   .ac-locked :global(.u-icon) {
@@ -748,8 +748,8 @@
   .ac-groups li {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-4);
   }
   .ac-groups li + li {
     border-top: 1px solid var(--line);
@@ -779,9 +779,9 @@
   .ac-check {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 4px 20px;
+    gap: var(--space-1) var(--space-5);
     align-items: center;
-    padding: 20px;
+    padding: var(--space-5);
     border-radius: var(--radius-md);
     background: var(--bg-100);
     box-shadow: 0 0 0 1px var(--line-strong);
@@ -830,7 +830,7 @@
   .ac-check-list {
     grid-column: 1 / -1;
     list-style: none;
-    margin: 12px 0 0;
+    margin: var(--space-3) 0 0;
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -838,8 +838,8 @@
   .ac-check-list li {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
     border-top: 1px solid var(--line);
   }
   .ac-check-list :global(.ac-check-icon) {
@@ -862,8 +862,8 @@
   .ac-list li {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
     transition: background-color var(--dur-1) var(--ease-out);
   }
   .ac-list li + li {
@@ -883,7 +883,7 @@
   .ac-list-title {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .ac-list-actions {
     display: flex;
@@ -901,8 +901,8 @@
     font-weight: 500;
     color: var(--ink);
     height: 26px;
-    padding: 0 8px;
-    margin-left: -8px;
+    padding: 0 var(--space-2);
+    margin-left: calc(-1 * var(--space-2));
     border: 0;
     border-radius: var(--radius-sm);
     background: var(--bg-000);
@@ -925,28 +925,28 @@
   .ac-secret {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .ac-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 40px 16px;
+    gap: var(--space-3);
+    padding: var(--space-8) var(--space-4);
     color: var(--ink-muted);
   }
   .ac-empty p {
     margin: 0;
   }
   .ac-foot {
-    margin: -16px 0 0;
+    margin: calc(-1 * var(--space-4)) 0 0;
     font-size: 13px;
     color: var(--ink-muted);
   }
   .ac-warn {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
     font-size: 13px;
     color: var(--warning);
@@ -959,12 +959,12 @@
     z-index: 20;
     align-self: center;
     width: min(560px, calc(100% - 48px));
-    margin-top: -72px;
+    margin-top: calc(-1 * calc(var(--space-8) * 2));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 8px 8px 8px 16px;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: 999px;
     background: var(--bg-200);
     box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-pop, 0 12px 32px rgb(0 0 0 / 0.35));
@@ -973,26 +973,26 @@
   .ac-savebar > span:first-child {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     color: var(--ink);
   }
   .ac-savebar-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
   }
 
   /* Passkey dialog */
   .ac-pk-kinds {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .ac-pk-kinds button {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    padding: 12px;
+    gap: var(--space-1);
+    padding: var(--space-3);
     border: 0;
     border-radius: var(--radius-md);
     background: var(--bg-100);
@@ -1010,15 +1010,15 @@
     box-shadow: inset 0 0 0 1.5px var(--inverse), 0 0 0 3px color-mix(in srgb, var(--inverse) 20%, transparent);
   }
   .ac-pk-kinds button :global(.u-icon) {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
     color: var(--ink-muted);
   }
   .ac-ceremony {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 20px 0 8px;
+    gap: var(--space-2);
+    padding: var(--space-5) 0 var(--space-2);
     text-align: center;
   }
   .ac-ceremony-mark {
@@ -1027,7 +1027,7 @@
     place-items: center;
     width: 56px;
     height: 56px;
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
     border-radius: 50%;
     background: color-mix(in srgb, var(--inverse) 14%, var(--bg-100));
     color: var(--inverse);
@@ -1073,9 +1073,9 @@
   .ac-codes {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px 24px;
+    gap: var(--space-2) var(--space-6);
     margin: 0;
-    padding: 14px 16px;
+    padding: var(--space-4) var(--space-4);
     list-style: none;
     border-radius: var(--radius-md);
     background: var(--bg-000);
@@ -1086,7 +1086,7 @@
   }
   .ac-codes li {
     display: flex;
-    gap: 10px;
+    gap: var(--space-3);
     animation: ac-code-in 260ms var(--ease-out) both;
     animation-delay: calc(var(--i) * 25ms);
   }
@@ -1104,7 +1104,7 @@
   .ac-codes-tools {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   @media (prefers-reduced-motion: reduce) {

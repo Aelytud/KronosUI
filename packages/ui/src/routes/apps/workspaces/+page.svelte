@@ -222,10 +222,10 @@
 
 <style>
   .ws-section + .ws-section {
-    margin-top: 36px;
+    margin-top: var(--space-8);
   }
   .ws-section h2 {
-    margin: 0 0 14px;
+    margin: 0 0 var(--space-4);
     font-size: 16px;
     font-weight: 600;
   }
@@ -233,8 +233,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
   .ws-cat h2 {
     margin: 0;
@@ -242,13 +242,13 @@
   .ws-sessions {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
+    gap: var(--space-4);
   }
   .ws-view-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
   }
   .ws-view-name {
     font-size: 15px;
@@ -275,9 +275,9 @@
   .ws-window-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     height: 34px;
-    padding: 0 12px;
+    padding: 0 var(--space-3);
     background: rgb(255 255 255 / 0.05);
     color: rgb(255 255 255 / 0.7);
     font-size: 12px;
@@ -289,14 +289,14 @@
     background: rgb(255 255 255 / 0.18);
   }
   .ws-window-bar span {
-    margin-left: 8px;
+    margin-left: var(--space-2);
   }
   .ws-window-body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 80px 24px;
+    gap: var(--space-3);
+    padding: calc(var(--space-12) + var(--space-8)) var(--space-6);
     color: rgb(255 255 255 / 0.6);
     font-size: 14px;
   }

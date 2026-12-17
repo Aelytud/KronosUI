@@ -190,7 +190,7 @@
     display: grid;
     grid-template-columns: minmax(0, 640px) minmax(320px, 1fr);
     gap: var(--space-8);
-    padding: 8px var(--s-gutter, 32px) var(--space-8);
+    padding: var(--space-2) var(--s-gutter, 32px) var(--space-8);
     align-items: start;
   }
   @media (max-width: 1100px) {

@@ -11,6 +11,7 @@
     description?: string;
     open?: boolean;
     side?: 'right' | 'left';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
     width?: string;
     onclose?: () => void;
     /** Right side of the header, next to the close button. */
@@ -19,17 +20,27 @@
     children?: Snippet;
   }
 
+  const SIZE_WIDTH: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
+    sm: 'var(--drawer-sm)',
+    md: 'var(--drawer-md)',
+    lg: 'var(--drawer-lg)',
+    xl: 'var(--drawer-xl)'
+  };
+
   let {
     title,
     description,
     open = $bindable(false),
     side = 'right',
-    width = '480px',
+    size = 'md',
+    width,
     onclose,
     actions,
     footer,
     children
   }: Props = $props();
+
+  const resolvedWidth = $derived(width ?? SIZE_WIDTH[size]);
 
   function handleOpenChange(next: boolean): void {
     open = next;
@@ -40,7 +51,7 @@
 <BitsDialog.Root {open} onOpenChange={handleOpenChange}>
   <BitsDialog.Portal>
     <BitsDialog.Overlay class="u-drawer-scrim" />
-    <BitsDialog.Content class={`u-drawer is-${side}`} style={`--drawer-w: ${width}`}>
+    <BitsDialog.Content class={`u-drawer is-${side}`} style={`--drawer-w: ${resolvedWidth}`}>
       <header class="u-drawer-head">
         <div class="u-drawer-titles">
           <BitsDialog.Title class="u-drawer-title">{title}</BitsDialog.Title>

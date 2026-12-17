@@ -19,10 +19,10 @@
   let log = $state<string[]>([]);
 </script>
 
-<div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-  <div style="display: flex; gap: 8px; align-items: center;">
-    <h1 style="margin: 0; font-size: 18px;">DashboardGrid</h1>
-    <span style="flex: 1"></span>
+<div class="kit-dash">
+  <div class="kit-dash-head">
+    <h1 class="u-type-title">DashboardGrid</h1>
+    <span class="u-spacer"></span>
     <Button variant={editing ? 'primary' : 'secondary'} onclick={() => (editing = !editing)}>
       {editing ? 'Done' : 'Edit dashboard'}
     </Button>
@@ -42,3 +42,8 @@
   </DashboardGrid>
   <pre class="u-mono u-muted" data-testid="log">{log.join('\n')}</pre>
 </div>
+
+<style>
+  .kit-dash { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+  .kit-dash-head { display: flex; gap: var(--space-2); align-items: center; }
+</style>

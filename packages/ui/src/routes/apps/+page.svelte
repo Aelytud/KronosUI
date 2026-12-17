@@ -268,9 +268,9 @@
   .ap-bar {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     height: 64px;
-    padding: 0 28px;
+    padding: 0 var(--space-6);
   }
   .ap-spacer {
     flex: 1;
@@ -281,8 +281,8 @@
   .ap-me {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 10px 4px 4px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
     border-radius: 999px;
     color: var(--ink);
     font-size: 13px;
@@ -296,14 +296,14 @@
   .ap-main {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 24px 28px 64px;
+    padding: var(--space-6) var(--space-6) calc(var(--space-8) * 2);
   }
   .ap-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 40px 0 36px;
+    padding: var(--space-8) 0 var(--space-8);
   }
   .ap-hero h1 {
     margin: 0;
@@ -313,18 +313,18 @@
     letter-spacing: -0.03em;
   }
   .ap-hero > p {
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
     font-size: 15px;
     color: var(--ink-muted);
   }
   .ap-search {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     width: min(560px, 100%);
     height: 52px;
-    margin-top: 28px;
-    padding: 0 14px 0 18px;
+    margin-top: var(--space-6);
+    padding: 0 var(--space-4) 0 var(--space-5);
     border-radius: 14px;
     background: var(--bg-100);
     box-shadow: 0 0 0 1px var(--line-strong), 0 18px 40px -24px rgb(0 0 0 / 0.55);
@@ -374,18 +374,18 @@
     color: var(--ink);
   }
   .ap-hint {
-    margin: 10px 0 0;
+    margin: var(--space-3) 0 0;
     font-size: 13px;
     color: var(--ink-muted);
   }
   .ap-section {
-    margin-top: 32px;
+    margin-top: var(--space-8);
   }
   .ap-section h2 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 14px;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
     font-size: 14px;
     font-weight: 600;
     color: var(--ink);
@@ -397,29 +397,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
   .ap-groups h2 {
     margin: 0;
   }
   .ap-group + .ap-group {
-    margin-top: 24px;
+    margin-top: var(--space-6);
   }
   .ap-group h3 {
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
     font-size: 12px;
     font-weight: 500;
     letter-spacing: 0.02em;
     color: var(--ink-muted);
   }
   .ap-empty {
-    padding: 48px 0;
+    padding: var(--space-12) 0;
     text-align: center;
     color: var(--ink-muted);
   }
   .ap-foot {
-    padding: 0 28px 28px;
+    padding: 0 var(--space-6) var(--space-6);
     text-align: center;
     font-size: 12px;
     color: var(--ink-subtle);

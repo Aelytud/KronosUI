@@ -32,72 +32,155 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
+const SPACING_PROP_RE =
+  /\b(?:row-gap|column-gap|gap|padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?)\s*:\s*([^;}{]+)/gi;
+
+function hasRawSpacingPx(cssLine: string): boolean {
+  SPACING_PROP_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = SPACING_PROP_RE.exec(cssLine)) !== null) {
+    const val = m[1] ?? '';
+    // Strip var(--foo, 32px) fallback values before checking for raw pixel literals.
+    const withoutVars = val.replace(/var\([^)]*\)/g, '');
+    if (/(?<![\w-])(?:[3-9]|[1-9]\d+)px\b/.test(withoutVars)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function lintFile(filePath: string): Violation[] {
   const content = fs.readFileSync(filePath, 'utf8');
   const lines = content.split(/\r?\n/);
   const violations: Violation[] = [];
   const ext = path.extname(filePath);
 
+  let inStyle = false;
+  let inScript = false;
+
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? '';
     const prev = i > 0 ? (lines[i - 1] ?? '') : '';
-    if (prev.includes('kronos-lint-disable-next-line') || line.includes('kronos-lint-disable-line')) {
-      continue;
+
+    if (ext === '.svelte') {
+      if (/<style\b/i.test(line)) inStyle = true;
+      if (/<script\b/i.test(line)) inScript = true;
     }
 
-    if (/transition\s*:\s*all\b/i.test(line)) {
-      violations.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'no-transition-all',
-        snippet: line.trim()
-      });
-    }
+    const disabled =
+      prev.includes('kronos-lint-disable-next-line') || line.includes('kronos-lint-disable-line');
 
-    if (/\buppercase\b|\btracking-(?:tighter|tight|normal|wide|wider|widest|\[)/.test(line)) {
-      // Allow CSS text-transform: capitalize or string data; flag Tailwind classes / CSS uppercase
-      if (/class=|text-transform\s*:\s*uppercase/.test(line) || (ext === '.svelte' && /["'` ][a-z0-9-: ]*\b(uppercase|tracking-)/.test(line))) {
+    if (!disabled) {
+      if (/transition\s*:\s*all\b/i.test(line)) {
         violations.push({
           file: filePath,
           line: i + 1,
-          rule: 'no-uppercase-or-tracking',
+          rule: 'no-transition-all',
+          snippet: line.trim()
+        });
+      }
+
+      if (/\buppercase\b|\btracking-(?:tighter|tight|normal|wide|wider|widest|\[)/.test(line)) {
+        if (
+          /class=|text-transform\s*:\s*uppercase/.test(line) ||
+          (ext === '.svelte' && /["'` ][a-z0-9-: ]*\b(uppercase|tracking-)/.test(line))
+        ) {
+          violations.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'no-uppercase-or-tracking',
+            snippet: line.trim()
+          });
+        }
+      }
+
+      if (ext === '.css' && /outline\s*:\s*(?:none|0)\b/.test(line) && !/focus-visible/.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'no-outline-none',
+          snippet: line.trim()
+        });
+      }
+
+      const zMatch = line.match(/z-index\s*:\s*(\d+)/);
+      if (zMatch && zMatch[1] && Number(zMatch[1]) > 50) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'max-z-index-50',
+          snippet: line.trim()
+        });
+      }
+
+      if (
+        (ext === '.css' || ext === '.svelte') &&
+        /(?<!&)#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(line) &&
+        !/<!doctype|xmlns|url\(|href=|#__|\bid=/.test(line)
+      ) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'no-raw-hex',
+          snippet: line.trim()
+        });
+      }
+
+      if (/\b(?:KpiStrip|KpiItem)\b|\.u-kpis?\b/.test(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'no-banned-kpi-strip',
+          snippet: line.trim()
+        });
+      }
+
+      if (ext === '.svelte' && !inStyle && !inScript) {
+        if (
+          /style\s*=\s*["'][^"']*(?:\b(?:row-gap|column-gap|gap|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|font-size)\s*:|display\s*:\s*(?:flex|grid))/.test(
+            line
+          )
+        ) {
+          violations.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'no-inline-layout-style',
+            snippet: line.trim()
+          });
+        }
+
+        if (/<details\b/i.test(line)) {
+          violations.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'no-native-details',
+            snippet: line.trim()
+          });
+        }
+
+        if (/<table\b/.test(line)) {
+          violations.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'no-raw-table-tag',
+            snippet: line.trim()
+          });
+        }
+      }
+
+      if ((ext === '.css' || (ext === '.svelte' && inStyle)) && hasRawSpacingPx(line)) {
+        violations.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'no-raw-spacing-px',
           snippet: line.trim()
         });
       }
     }
 
-    if (ext === '.css' && /outline\s*:\s*(?:none|0)\b/.test(line) && !/focus-visible/.test(line)) {
-      violations.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'no-outline-none',
-        snippet: line.trim()
-      });
-    }
-
-    const zMatch = line.match(/z-index\s*:\s*(\d+)/);
-    if (zMatch && zMatch[1] && Number(zMatch[1]) > 50) {
-      violations.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'max-z-index-50',
-        snippet: line.trim()
-      });
-    }
-
-    // Disallow raw hex colors in app styles/components (tokens.json/tokens.css are outside app src)
-    if (
-      (ext === '.css' || ext === '.svelte') &&
-      // (?<!&) skips numeric HTML entities such as &#160; (a non-breaking space).
-      /(?<!&)#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(line) &&
-      !/<!doctype|xmlns|url\(|href=|#__|\bid=/.test(line)
-    ) {
-      violations.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'no-raw-hex',
-        snippet: line.trim()
-      });
+    if (ext === '.svelte') {
+      if (/<\/style>/i.test(line)) inStyle = false;
+      if (/<\/script>/i.test(line)) inScript = false;
     }
   }
 

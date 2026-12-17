@@ -15,6 +15,7 @@
     tabs?: TabItem[];
     activeTab?: string;
     ontabchange?: (value: string) => void;
+    status?: Snippet;
     actions?: Snippet;
   }
 
@@ -27,6 +28,7 @@
     tabs,
     activeTab = $bindable(),
     ontabchange,
+    status,
     actions
   }: Props = $props();
 
@@ -41,7 +43,10 @@
   {/if}
   <div class="u-page-head-row">
     <div class="u-page-head-text">
-      <h1 class="u-page-title" title={description}>{title}</h1>
+      <div class="u-page-title-row">
+        <h1 class="u-page-title" title={description}>{title}</h1>
+        {#if status}{@render status()}{/if}
+      </div>
       {#if meta && meta.length > 0}
         <Meta items={meta} {loading} />
       {/if}

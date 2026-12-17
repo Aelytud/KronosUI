@@ -437,8 +437,8 @@
   .hm-todo header {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 16px 16px 14px 20px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
   }
   .hm-todo header > div {
     flex: 1;
@@ -462,7 +462,7 @@
     border-radius: 6px;
   }
   .hm-todo :global(.u-lskel) {
-    padding: 0 20px 8px;
+    padding: 0 var(--space-5) var(--space-2);
   }
   .hm-todo-mark {
     display: grid;
@@ -485,9 +485,9 @@
     display: grid;
     grid-template-columns: 80px minmax(0, 1fr) auto 120px;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-4);
     min-height: 52px;
-    padding: 6px 16px 6px 20px;
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
     border-top: 1px solid var(--line);
     transition: background-color var(--dur-1) var(--ease-out);
   }
@@ -497,7 +497,7 @@
   .hm-todo-text {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: var(--space-3);
     min-width: 0;
     color: var(--ink);
     text-decoration: none;
@@ -532,7 +532,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: var(--space-2);
     width: 100%;
     height: 38px;
     border: 0;
@@ -553,7 +553,7 @@
   .hm-tiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: var(--space-4);
   }
   @media (max-width: 1100px) {
     .hm-tiles {

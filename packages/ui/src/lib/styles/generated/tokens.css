@@ -133,6 +133,7 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
@@ -146,7 +147,23 @@
   --control-md: 32px;
   --row: 44px;
   --statusline: 24px;
+  --drawer-sm: 420px;
+  --drawer-md: 520px;
+  --drawer-lg: 720px;
+  --drawer-xl: 900px;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
   --font-figure: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
 }
+.u-type-display { font-family: var(--font-sans); font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
+.u-type-title { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.u-type-figure-lg { font-family: var(--font-figure); font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.u-type-figure { font-family: var(--font-figure); font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.u-type-figure-sm { font-family: var(--font-figure); font-size: 18px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.u-type-heading { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.u-type-body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.u-type-body-strong { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
+.u-type-small { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; }
+.u-type-label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.u-type-code { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 400; }
+.u-type-mono-sm { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; }

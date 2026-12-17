@@ -27,7 +27,7 @@
     min-height: 100vh;
     display: grid;
     place-items: center;
-    padding: 24px;
+    padding: var(--space-6);
     background: var(--bg-000);
     overflow: hidden;
   }
@@ -35,7 +35,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: var(--space-4);
     max-width: 460px;
     text-align: center;
     animation: err-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -47,7 +47,7 @@
     font-weight: 500;
     letter-spacing: -0.04em;
     color: var(--ink-subtle);
-    margin-bottom: 6px;
+    margin-bottom: var(--space-2);
   }
   h1 {
     margin: 0;
@@ -69,8 +69,8 @@
   }
   .err-actions {
     display: flex;
-    gap: 8px;
-    margin-top: 8px;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
   }
   @keyframes err-in {
     from {

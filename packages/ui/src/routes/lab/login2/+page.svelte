@@ -104,35 +104,35 @@
   .si-grain { position: absolute; inset: 0; mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 30%, black 85%); }
   .si-name { position: absolute; left: -2vw; bottom: -4vw; font-size: 30vw; line-height: 0.8; font-weight: 700; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1px var(--line-strong); white-space: nowrap; pointer-events: none; user-select: none; }
 
-  .si-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 100vh; padding: 48px 16px 96px; }
+  .si-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-5); min-height: 100vh; padding: var(--space-12) var(--space-4) calc(var(--space-12) * 2); }
 
   /*
    * No grey box. The form stands on the page's own black; the backgrounds are already masked away
    * around it. Three ways to hold it: nothing at all, a black panel with a hairline and small
    * corners, or only four corner marks like a viewfinder.
    */
-  .si-card { position: relative; display: flex; flex-direction: column; gap: 20px; width: min(360px, 100%); }
-  .si-card.is-line { width: min(400px, 100%); padding: 36px 32px 32px; border-radius: 6px; background: var(--bg-000); box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 12px color-mix(in srgb, var(--bg-000) 70%, transparent); }
-  .si-card.is-marks { width: min(400px, 100%); padding: 40px 32px 32px; background: color-mix(in srgb, var(--bg-000) 85%, transparent); }
+  .si-card { position: relative; display: flex; flex-direction: column; gap: var(--space-5); width: min(360px, 100%); }
+  .si-card.is-line { width: min(400px, 100%); padding: var(--space-8) var(--space-8) var(--space-8); border-radius: 6px; background: var(--bg-000); box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 12px color-mix(in srgb, var(--bg-000) 70%, transparent); }
+  .si-card.is-marks { width: min(400px, 100%); padding: var(--space-8) var(--space-8) var(--space-8); background: color-mix(in srgb, var(--bg-000) 85%, transparent); }
   .si-mark { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink-subtle); pointer-events: none; }
   .si-mark.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
   .si-mark.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
   .si-mark.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
   .si-mark.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
-  .si-head { display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; text-align: center; }
-  .si-head h1 { margin: 20px 0 6px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .si-head { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-2); text-align: center; }
+  .si-head h1 { margin: var(--space-5) 0 var(--space-2); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; }
   .si-head p { margin: 0; max-width: 30ch; font-size: 14px; line-height: 21px; color: var(--ink-muted); }
 
-  .si-or { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-subtle); }
+  .si-or { display: flex; align-items: center; gap: var(--space-4); font-size: 13px; color: var(--ink-subtle); }
   .si-or::before, .si-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
-  .si-form { display: flex; flex-direction: column; gap: 14px; }
-  .si-error { display: flex; align-items: center; gap: 8px; margin: -2px 0 0; font-size: 13px; line-height: 18px; color: var(--danger); }
+  .si-form { display: flex; flex-direction: column; gap: var(--space-4); }
+  .si-error { display: flex; align-items: center; gap: var(--space-2); margin: -2px 0 0; font-size: 13px; line-height: 18px; color: var(--danger); }
 
   .si-help { margin: 0; font-size: 13px; color: var(--ink-subtle); }
 
-  .lab-switch { position: fixed; bottom: 12px; left: 50%; translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 12px; background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong), 0 8px 24px rgb(0 0 0 / 0.3); font-size: 13px; }
-  .lab-switch-home { display: grid; place-items: center; height: 28px; padding: 0 10px; border-radius: 8px; color: var(--ink-muted); text-decoration: none; }
+  .lab-switch { position: fixed; bottom: 12px; left: 50%; translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); border-radius: 12px; background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong), 0 8px 24px rgb(0 0 0 / 0.3); font-size: 13px; }
+  .lab-switch-home { display: grid; place-items: center; height: 28px; padding: 0 var(--space-3); border-radius: 8px; color: var(--ink-muted); text-decoration: none; }
   .lab-switch-home:hover { background: var(--bg-200); color: var(--ink); }
 </style>

@@ -131,7 +131,7 @@
   .lg-side {
     display: flex;
     flex-direction: column;
-    padding: 28px 32px 22px;
+    padding: var(--space-6) var(--space-8) var(--space-6);
     background: var(--bg-100);
     animation: lg-fade 400ms var(--ease-out) both;
   }
@@ -157,11 +157,11 @@
 
   .lg-logo {
     display: inline-flex;
-    margin-bottom: 28px;
+    margin-bottom: var(--space-6);
     color: var(--ink);
   }
   .lg-h {
-    margin: 0 0 28px;
+    margin: 0 0 var(--space-6);
     font-size: 24px;
     line-height: 30px;
     font-weight: 600;
@@ -173,24 +173,24 @@
   .lg-alts {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
     width: 100%;
     text-align: left;
   }
   .lg-alts {
-    gap: 10px;
+    gap: var(--space-3);
   }
   /* Every way in has the same height and width. */
   .lg-main :global(.u-btn) {
     height: 38px;
   }
   .lg-form :global(.u-btn) {
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
   .lg-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .lg-label {
     display: flex;
@@ -215,9 +215,9 @@
   .lg-or {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     width: 100%;
-    margin: 20px 0;
+    margin: var(--space-5) 0;
     font-size: 11px;
     color: var(--ink-subtle);
   }
@@ -235,7 +235,7 @@
   .lg-foot {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-3);
     font-size: 11px;
     color: var(--ink-subtle);
   }

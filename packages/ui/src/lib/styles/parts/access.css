@@ -189,3 +189,12 @@
 }
 
 .u-access-head-acts { display: flex; align-items: center; gap: 2px; margin-right: -8px; }
+
+/* ---------- ResourceAccess ---------- */
+.u-ra-intro { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.u-ra-principal { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.u-ra-desc { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.u-ra-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+.u-ra-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.u-ra-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.u-ra-checks { display: flex; flex-direction: column; gap: var(--space-2); }

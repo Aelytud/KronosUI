@@ -400,7 +400,7 @@
   .topo-stage {
     flex: 1;
     min-height: 0;
-    padding: 4px 24px 20px;
+    padding: var(--space-1) var(--space-6) var(--space-5);
     display: flex;
     flex-direction: column;
     overflow: hidden;

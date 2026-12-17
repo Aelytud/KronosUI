@@ -19,6 +19,20 @@ interface FlatToken {
   usage?: string;
 }
 
+interface TypeStyle {
+  name: string;
+  fontSize: string;
+  lineHeight: string;
+  fontWeight: number;
+  letterSpacing?: string;
+}
+
+interface TypeGroup {
+  name: string;
+  family: string;
+  styles: TypeStyle[];
+}
+
 interface TokensJson {
   name: string;
   version: number;
@@ -28,6 +42,7 @@ interface TokensJson {
   };
   type: {
     families: Record<string, string>;
+    groups?: TypeGroup[];
   };
   spacing: { tokens: FlatToken[] };
   radius: { tokens: FlatToken[] };
@@ -86,6 +101,25 @@ function main(): void {
   ].join('\n');
 
   cssLines.push(`:root {\n${rootFlatVars}\n}`);
+
+  if (tokens.type.groups) {
+    const typeClasses: string[] = [];
+    for (const group of tokens.type.groups) {
+      for (const s of group.styles) {
+        const props = [
+          `font-family: var(--font-${group.family})`,
+          `font-size: ${s.fontSize}`,
+          `line-height: ${s.lineHeight}`,
+          `font-weight: ${s.fontWeight}`,
+          ...(s.letterSpacing ? [`letter-spacing: ${s.letterSpacing}`] : []),
+          ...(group.family === 'figure' ? ['font-variant-numeric: tabular-nums'] : [])
+        ];
+        typeClasses.push(`.u-type-${s.name} { ${props.join('; ')}; }`);
+      }
+    }
+    cssLines.push(typeClasses.join('\n'));
+  }
+
   fs.writeFileSync(path.join(outDir, 'tokens.css'), `${cssLines.join('\n')}\n`, 'utf8');
 
   // 2. Generate src/lib/styles/generated/tailwind.css

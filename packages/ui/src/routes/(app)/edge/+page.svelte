@@ -4,7 +4,7 @@
     BarChart,
     BarList,
     ErrorState,
-    KpiStrip,
+    MetricList,
     PageHeader,
     Panel,
     Table,
@@ -69,10 +69,10 @@
     </div>
   {:else}
     <div class="u-board">
-      <Panel title="Summary" pill={RANGE_LABEL[db.range]} aside={t ? `${RANGE_PERIOD[db.range].replace('vs ', 'Compared with the ')}` : undefined} loading={q.refreshing} flush>
+      <Panel title="Summary" pill={RANGE_LABEL[db.range]} aside={t ? `${RANGE_PERIOD[db.range].replace('vs ', 'Compared with the ')}` : undefined} loading={q.refreshing}>
         {#if t}
-          <KpiStrip
-            loading={q.loading}
+          <MetricList
+            label="Traffic summary"
             items={[
               { label: 'Requests', value: count(t.totals.requests), delta: delta(t.totals.requests, t.totals.prev.requests), period },
               { label: 'Unique visitors', value: count(t.totals.uniqueVisitors), delta: delta(t.totals.uniqueVisitors, t.totals.prev.uniqueVisitors), period },
@@ -82,10 +82,9 @@
             ]}
           />
         {:else}
-          <KpiStrip
-            loading
-            sparklines={false}
-            items={['Requests', 'Unique visitors', 'Served from cache', 'Bandwidth', 'Threats stopped'].map((label) => ({ label, value: '' }))}
+          <MetricList
+            label="Traffic summary"
+            items={['Requests', 'Unique visitors', 'Served from cache', 'Bandwidth', 'Threats stopped'].map((label) => ({ label, value: '—' }))}
           />
         {/if}
       </Panel>

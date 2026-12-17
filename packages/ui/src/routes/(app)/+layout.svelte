@@ -302,9 +302,9 @@
   .tb-item {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     height: 30px;
-    padding: 0 8px;
+    padding: 0 var(--space-2);
     border-radius: 6px;
     font-size: 13px;
     color: var(--ink-muted);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Tone } from '../platform/types.js';
+
   interface Props {
     value: number;
     max?: number;
@@ -7,6 +9,7 @@
     label: string;
     size?: number;
     stroke?: number;
+    tone?: Tone;
   }
 
   let {
@@ -16,7 +19,8 @@
     sub,
     label,
     size = 112,
-    stroke = 8
+    stroke = 8,
+    tone
   }: Props = $props();
 
   const radius = $derived((size - stroke) / 2);
@@ -31,7 +35,7 @@
   const dash = $derived(`${((ready ? ratio : 0) * circumference).toFixed(2)} ${circumference.toFixed(2)}`);
 </script>
 
-<div class="u-donut" style:width="{size}px" style:height="{size}px" role="img" aria-label={label}>
+<div class="u-donut" style:width="{size}px" style:height="{size}px" style:--donut-c={tone ? `var(--${tone})` : undefined} role="img" aria-label={label}>
   <svg width={size} height={size} viewBox="0 0 {size} {size}">
     <circle
       class="u-donut-track"

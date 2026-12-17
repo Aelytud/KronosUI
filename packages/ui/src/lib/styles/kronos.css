@@ -354,14 +354,6 @@ a.u-crumb:hover { color: var(--ink); }
 .u-seg-item.is-on { background: var(--bg-300); color: var(--ink); font-weight: 500; box-shadow: inset 0 1px 0 var(--highlight); }
 
 /* ---------- figures ---------- */
-.u-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.u-kpi { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: var(--space-4) var(--space-6) var(--space-4) 0; }
-.u-kpi + .u-kpi { padding-left: var(--space-6); border-left: 1px solid var(--line); }
-.u-kpi-label { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
-.u-kpi-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 20px; }
-.u-kpi-value { font-family: var(--font-figure); font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.u-kpi-unit { color: inherit; font: inherit; letter-spacing: inherit; }
-.u-kpi-note { font-size: 13px; color: var(--ink-muted); }
 .u-figure-lg { font-family: var(--font-figure); font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .u-delta { font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .u-delta.is-good .u-delta-arrow { color: var(--success); }
@@ -447,7 +439,7 @@ a.u-crumb:hover { color: var(--ink); }
 .u-donut { position: relative; flex: none; }
 .u-donut svg { display: block; }
 .u-donut-track { fill: none; stroke: var(--data-track); }
-.u-donut-fill { fill: none; stroke: var(--data-1); stroke-linecap: butt; }
+.u-donut-fill { fill: none; stroke: var(--donut-c, var(--data-1)); stroke-linecap: butt; }
 .u-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .u-donut-value { font-family: var(--font-figure); font-size: 22px; line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .u-donut-sub { font-size: 13px; color: var(--ink-muted); }
@@ -915,7 +907,6 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 @keyframes u-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .u-table tr.is-skeleton td { height: 36px; }
 .u-table tr.is-skeleton td.is-num { text-align: right; }
-.u-kpi-skel { margin: 4px 0; }
 .u-chart-skel { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 26px; }
 .u-chart-skel-row { display: flex; align-items: center; gap: 10px; }
 .u-chart-skel-row > i { flex: 1; height: 1px; background: var(--line); }

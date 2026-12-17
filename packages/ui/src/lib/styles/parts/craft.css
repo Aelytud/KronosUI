@@ -46,7 +46,7 @@
 .u-sidebar-foot-row > .u-btn, .u-sidebar-foot-row > button:not(.u-acct-me) { width: var(--control-md); height: var(--control-md); }
 
 /* No capsules: chips, tags, counts and small floating buttons use the small radius. */
-.u-pill, .u-panel-pill, .u-filter-chip, .u-cell-tag, .u-nav-badge, .u-kpi-nodata, .u-nodata-pill, .u-logs-jump, .u-term-jump { border-radius: 6px; }
+.u-pill, .u-panel-pill, .u-filter-chip, .u-cell-tag, .u-nav-badge, .u-nodata-pill, .u-logs-jump, .u-term-jump { border-radius: 6px; }
 
 /* ---------- Motion polish ----------
    Short and light: things settle in rather than pop. Only opacity and translate/scale move, so

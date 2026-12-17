@@ -310,8 +310,8 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 20px;
+    gap: var(--space-6);
+    margin-bottom: var(--space-5);
   }
   .gs-head h1 {
     margin: 0;
@@ -322,27 +322,27 @@
   .gs-meta {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-top: 6px;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
     font-size: 13px;
     color: var(--ink-muted);
   }
   .gs-power {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .gs-body {
-    margin-top: 20px;
+    margin-top: var(--space-5);
   }
   .gs-console {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 16px;
+    gap: var(--space-4);
   }
   .gs-side {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .gs-gauge {
     display: grid;
@@ -351,7 +351,7 @@
   .gs-sched {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
     align-items: start;
   }
   .gs-sched-list {
@@ -360,14 +360,14 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .gs-sched-list button {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 2px 12px;
+    gap: 2px var(--space-3);
     width: 100%;
-    padding: 12px 14px;
+    padding: var(--space-3) var(--space-4);
     border: 0;
     border-radius: var(--radius-lg);
     background: var(--bg-100);
@@ -406,8 +406,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 20px;
-    padding-top: 16px;
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
     border-top: 1px solid var(--line);
   }
   @media (max-width: 1000px) {

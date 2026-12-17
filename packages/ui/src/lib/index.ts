@@ -7,7 +7,7 @@ export * from './platform/theme.svelte.js';
 export * from './platform/hotkeys.svelte.js';
 export * from './platform/keynav.js';
 export { keyboardActions } from './platform/keyboard.js';
-export { default as ResourceOverview } from './components/ResourceOverview.svelte';
+export { default as ResourceOverview, type ResourceItem } from './components/ResourceOverview.svelte';
 export { default as CapacityBar } from './components/CapacityBar.svelte';
 export * from './platform/toast.svelte.js';
 export * from './platform/apps.js';
@@ -80,6 +80,8 @@ export { default as WorkspaceSwitcher } from './components/WorkspaceSwitcher.sve
 export { default as UserRow } from './components/UserRow.svelte';
 export { default as StatusLine } from './components/StatusLine.svelte';
 export { default as PageHeader } from './components/PageHeader.svelte';
+export { default as PageLayout } from './components/PageLayout.svelte';
+export { default as StickySaveBar } from './components/StickySaveBar.svelte';
 export { default as Tabs } from './components/Tabs.svelte';
 export { default as Breadcrumbs } from './components/Breadcrumbs.svelte';
 export { default as Meta } from './components/Meta.svelte';
@@ -101,7 +103,6 @@ export { default as Timeline } from './components/Timeline.svelte';
 export { default as LogView } from './components/LogView.svelte';
 export { default as ThemePicker } from './components/ThemePicker.svelte';
 export { default as ThemeMenu } from './components/ThemeMenu.svelte';
-export { default as KpiStrip } from './components/KpiStrip.svelte';
 export { default as AreaChart } from './components/AreaChart.svelte';
 export { default as BarChart } from './components/BarChart.svelte';
 export { default as BarList } from './components/BarList.svelte';
@@ -169,7 +170,26 @@ export {
 // Access control (kronos-rbac)
 export { default as PermissionMatrix } from './components/PermissionMatrix.svelte';
 export { default as AccessManager } from './components/AccessManager.svelte';
+export {
+  default as ResourceAccess,
+  type AccessPrincipalKind,
+  type AccessPrincipalOption,
+  type AccessRolePreset,
+  type AccessScopeTarget,
+  type AccessExtraFlag,
+  type AccessGrantRow,
+  type AccessGrantPayload
+} from './components/ResourceAccess.svelte';
 export { default as ApiTokenManager } from './components/ApiTokenManager.svelte';
+export {
+  default as ClusterNodes,
+  type ClusterNode,
+  type ClusterNodeMetric,
+  type ClusterNodeWorkload,
+  type ClusterNodeHealth,
+  type ClusterResourceSummary,
+  type ClusterGpuPool
+} from './components/ClusterNodes.svelte';
 export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
 export {
   default as WidgetGrid,

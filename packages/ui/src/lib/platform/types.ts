@@ -324,27 +324,6 @@ export interface LogLine {
   msg: string;
 }
 
-export interface KpiItem {
-  label: string;
-  value: string | number;
-  unit?: string;
-  icon?: IconName | RailIconName;
-  color?: SemanticColor;
-  delta?: number;
-  goodWhen?: 'up' | 'down';
-  period?: string;
-  deltaUnit?: string;
-  digits?: number;
-  trend?: number[];
-  trendKind?: 'line' | 'bars';
-  trendMin?: number;
-  trendTarget?: number;
-  trendTone?: Tone;
-  note?: string;
-  /** Makes the stat cell a link. */
-  href?: string;
-}
-
 export interface BarListItem {
   label: string;
   value: number;

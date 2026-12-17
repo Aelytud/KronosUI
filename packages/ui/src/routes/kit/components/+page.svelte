@@ -66,8 +66,8 @@
 </script>
 
 <ToastViewport />
-<div style="padding: 24px; display: flex; flex-direction: column; gap: 24px; max-width: 1100px;">
-  <h1 style="margin: 0; font-size: 18px;">Kit components</h1>
+<div class="kit-wrap">
+  <h1 class="u-type-title">Kit components</h1>
 
   <Panel title="FilterBar + Table selection">
     <FilterBar
@@ -88,7 +88,7 @@
   </Panel>
 
   <Panel title="Inputs">
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="kit-inputs">
       <Combobox
         label="Entity"
         bind:value={entity}
@@ -135,7 +135,7 @@
         { label: 'Delete', danger: true, onSelect: () => pushToast({ title: 'Deleted', tone: 'danger' }) }
       ]}
     >
-      <div data-testid="ctx" style="padding: 24px; border-radius: 8px; background: var(--bg-200);" tabindex="0" role="button">
+      <div data-testid="ctx" class="kit-ctx" tabindex="0" role="button">
         Right-click me (or Shift+F10). <Status tone="success">Running</Status>
       </div>
     </ContextMenu>
@@ -161,3 +161,9 @@
     </Wizard>
   </Panel>
 </div>
+
+<style>
+  .kit-wrap { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); max-width: 1100px; }
+  .kit-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  .kit-ctx { padding: var(--space-6); border-radius: var(--radius-md); background: var(--bg-200); }
+</style>

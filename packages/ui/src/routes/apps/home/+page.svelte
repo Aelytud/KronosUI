@@ -230,29 +230,29 @@
   .hm-scenes {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 28px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
   }
   .hm-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 24px;
+    gap: var(--space-6);
     align-items: start;
-    margin-bottom: 24px;
+    margin-bottom: var(--space-6);
   }
   .hm-filter {
-    margin-bottom: 18px;
+    margin-bottom: var(--space-5);
   }
   .hm-rooms {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: var(--space-6);
   }
   .hm-room header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
   }
   .hm-room h2 {
     margin: 0;
@@ -262,31 +262,31 @@
   .hm-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
+    gap: var(--space-3);
   }
   .hm-side {
     position: sticky;
     top: 76px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
   }
   .hm-thermo {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-4);
   }
   .hm-stats {
     display: grid;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .hm-gauges {
     display: flex;
     justify-content: space-around;
   }
   .hm-detail p {
-    margin: 12px 0 0;
+    margin: var(--space-3) 0 0;
     font-size: 13px;
     color: var(--ink-muted);
   }
