@@ -52,7 +52,8 @@ export function pageTransition(nav: NavLike): void {
   if (typeof document === 'undefined' || reducedMotion()) return;
   if (!nav.from || !nav.to || nav.from.url.pathname === nav.to.url.pathname) return;
   void nav.complete.then(() => {
-    const el = document.querySelector<HTMLElement>('.u-main-row');
+    // The row itself carries the frame (background, edge) and must stand still.
+    const el = document.querySelector<HTMLElement>('.u-main-row .u-main-col') ?? document.querySelector<HTMLElement>('.u-main-row > *');
     if (!el) return;
     el.getAnimations().forEach((a) => a.cancel());
     el.animate(
