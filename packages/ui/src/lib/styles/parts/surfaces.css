@@ -46,6 +46,8 @@
 .u-page-tabbar .u-tabs { margin: 0; min-width: 0; }
 .u-page-tabbar .u-page-actions { margin-left: auto; }
 .u-page-head.has-tabs .u-page-head-row { padding: 32px var(--s-gutter) 0; }
+.u-page-head.has-tabs > .u-crumbs { margin: 0; padding: 32px var(--s-gutter) 8px; }
+.u-page-head.has-tabs > .u-crumbs + .u-page-head-row { padding-top: 0; }
 /* Section tabs under a page title: aligned to the gutter, with room below. */
 .u-page-head.has-tabs > .u-tabs { margin: 20px var(--s-gutter) 28px; }
 
@@ -437,6 +439,9 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-topo-controls .u-zoom:hover { background: var(--hover); color: var(--ink); }
 .u-topo-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .u-topo-world.is-easing { transition: none; } }
+
+/* A page without a header (a notice, an empty state) keeps the same top margin as a title. */
+.u-main-col > .u-main-body:first-child { padding-top: 32px; }
 
 /* Forms, settings and account pages: header and body share one readable column,
    so header actions line up with the cards below them. */
@@ -1064,10 +1069,10 @@ a.u-row:hover, button.u-row:hover { background: var(--s-tint); }
 .u-cn-meter-num { font-size: 13px; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .u-cn-meter.is-high .u-cn-meter-num strong { color: var(--warning); }
 .u-cn-uptime { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: 13px; }
-.u-cn-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: 12px; color: var(--ink-muted); }
+.u-cn-legend { display: flex; flex-wrap: wrap; align-items: center; margin-left: var(--space-2); gap: var(--space-1) var(--space-3); font-size: 12px; color: var(--ink-muted); }
 .u-cn-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .u-cn-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 2px; }
-.u-cn-legend i.is-primary { background: var(--accent); }
+.u-cn-legend i.is-primary { background: var(--data-1); }
 .u-cn-legend i.is-other { background: var(--ink-muted); }
 .u-cn-legend i.is-live { width: 2px; height: 10px; border-radius: 1px; background: var(--ink); }
 .u-cn-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }

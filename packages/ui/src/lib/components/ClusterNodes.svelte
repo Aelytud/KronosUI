@@ -267,7 +267,7 @@
   {#if !n.ready}
     <span class="u-muted">—</span>
   {:else if n.pods}
-    <span>{n.pods.used ?? 'N/A'}{#if n.pods.total}<span class="u-muted"> / {n.pods.total}</span>{/if}</span>
+    <span>{n.pods.used ?? 'N/A'}{#if n.pods.total}<span class="u-muted">&nbsp;/ {n.pods.total}</span>{/if}</span>
   {:else}
     <span class="u-muted">—</span>
   {/if}

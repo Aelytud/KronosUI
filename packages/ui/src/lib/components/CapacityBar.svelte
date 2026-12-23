@@ -21,7 +21,7 @@
 <style>
   .capacity { position: relative; display: flex; height: 6px; background: var(--bg-300); border-radius: 3px; }
   .compact { height: 4px; margin-top: 5px; }
-  .primary { background: var(--accent); border-radius: 3px 0 0 3px; }
+  .primary { background: var(--data-1); border-radius: 3px 0 0 3px; }
   .rest { background: var(--ink-muted); }
   .usage { position: absolute; inset-block: -3px; width: 2px; translate: -1px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1px var(--bg-100); }
   @media (prefers-reduced-motion: no-preference) { .primary, .rest { transition: width 300ms ease; } }

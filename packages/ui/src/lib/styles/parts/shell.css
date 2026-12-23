@@ -431,8 +431,8 @@
 }
 .u-sidebar-trigger {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: var(--control-md);
+  height: var(--control-md);
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -780,14 +780,14 @@ button.u-topbar-crumb.is-current {
 
 /* Account in the top bar: avatar only, popover drops down from the right. */
 .u-acct.is-topbar { flex: none; }
-.u-acct.is-topbar .u-acct-me { flex: none; width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
+.u-acct.is-topbar .u-acct-me { flex: none; width: var(--control-md); height: var(--control-md); padding: 0; justify-content: center; border-radius: 50%; }
 .u-acct.is-topbar .u-acct-me:hover .u-avatar, .u-acct.is-topbar.is-open .u-avatar { box-shadow: 0 0 0 2px var(--bg-000), 0 0 0 3.5px var(--ink-subtle); }
 .u-acct.is-topbar .u-avatar { transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
 .u-acct.is-topbar .u-acct-pop { left: auto; right: 0; bottom: auto; top: calc(100% + 8px); width: 264px; transform-origin: top right; }
 
 /* ---------- Notifications (top bar) ---------- */
 .u-notif { position: relative; flex: none; }
-.u-notif-bell { display: inline-flex; align-items: center; gap: 5px; height: 36px; min-width: 36px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.u-notif-bell { display: inline-flex; align-items: center; gap: 5px; height: var(--control-md); min-width: var(--control-md); padding: 0 7px; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
 .u-notif-bell:hover, .u-notif.is-open .u-notif-bell { background: var(--hover); color: var(--ink); }
 .u-notif-bell:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--focus); }
 .u-notif-bell.has-unread { color: var(--ink); }

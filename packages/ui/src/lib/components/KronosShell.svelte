@@ -247,7 +247,7 @@
   const collapsedNow = (): boolean => effCollapsed;
   const accountItems = $derived<MenuItem[]>([
     ...(onUserClick ? [{ label: 'Account', shortcut: 'g u', onSelect: onUserClick }] : []),
-    ...(accessHref ? [{ label: 'Access & Permissions', onSelect: () => follow(accessHref) }] : []),
+    ...(accessHref ? [{ label: 'Access & groups', onSelect: () => follow(accessHref) }] : []),
     ...(settingsHref ? [{ label: 'Settings', onSelect: () => follow(settingsHref) }] : []),
     ...(collapsible && !showTopbar ? [{ label: collapsedNow() ? 'Expand sidebar' : 'Collapse sidebar', shortcut: 'mod+b', onSelect: () => setCollapsed(!collapsedNow()) }] : []),
     ...(onSignOut ? [{ separator: true }, { label: 'Sign out', danger: true, onSelect: onSignOut }] : [])

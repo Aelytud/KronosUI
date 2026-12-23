@@ -125,7 +125,22 @@ body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--
 .u-perm-more .u-icon { transition: rotate 160ms ease; }
 .u-perm-more[aria-expanded="true"] .u-icon { rotate: 90deg; }
 .u-perm-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px 0 2px 18px; border-left: 1px solid var(--line); }
-@media (max-width: 720px) { .u-perm-area-row { flex-direction: column; align-items: stretch; } }
+@media (max-width: 720px) { .u-perm-area-row { flex-direction: column; align-items: stretch; } .u-perm-seg { align-self: flex-start; } }
+
+/* A notice with several lines: its word stays on the first one. */
+.u-callout { align-items: flex-start; padding-block: 13px; }
+.u-callout:has(.u-callout-action, .u-callout-close) { align-items: center; padding-block: 6px; }
+.u-callout-word { min-height: 21px; }
+@media (max-width: 720px) { .u-callout:not(:has(.u-callout-action, .u-callout-close)) { flex-direction: column; gap: 2px; } }
+
+/* An empty table on a phone: the message fits the screen, the column heads say nothing. */
+@media (max-width: 720px) { .u-table:has(.u-table-empty) { min-width: 0 !important; } .u-table:has(.u-table-empty) thead { display: none; } }
+
+/* A card with a table: room between the sentence and the table head. */
+.u-card-desc + :is(.u-table-wrap, .u-table-shell, .u-table-scroll, .u-table) { margin-top: 12px; }
+
+/* Filter bar on a phone: the search takes the row, the count follows below. */
+@media (max-width: 720px) { .u-filterbar-main { flex: 1 1 100%; } .u-filterbar-main > .u-field:first-child, .u-filterbar-search { flex: 1 1 160px; width: auto; } }
 
 /* Session cards: readable facts and full-size actions. */
 .u-session-name { font-size: 15px; }

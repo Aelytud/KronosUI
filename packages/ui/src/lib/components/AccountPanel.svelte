@@ -94,7 +94,7 @@
 <div bind:this={rootEl} class={['u-acct', top ? 'is-topbar' : collapsed ? 'is-collapsed' : 'is-attached', open ? 'is-open' : ''].filter(Boolean).join(' ')}>
   <Tooltip label={(collapsed || top) && !open ? name : undefined} side={top ? 'bottom' : 'right'} block={!top}>
     <button type="button" class="u-acct-me" aria-haspopup="menu" aria-expanded={open} aria-label={top ? `Account: ${name}` : undefined} onclick={toggle}>
-      <Avatar {name} {email} size={top ? 28 : 32} />
+      <Avatar {name} {email} size={32} />
       {#if !collapsed && !top}
         <span class="u-acct-text">
           <span class="u-acct-name">{name}</span>

@@ -33,11 +33,13 @@
   }: Props = $props();
 
   // Titles stay lean: the description is kept as the title's tooltip, not a second line.
-  const crumbs = $derived(breadcrumbs?.length === 1 && !breadcrumbs[0]?.href ? [] : (breadcrumbs ?? []));
+  // Crumbs that link nowhere only repeat the sidebar and push the title down: left out.
+  const crumbs = $derived(
+    breadcrumbs?.some((c, i) => c.href && (i < breadcrumbs.length - 1 || breadcrumbs.length === 1)) ? breadcrumbs : []
+  );
 </script>
 
 <header class={['u-page-head', tabs && tabs.length > 0 ? 'has-tabs' : ''].filter(Boolean).join(' ')}>
-  <!-- A lone crumb that links nowhere only repeats the nav: left out. -->
   {#if crumbs.length > 0}
     <Breadcrumbs items={crumbs} />
   {/if}
