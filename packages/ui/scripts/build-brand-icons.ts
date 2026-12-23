@@ -19,7 +19,7 @@ authentik keycloak vault tailscale wireguard cloudflare pihole adguard opnsense 
 homeassistant esphome zigbee2mqtt eclipsemosquitto mqtt frigate
 mariadb postgresql redis
 matrix element mastodon
-firefox googlechrome torbrowser ubuntu kalilinux vscodium jupyter blender gimp
+firefox googlechrome thunderbird torbrowser archlinux ubuntu kalilinux vscodium jupyter blender gimp krita inkscape audacity kdenlive filezilla
 steam counterstrike
 homepage homarr ansible terraform
 `.trim().split(/\s+/);
