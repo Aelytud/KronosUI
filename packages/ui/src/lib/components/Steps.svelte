@@ -15,6 +15,8 @@
      */
     numbered?: boolean;
     onselect?: (index: number) => void;
+    /** Colour of the progress, e.g. of the app that starts. */
+    tint?: string;
   }
 
   let {
@@ -24,7 +26,8 @@
     running = false,
     failed = false,
     numbered = false,
-    onselect
+    onselect,
+    tint
   }: Props = $props();
 </script>
 
@@ -48,7 +51,7 @@
 </ol>
 {:else}
 
-<ol class={['u-steps', vertical ? 'is-vertical' : ''].filter(Boolean).join(' ')}>
+<ol class={['u-steps', vertical ? 'is-vertical' : '', tint ? 'is-tinted' : ''].filter(Boolean).join(' ')} style:--step-c={tint}>
   {#each items as item, idx}
     {@const isDone = idx < current}
     {@const isCurrent = idx === current}

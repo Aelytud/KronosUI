@@ -38,6 +38,8 @@
   let { name, sub, email, collapsed = false, items = [], themes = true, settingsHref, placement = 'sidebar', onfold }: Props = $props();
   const top = $derived(placement === 'topbar');
 
+  const rows = $derived(items[0]?.separator ? items.slice(1) : items);
+
   let open = $state(false);
   let rootEl = $state<HTMLDivElement | null>(null);
   let popEl = $state<HTMLDivElement | null>(null);
@@ -158,9 +160,10 @@
             </button>
           {/each}
         </div>
+        {#if rows.length}<div class="u-menu-sep" role="separator"></div>{/if}
       {/if}
 
-      {#each items as item, i}
+      {#each rows as item, i}
         {#if item.separator}
           <div class="u-menu-sep" role="separator"></div>
         {:else if item.heading}

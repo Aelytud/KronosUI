@@ -18,3 +18,4 @@ The bell in the top bar. The unread count sits next to it as a number and the be
 | `settingsHref` | `string` | – | Link to notification settings, shown as a gear in the header. |
 | `onnavigate` | `(href: string) => void` | – | Follow an item's href; defaults to a plain navigation. |
 | `class` | `string` | `''` |  |
+- Entries run edge to edge with 16px padding. The actions of an entry take the place of its time on hover.

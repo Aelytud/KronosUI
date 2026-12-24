@@ -267,7 +267,7 @@
 }
 .u-seg-item.is-solo {
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .u-seg-thumb {
   position: absolute;
@@ -276,13 +276,13 @@
   left: 0;
   border-radius: 6px;
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: transform var(--dur-2) var(--ease-out), width var(--dur-2) var(--ease-out);
   pointer-events: none;
 }
 [data-theme="light"] .u-seg-thumb {
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 1px 2px rgb(0 0 0 / 0.06);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 1px 2px rgb(0 0 0 / 0.06);
 }
 .u-seg-thumb.is-first {
   transition: none;
@@ -744,3 +744,6 @@
 .key-guide p { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
 .key-guide kbd { font: 13px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
 .key-guide button { margin-top: 16px; padding: 7px 14px; border: 0; border-radius: 6px; background: var(--bg-200); color: inherit; cursor: pointer; }
+
+.u-field.is-large .u-input { height: 48px; gap: 12px; padding: 0 16px; border-radius: var(--radius-md); font-size: 17px; }
+.u-field.is-large .u-input > .u-icon { width: 20px; height: 20px; }

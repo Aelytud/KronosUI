@@ -11,5 +11,6 @@ Progress through a real sequence, drawn as a row of 3px segments, the same langu
 - `hint` under the label keeps what was chosen (“4 cores · 16 GB”); `detail` explains the current step in one line.
 - `vertical` for runbooks and restores: the segments stand on the left and grow with the text. Screen readers hear “done”, “current” or “failed” after each label.
 - Only for real sequences (create VM, restore, migration).
+- `tint` colours finished and current steps, for progress that belongs to one product. Danger keeps its own colour.
 
 Example: [`examples/Steps.html`](../../examples/Steps.html)

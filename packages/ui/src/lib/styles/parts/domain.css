@@ -698,3 +698,26 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 .u-trend-max { top: -2px; }
 .u-trend-min { bottom: -2px; }
 .u-trend-tip { position: absolute; top: -4px; transform: translateX(-50%); padding: 1px var(--space-2); border-radius: var(--radius-sm); background: var(--bg-300); color: var(--ink); font-size: 11.5px; white-space: nowrap; pointer-events: none; }
+
+.u-choice-card.has-art { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-content: center; padding: 8px 42px 8px 8px; }
+.has-art .u-choice-radio { position: absolute; top: 50%; right: 14px; translate: 0 -50%; }
+.has-art .u-choice-top { align-self: end; }
+.has-art .u-choice-desc { align-self: start; }
+.u-choice-art { grid-row: 1 / span 2; align-self: center; display: block; width: 56px; height: 40px; border-radius: 6px; overflow: hidden; }
+.has-art .u-choice-desc { -webkit-line-clamp: 1; }
+
+/* ---------- StartCard ---------- */
+.u-start { display: flex; flex-direction: column; gap: var(--space-6); width: 100%; padding: var(--space-6); border-radius: var(--radius-lg); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-start-head { display: flex; align-items: center; gap: var(--space-4); min-height: 44px; }
+.u-start-name { flex: 1; min-width: 0; }
+.u-start-name h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.u-start-name p { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.u-start-state { flex: none; }
+.u-start-clock { font-size: 14px; line-height: 20px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.u-start-events { max-height: 180px; overflow: auto; }
+.u-start-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.u-start-note { flex: 1 1 200px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.u-start-acts { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Rows dragged with the mouse (dragScroll). */
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }

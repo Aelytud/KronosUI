@@ -23,6 +23,7 @@
   import { reducedMotion } from '../platform/motion.js';
   import type { IconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
+  import Segmented from './Segmented.svelte';
   import Tooltip from './Tooltip.svelte';
 
   /**
@@ -207,13 +208,7 @@
     >
       <div class="u-notif-head">
         <span class="u-notif-title">Notifications</span>
-        <div class="u-notif-tabs" role="tablist" style:--tab={filter === 'all' ? 0 : 1}>
-          <span class="u-notif-tab-ink" aria-hidden="true"></span>
-          <button type="button" role="tab" aria-selected={filter === 'all'} class:is-on={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
-          <button type="button" role="tab" aria-selected={filter === 'unread'} class:is-on={filter === 'unread'} onclick={() => (filter = 'unread')}>
-            Unread{#if unread.length}<span class="u-notif-tab-n">{unread.length}</span>{/if}
-          </button>
-        </div>
+        <Segmented value={filter} items={[{ value: 'all', label: 'All' }, { value: 'unread', label: unread.length ? `Unread ${unread.length}` : 'Unread' }]} onchange={(v) => (filter = v as typeof filter)} />
         {#if settingsHref}
           <Tooltip label="Notification settings" side="bottom">
             <a class="u-notif-gear" href={settingsHref} aria-label="Notification settings" onclick={() => (open = false)}><Icon name="settings" size={16} /></a>

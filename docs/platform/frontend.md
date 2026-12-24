@@ -57,5 +57,5 @@ web/
 ## kronos-ui dependency
 
 - Local multi-repo development: `npm run pack:local` in `KronosUI/packages/ui`, then
-  `"@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.13.0.tgz"`.
-- CI / production: the tarball attached to the KronosUI GitHub release, `"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.13.0/aelytud-kronos-ui-0.13.0.tgz"` (public, no token).
+  `"@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.14.0.tgz"`.
+- CI / production: the tarball attached to the KronosUI GitHub release, `"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.14.0/aelytud-kronos-ui-0.14.0.tgz"` (public, no token).

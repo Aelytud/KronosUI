@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import BrandMark from './BrandMark.svelte';
   import Icon from './Icon.svelte';
   import Input from './Input.svelte';
@@ -37,6 +38,10 @@
     /** Heading above the choices. */
     label?: string;
     onchange?: (id: string) => void;
+    /** Second click on the same choice, e.g. to go on right away. */
+    onconfirm?: (id: string) => void;
+    /** Picture (56 by 40) in front of the text. */
+    art?: Snippet<[ChoiceItem]>;
     class?: string;
   }
 
@@ -49,6 +54,8 @@
     columns = 2,
     label,
     onchange,
+    onconfirm,
+    art,
     class: className = ''
   }: Props = $props();
 
@@ -111,10 +118,12 @@
         role="radio"
         aria-checked={selected}
         disabled={item.disabled}
-        class={['u-choice-card', selected && 'is-selected', item.disabled && 'is-disabled'].filter(Boolean).join(' ')}
+        class={['u-choice-card', selected && 'is-selected', item.disabled && 'is-disabled', art && 'has-art'].filter(Boolean).join(' ')}
         style:--ch-c={item.color ? `var(--${item.color})` : undefined}
         onclick={() => pick(item)}
+        ondblclick={() => onconfirm?.(item.id)}
       >
+        {#if art}<span class="u-choice-art" aria-hidden="true">{@render art(item)}</span>{/if}
         <div class="u-choice-top">
           {#if item.brand || item.icon}
             <span class="u-choice-ico" aria-hidden="true">

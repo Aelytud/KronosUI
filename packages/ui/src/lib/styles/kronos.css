@@ -652,6 +652,8 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 * { scrollbar-color: var(--line-strong) transparent; }
 
 /* ---------- steps ---------- */
+.u-steps.is-tinted .u-step:not(.is-failed) .u-step-bar { --ink: var(--step-c); }
+.u-steps.is-tinted .u-step.is-done .u-step-mark { color: var(--step-c); }
 .u-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .u-step { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .u-step-bar { position: relative; display: block; height: 3px; border-radius: 2px; background: var(--line-strong); overflow: hidden; transition: background-color var(--dur-3) var(--ease-out); }

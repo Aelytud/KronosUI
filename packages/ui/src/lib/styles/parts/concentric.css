@@ -21,8 +21,6 @@
 .u-chart-modes { padding: 2px; border-radius: 6px; --r-inner: 4px; }
 .u-chart-mode { border-radius: var(--r-inner); }
 
-.u-notif-tabs, .u-notif-acts { padding: 2px; border-radius: var(--radius-md); --r-inner: calc(var(--radius-md) - 2px); }
-.u-notif-tab-ink, .u-notif-acts > * { border-radius: var(--r-inner); }
 
 /* Floating menus and lists: 8px, 4px inset → 4px rows. */
 .u-menu { --r-inner: calc(var(--radius-md) - 4px); }
@@ -48,7 +46,6 @@
 .u-node-inner { border-radius: var(--r-inner); }
 
 /* Theme picker tiles: the swatch runs 2px from the button sides → 6px. */
-.u-acct-theme { border-radius: var(--radius-md); }
 .u-acct-swatch { border-radius: calc(var(--radius-md) - 2px); }
 
 /* Content pane inside the window frame: the pane is the outer shape for everything that

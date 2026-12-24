@@ -14,6 +14,7 @@ export * from './platform/apps.js';
 export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
 export * from './platform/motion.js';
+export { dragScroll } from './platform/dragscroll.js';
 
 // Backend integration (kronos-http / kronos-auth / kronos-rbac)
 export * from './platform/api.js';
@@ -196,6 +197,7 @@ export {
 } from './components/ClusterNodes.svelte';
 export { default as EnergyFlow, formatWatts, type EnergyPart } from './components/EnergyFlow.svelte';
 export { default as LauncherFrame } from './components/LauncherFrame.svelte';
+export { default as StartCard } from './components/StartCard.svelte';
 export { default as LogoImage } from './components/LogoImage.svelte';
 export { default as Person } from './components/Person.svelte';
 export { default as PeoplePicker } from './components/PeoplePicker.svelte';

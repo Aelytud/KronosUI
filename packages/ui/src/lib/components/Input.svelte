@@ -15,6 +15,8 @@
     mono?: boolean;
     icon?: IconName;
     suffix?: Snippet | string;
+    /** The one field a page is about, e.g. its search. */
+    large?: boolean;
     class?: string;
   }
 
@@ -28,6 +30,7 @@
     mono = false,
     icon,
     suffix,
+    large = false,
     disabled = false,
     id,
     class: className = '',
@@ -51,7 +54,7 @@
   });
 </script>
 
-<div class={['u-field', className].filter(Boolean).join(' ')}>
+<div class={['u-field', large ? 'is-large' : '', className].filter(Boolean).join(' ')}>
   {#if label}
     <label class="u-field-label" for={inputId}>
       <span>{label}</span>
