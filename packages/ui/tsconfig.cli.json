@@ -6,6 +6,7 @@
     "rootDir": "src/cli",
     "outDir": "dist",
     "strict": true,
+    "declaration": true,
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,

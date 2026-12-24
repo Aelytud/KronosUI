@@ -32,6 +32,19 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
+/** Widgets the kit already has; a second implementation in an app drifts away from it. */
+const OWN_WIDGETS: [RegExp, string][] = [
+  [/type=["']range["']/, 'Slider'],
+  [/type=["']radio["']|role=["']radio(?:group)?["']/, 'RadioGroup, ChoiceGrid or Segmented'],
+  [/role=["']switch["']/, 'Switch'],
+  [/role=["'](?:combobox|listbox)["']/, 'Combobox or Select'],
+  [/role=["']tab(?:list)?["']/, 'Tabs'],
+  [/<dialog\b|role=["'](?:alert)?dialog["']/, 'Dialog, ConfirmDialog or Drawer'],
+  [/<table\b/, 'Table'],
+  [/<select\b/, 'Select'],
+  [/gravatar\.com/, 'Avatar']
+];
+
 const SPACING_PROP_RE =
   /\b(?:row-gap|column-gap|gap|padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?)\s*:\s*([^;}{]+)/gi;
 
@@ -124,6 +137,11 @@ function lintFile(filePath: string): Violation[] {
           rule: 'no-raw-hex',
           snippet: line.trim()
         });
+      }
+
+      const own = ext === '.svelte' && !inScript && !inStyle ? OWN_WIDGETS.find(([re]) => re.test(line)) : undefined;
+      if (own) {
+        violations.push({ file: filePath, line: i + 1, rule: `use-kit-component (${own[1]})`, snippet: line.trim() });
       }
 
       if (/\b(?:KpiStrip|KpiItem)\b|\.u-kpis?\b/.test(line)) {

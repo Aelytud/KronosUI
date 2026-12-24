@@ -371,7 +371,7 @@
   style:--gm="{GRID * 5 * zoom}px"
   style:--gminor={Math.max(0, Math.min(1, (zoom - 0.35) / 0.35))}
   role="application"
-  aria-label="Network map. Drag to pan, scroll to zoom, F to fit."
+  aria-label="Map. Drag to pan, scroll to zoom, F to fit."
   tabindex="0"
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
@@ -433,9 +433,11 @@
 
     {#if hoveredLink}
       <div class="u-topo-tip" style:left="{hoveredLink.x}px" style:top="{Math.max(8, hoveredLink.y - 58)}px">
-        <div class="u-tip-title">{hoveredLink.link.from} <span aria-hidden="true">──▶</span> {hoveredLink.link.to}</div>
+        <div class="u-tip-title">{#if hoveredLink.link.title}{hoveredLink.link.title}{:else}{hoveredLink.link.from} <span aria-hidden="true">──▶</span> {hoveredLink.link.to}{/if}</div>
         <div class="u-topo-tip-main">
-          {hoveredLink.link.ports
+          {hoveredLink.link.note
+            ? hoveredLink.link.note
+            : hoveredLink.link.ports
             ? `${hoveredLink.link.ports[0]} ↔ ${hoveredLink.link.ports[1]}`
             : hoveredLink.link.speed === '10g'
               ? '10 GbE'

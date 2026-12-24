@@ -8,6 +8,10 @@
     ContextMenu,
     DiffView,
     Drawer,
+    EnergyFlow,
+    LogoImage,
+    PeoplePicker,
+    ResourceAccess,
     FilterBar,
     Input,
     KeyValueEditor,
@@ -63,9 +67,37 @@
   let drawer = $state(false);
   let wizStep = $state(0);
   let wizName = $state('');
+
+  const people = [
+    { value: 'alex', label: 'Alex Berg', hint: 'alex', person: { kind: 'user' as const } },
+    { value: 'sam', label: 'Sam Roth', hint: 'sam, cannot open this app yet', person: { kind: 'user' as const } },
+    { value: 'family', label: 'family', hint: '4 members', person: { kind: 'group' as const } }
+  ];
+  let picked = $state(['alex']);
 </script>
 
 <ToastViewport />
+  <Panel title="EnergyFlow">
+    <EnergyFlow
+      sources={[
+        { id: 's1', name: 'Roof south', watts: 3120, kind: 'solar' },
+        { id: 's2', name: 'Garage', watts: 640, kind: 'solar' },
+        { id: 'b1', name: 'House battery', watts: 0, kind: 'battery', level: 100, detail: 'Full' },
+        { id: 'g', name: 'Grid', watts: 0, kind: 'grid' }
+      ]}
+      uses={[
+        { id: 'u1', name: 'Heat pump', watts: 1180, kind: 'use' },
+        { id: 'u2', name: 'Rack UPS', watts: 124, kind: 'use', level: 98, detail: 'On mains' },
+        { id: 'u3', name: 'Everything else', watts: 310, kind: 'rest' },
+        { id: 'b2', name: 'Garage battery', watts: 1450, kind: 'battery', level: 43, detail: 'full in 3 h' },
+        { id: 'g2', name: 'Sold to the grid', watts: 696, kind: 'grid' }
+      ]}
+    />
+  </Panel>
+  <Panel title="People"><PeoplePicker label="Share with" options={people} bind:value={picked} /></Panel>
+  <Panel title="Logos"><LogoImage size={28} box={48} icon="monitor" /><LogoImage sources={['/logo.svg']} size={28} box={48} /></Panel>
+  <ResourceAccess title="Access" grants={[{ id: '1', kind: 'user', principalId: 'alex', label: 'Alex Berg', description: 'alex', summary: 'May use it' }, { id: '2', kind: 'group', principalId: 'family', label: 'family', summary: 'May use it' }]} principals={people.map((p) => ({ id: p.value, label: p.label, hint: p.hint, kind: p.person.kind }))} onsave={() => {}} onremove={() => {}} />
+
 <div class="kit-wrap">
   <h1 class="u-type-title">Kit components</h1>
 

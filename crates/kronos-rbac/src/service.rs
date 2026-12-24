@@ -1,5 +1,5 @@
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -11,6 +11,7 @@ use kronos_http::ApiError;
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
+use crate::directory::Directory;
 use crate::model::{PermissionCatalog, PermissionGroup, RbacConfig};
 use crate::store::RbacStore;
 
@@ -29,6 +30,7 @@ struct Inner {
     default_access_permissions: BTreeSet<String>,
     bootstrap_admin_groups: BTreeSet<String>,
     cache: RwLock<HashMap<String, CachedPermissions>>,
+    directory: OnceLock<Directory>,
 }
 
 /// Shared RBAC service managing group permissions, `grp-<app>-*` auto-discovery, and resolution.
@@ -79,8 +81,22 @@ impl RbacService {
                 default_access_permissions,
                 bootstrap_admin_groups: admins,
                 cache: RwLock::new(HashMap::new()),
+                directory: OnceLock::new(),
             }),
         }
+    }
+
+    /// Adds the people and groups of the identity provider; `None` leaves the service without.
+    #[must_use]
+    pub fn with_directory(self, directory: Option<Directory>) -> Self {
+        if let Some(directory) = directory {
+            let _ = self.inner.directory.set(directory);
+        }
+        self
+    }
+
+    pub fn directory(&self) -> Option<&Directory> {
+        self.inner.directory.get()
     }
 
     pub fn catalog(&self) -> PermissionCatalog {

@@ -2,15 +2,15 @@
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
-  import type { IconName } from '../platform/types.js';
+  import type { RailIconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
   import Tooltip from './Tooltip.svelte';
 
   interface Props extends Omit<HTMLButtonAttributes, 'class'> {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'danger-solid';
     size?: 'sm' | 'md';
-    icon?: IconName;
-    iconRight?: IconName;
+    icon?: RailIconName;
+    iconRight?: RailIconName;
     label?: string;
     shortcut?: string;
     tooltip?: string | false;

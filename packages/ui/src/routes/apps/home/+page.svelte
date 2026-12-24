@@ -4,7 +4,6 @@
   import {
     AreaChart,
     Button,
-    Dialog,
     EntityTile,
     Gauge,
     Panel,
@@ -29,7 +28,7 @@
     id: string;
     name: string;
     icon: RailIconName;
-    kind: 'toggle' | 'dimmer' | 'sensor';
+    kind: 'toggle' | 'level' | 'sensor';
     area: string;
     on: boolean;
     level: number;
@@ -42,21 +41,21 @@
   const wave = (base: number, amp: number, n = 24) => Array.from({ length: n }, (_, i) => +(base + Math.sin(i / 3.2) * amp + (Math.random() - 0.5) * amp * 0.4).toFixed(1));
 
   const seed: (Omit<Entity, 'on' | 'level'> & { on?: boolean; level?: number })[] = [
-    { id: 'l-living-ceil', name: 'Ceiling', icon: 'lightbulb', kind: 'dimmer', area: 'Living room', on: true, level: 72, hue: 38 },
-    { id: 'l-living-floor', name: 'Floor lamp', icon: 'lightbulb', kind: 'dimmer', area: 'Living room', on: true, level: 40, hue: 28 },
-    { id: 'l-living-strip', name: 'TV strip', icon: 'lightbulb', kind: 'dimmer', area: 'Living room', on: false, level: 100, hue: 262 },
+    { id: 'l-living-ceil', name: 'Ceiling', icon: 'lightbulb', kind: 'level', area: 'Living room', on: true, level: 72, hue: 38 },
+    { id: 'l-living-floor', name: 'Floor lamp', icon: 'lightbulb', kind: 'level', area: 'Living room', on: true, level: 40, hue: 28 },
+    { id: 'l-living-strip', name: 'TV strip', icon: 'lightbulb', kind: 'level', area: 'Living room', on: false, level: 100, hue: 262 },
     { id: 'p-living-tv', name: 'TV', icon: 'monitor', kind: 'toggle', area: 'Living room', on: true, hue: 210 },
     { id: 's-living-temp', name: 'Temperature', icon: 'thermometer', kind: 'sensor', area: 'Living room', state: '21.4 °C', trend: wave(21.2, 0.6) },
     { id: 's-living-hum', name: 'Humidity', icon: 'droplet', kind: 'sensor', area: 'Living room', state: '64 %', tone: 'warning', trend: wave(60, 4) },
-    { id: 'l-kitchen', name: 'Counter', icon: 'lightbulb', kind: 'dimmer', area: 'Kitchen', on: false, level: 100, hue: 45 },
+    { id: 'l-kitchen', name: 'Counter', icon: 'lightbulb', kind: 'level', area: 'Kitchen', on: false, level: 100, hue: 45 },
     { id: 'p-kitchen-coffee', name: 'Coffee machine', icon: 'cooking-pot', kind: 'toggle', area: 'Kitchen', on: false, hue: 24 },
     { id: 'f-kitchen', name: 'Extractor', icon: 'fan', kind: 'toggle', area: 'Kitchen', on: false, hue: 190 },
     { id: 's-kitchen-door', name: 'Back door', icon: 'door', kind: 'sensor', area: 'Kitchen', state: 'Closed' },
-    { id: 'l-bed', name: 'Bedside', icon: 'lightbulb', kind: 'dimmer', area: 'Bedroom', on: false, level: 20, hue: 30 },
+    { id: 'l-bed', name: 'Bedside', icon: 'lightbulb', kind: 'level', area: 'Bedroom', on: false, level: 20, hue: 30 },
     { id: 'b-bed', name: 'Blinds', icon: 'blinds', kind: 'toggle', area: 'Bedroom', on: true, state: 'Open 80 %', hue: 200 },
     { id: 's-bed-temp', name: 'Temperature', icon: 'thermometer', kind: 'sensor', area: 'Bedroom', state: '19.1 °C', trend: wave(19, 0.5) },
     { id: 'sp-bed', name: 'Speaker', icon: 'speaker', kind: 'toggle', area: 'Bedroom', unavailable: true },
-    { id: 'l-office', name: 'Desk lamp', icon: 'lightbulb', kind: 'dimmer', area: 'Office', on: true, level: 100, hue: 48 },
+    { id: 'l-office', name: 'Desk lamp', icon: 'lightbulb', kind: 'level', area: 'Office', on: true, level: 100, hue: 48 },
     { id: 'p-office-rack', name: 'Rack', icon: 'server', kind: 'toggle', area: 'Office', on: true, state: '186 W', hue: 150 },
     { id: 's-office-co2', name: 'CO₂', icon: 'activity', kind: 'sensor', area: 'Office', state: '1 140 ppm', tone: 'warning', trend: wave(1000, 120) }
   ];
@@ -86,7 +85,7 @@
       if (!(e.id in map)) continue;
       const v = map[e.id]!;
       e.on = v > 0;
-      if (v > 0 && e.kind === 'dimmer') e.level = v;
+      if (v > 0 && e.kind === 'level') e.level = v;
     }
   }
   function runScene(s: (typeof scenes)[number]): void {
@@ -108,8 +107,6 @@
   const solar = hours.map((_, i) => Math.max(0, +(Math.sin(((i - 6) / 12) * Math.PI) * 3.4).toFixed(2)));
   const use = hours.map((_, i) => +(0.4 + (i > 6 && i < 9 ? 1.4 : 0) + (i > 17 && i < 22 ? 1.8 : 0) + Math.random() * 0.3).toFixed(2));
 
-  let detail = $state<Entity | null>(null);
-  let detailOpen = $state(false);
 </script>
 
 <svelte:head><title>Home · unyct</title></svelte:head>
@@ -159,12 +156,6 @@
                 unavailable={e.unavailable}
                 busy={busy.includes(e.id)}
                 ontoggle={() => confirm(e.id, e.name)}
-                onopen={e.kind === 'sensor' || e.kind === 'dimmer'
-                  ? () => {
-                      detail = e;
-                      detailOpen = true;
-                    }
-                  : undefined}
               />
             {/each}
           </div>
@@ -214,17 +205,6 @@
     />
   </Panel>
 </AppFrame>
-
-<Dialog bind:open={detailOpen} title={detail ? `${detail.name} · ${detail.area}` : ''} maxWidth="520px">
-  {#if detail?.trend}
-    <AreaChart label={detail.name} series={[{ name: detail.name, data: detail.trend }]} labels={hours} height={200} />
-  {:else if detail?.kind === 'dimmer'}
-    <div class="hm-detail">
-      <EntityTile name={detail.name} icon={detail.icon} kind="dimmer" bind:on={detail.on} bind:level={detail.level} hue={detail.hue} />
-      <p>Drag the bar or use the arrow keys to set the brightness.</p>
-    </div>
-  {/if}
-</Dialog>
 
 <style>
   .hm-scenes {
@@ -284,11 +264,6 @@
   .hm-gauges {
     display: flex;
     justify-content: space-around;
-  }
-  .hm-detail p {
-    margin: var(--space-3) 0 0;
-    font-size: 13px;
-    color: var(--ink-muted);
   }
   @media (max-width: 1100px) {
     .hm-grid {

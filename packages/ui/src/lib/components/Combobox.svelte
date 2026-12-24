@@ -6,12 +6,15 @@
     hint?: string;
     group?: string;
     disabled?: boolean;
+    /** Shows a picture in front: a person (Gravatar of the address) or a group. */
+    person?: { kind: 'user' | 'group'; email?: string };
   }
 </script>
 
 <script lang="ts">
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
+  import Person from './Person.svelte';
 
   /**
    * A text field with a filtered list: pick one of many (entities, images, nodes) by typing.
@@ -170,10 +173,14 @@
               if (!o.disabled) commit(o.value);
             }}
           >
-            <span class="u-menu-label">
-              <span>{o.label}</span>
-              {#if o.hint}<span class="u-menu-hint">{o.hint}</span>{/if}
-            </span>
+            {#if o.person}
+              <span class="u-menu-label"><Person name={o.label} sub={o.hint} email={o.person.email} kind={o.person.kind} /></span>
+            {:else}
+              <span class="u-menu-label">
+                <span>{o.label}</span>
+                {#if o.hint}<span class="u-menu-hint">{o.hint}</span>{/if}
+              </span>
+            {/if}
             {#if o.value === value}<span class="u-menu-check"><Icon name="check" /></span>{/if}
           </div>
         {/each}

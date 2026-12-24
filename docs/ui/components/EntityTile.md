@@ -1,6 +1,6 @@
 # EntityTile
 
-A thing in a home or a lab: a light, a plug, a sensor, a scene. The icon switches it, the tile opens its details, and a dimmable entity carries a level bar to drag. When on, the tile takes the entity's colour, so a room full of lights reads at a glance.
+One device or scene of a home as a big rounded tile. A switch toggles on tap, a level gets the drag bar, a thermostat the stepper, a sensor reads out, an action runs once. When on, the icon takes the colour of the entity.
 
 ```svelte
 <script>
@@ -12,18 +12,21 @@ A thing in a home or a lab: a light, a plug, a sensor, a scene. The icon switche
 | --- | --- | --- | --- |
 | `name` (required) | `string` | – |  |
 | `icon` (required) | `IconName \| RailIconName` | – |  |
-| `kind` | `'toggle' \| 'dimmer' \| 'sensor' \| 'action'` | `'toggle'` | toggle: on/off. dimmer: on/off plus a level. sensor: read only. action: runs once (a scene). |
+| `kind` | `'toggle' \| 'level' \| 'climate' \| 'sensor' \| 'action'` | `'toggle'` |  |
 | `on` | `boolean` | `false` |  |
-| `level` | `number` | `100` | 0–100 for a dimmer. |
-| `state` | `string` | – | State text under the name; derived from on/level when unset. |
-| `area` | `string` | – | Area or group: "Living room". |
-| `hue` | `number` | – | Hue 0–360 when on: warm white is about 38. Unset uses the accent. |
-| `tone` | `Tone` | – | For sensors: colours the state, e.g. warning when humidity is high. |
-| `trend` | `number[]` | – | For sensors: a small trend under the state. |
+| `level` | `number` | `100` | 0-100, for a level. |
+| `target` | `number` | `20` | Target and measured temperature, for a thermostat. |
+| `current` | `number \| null` | `null` |  |
+| `state` | `string` | – | State or reading: "On", "21.4 °C". Derived for switches, levels and thermostats. |
+| `area` | `string` | `''` | Room or group, under the name. |
+| `hue` | `number \| null` | `null` | Hue 0-360 while on; unset is warm white. |
+| `tone` | `Tone` | – | Colours the reading of a sensor. |
+| `trend` | `number[]` | – | Small trend under the reading of a sensor. |
 | `unavailable` | `boolean` | `false` |  |
-| `busy` | `boolean` | `false` | Running an action or waiting for the device to confirm. |
+| `busy` | `boolean` | `false` | Waiting for the device, or running the action. |
+| `fill` | `boolean` | `false` | Fill the space it is given instead of a fixed minimum. |
+| `compact` | `boolean` | `false` | Same parts, less padding and smaller controls. |
 | `ontoggle` | `(on: boolean) => void` | – |  |
 | `onlevel` | `(level: number) => void` | – |  |
+| `ontarget` | `(target: number) => void` | – |  |
 | `onaction` | `() => void` | – |  |
-| `onopen` | `() => void` | – | Clicking the tile body opens details; without it the body toggles too. |
-| `class` | `string` | `''` |  |

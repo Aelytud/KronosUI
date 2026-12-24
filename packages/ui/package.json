@@ -1,6 +1,6 @@
 {
   "name": "@aelytud/kronos-ui",
-  "version": "0.12.5",
+  "version": "0.13.0",
   "description": "Svelte 5 component library, design tokens, and unified Aelytud platform shell for KronosUI",
   "type": "module",
   "svelte": "./dist/index.js",
@@ -14,6 +14,10 @@
     "./tokens": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"
+    },
+    "./csp": {
+      "types": "./dist/csp.d.ts",
+      "default": "./dist/csp.js"
     },
     "./styles.css": "./dist/styles/index.css",
     "./tokens.css": "./dist/styles/generated/tokens.css",

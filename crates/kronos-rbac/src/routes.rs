@@ -5,6 +5,7 @@ use kronos_auth::Principal;
 use kronos_http::{ApiError, ApiResult, Json, Path};
 use serde::{Deserialize, Serialize};
 
+use crate::directory::DirectoryData;
 use crate::model::{PermissionDef, PermissionGroup};
 use crate::service::RbacService;
 
@@ -12,12 +13,14 @@ use crate::service::RbacService;
 ///
 /// - `GET    /api/v1/rbac/permissions`
 /// - `GET    /api/v1/rbac/groups`
+/// - `GET    /api/v1/rbac/directory`
 /// - `PUT    /api/v1/rbac/groups/{name}`
 /// - `DELETE /api/v1/rbac/groups/{name}`
 pub fn router(rbac: RbacService) -> Router {
     Router::new()
         .route("/api/v1/rbac/permissions", get(list_permissions))
         .route("/api/v1/rbac/groups", get(list_groups))
+        .route("/api/v1/rbac/directory", get(get_directory))
         .route(
             "/api/v1/rbac/groups/{name}",
             put(upsert_group).delete(delete_group),
@@ -39,6 +42,14 @@ struct GroupsResponse {
     group_prefix: String,
     admin_groups: Vec<String>,
     persistence_degraded: bool,
+}
+
+/// `available` is false when the application has no directory or it never answered.
+#[derive(Debug, Serialize)]
+struct DirectoryResponse {
+    available: bool,
+    #[serde(flatten)]
+    data: DirectoryData,
 }
 
 #[derive(Debug, Default)]
@@ -87,17 +98,37 @@ async fn list_groups(
     State(rbac): State<RbacService>,
     principal: Principal,
 ) -> ApiResult<Json<GroupsResponse>> {
-    if !principal.has_any_permission(&["rbac.read", "rbac.manage"]) && !principal.is_admin() {
-        return Err(ApiError::forbidden(
-            "permission 'rbac.read' or 'rbac.manage' required",
-        ));
-    }
+    require_read(&principal)?;
     let groups = rbac.list_groups().await.map_err(ApiError::internal)?;
     Ok(Json(GroupsResponse {
         groups,
         group_prefix: rbac.config().group_prefix.clone(),
         admin_groups: rbac.admin_group_names(),
         persistence_degraded: rbac.is_degraded(),
+    }))
+}
+
+fn require_read(principal: &Principal) -> ApiResult<()> {
+    if principal.has_any_permission(&["rbac.read", "rbac.manage"]) || principal.is_admin() {
+        return Ok(());
+    }
+    Err(ApiError::forbidden(
+        "permission 'rbac.read' or 'rbac.manage' required",
+    ))
+}
+
+async fn get_directory(
+    State(rbac): State<RbacService>,
+    principal: Principal,
+) -> ApiResult<Json<DirectoryResponse>> {
+    require_read(&principal)?;
+    let data = match rbac.directory() {
+        Some(directory) => directory.get().await,
+        None => None,
+    };
+    Ok(Json(DirectoryResponse {
+        available: data.is_some(),
+        data: data.map_or_default(|d| (*d).clone()),
     }))
 }
 

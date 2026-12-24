@@ -126,6 +126,9 @@ export { default as Terminal, parseAnsi, type AnsiSpan } from './components/Term
 export { default as Gauge } from './components/Gauge.svelte';
 export { default as ThermostatDial } from './components/ThermostatDial.svelte';
 export { default as EntityTile } from './components/EntityTile.svelte';
+export { default as LevelBar } from './components/LevelBar.svelte';
+export { default as TempStepper } from './components/TempStepper.svelte';
+export { default as TrendChart } from './components/TrendChart.svelte';
 export { default as FileBrowser, formatBytes, type FileEntry } from './components/FileBrowser.svelte';
 export { default as CronInput, describeCron, nextRuns, parseCron } from './components/CronInput.svelte';
 export { default as SessionCard } from './components/SessionCard.svelte';
@@ -191,7 +194,11 @@ export {
   type ClusterResourceSummary,
   type ClusterGpuPool
 } from './components/ClusterNodes.svelte';
-export { default as EnergyFlowDiagram } from './components/EnergyFlowDiagram.svelte';
+export { default as EnergyFlow, formatWatts, type EnergyPart } from './components/EnergyFlow.svelte';
+export { default as LauncherFrame } from './components/LauncherFrame.svelte';
+export { default as LogoImage } from './components/LogoImage.svelte';
+export { default as Person } from './components/Person.svelte';
+export { default as PeoplePicker } from './components/PeoplePicker.svelte';
 export {
   default as WidgetGrid,
   type WidgetSpan,

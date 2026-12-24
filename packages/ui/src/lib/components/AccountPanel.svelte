@@ -102,7 +102,7 @@
           <span class="u-acct-name">{name}</span>
           {#if sub}<span class="u-acct-sub">{sub}</span>{/if}
         </span>
-        <Icon name="chevrons-up-down" size={14} class="u-acct-caret" />
+        <Icon name="chevron-up" size={14} class="u-acct-caret" />
       {/if}
     </button>
   </Tooltip>

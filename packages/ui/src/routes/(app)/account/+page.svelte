@@ -4,6 +4,7 @@
   import {
     Avatar,
     Button,
+    ChoiceGrid,
     Callout,
     Checkbox,
     ConfirmDialog,
@@ -546,15 +547,15 @@
 <!-- Add passkey ------------------------------------------------------- -->
 <Dialog bind:open={pkOpen} title="Add a passkey" description={pkStep === 'name' ? 'Name it after the key or device, so you can tell them apart later.' : undefined}>
   {#if pkStep === 'name'}
-    <div class="ac-pk-kinds" role="radiogroup" aria-label="Kind">
-      {#each [{ v: 'security-key', icon: 'key', t: 'Security key', d: 'YubiKey or another FIDO2 key' }, { v: 'platform', icon: 'monitor', t: 'This device', d: 'Touch ID, Windows Hello' }] as k}
-        <button type="button" role="radio" aria-checked={pkKind === k.v} class:is-on={pkKind === k.v} onclick={() => (pkKind = k.v as PasskeyKind)}>
-          <Icon name={k.icon as 'key' | 'monitor'} size={18} />
-          <span class="u-name">{k.t}</span>
-          <span class="ac-sub">{k.d}</span>
-        </button>
-      {/each}
-    </div>
+    <ChoiceGrid
+      label="Kind"
+      items={[
+        { id: 'security-key', icon: 'key', title: 'Security key', description: 'YubiKey or another FIDO2 key' },
+        { id: 'platform', icon: 'monitor', title: 'This device', description: 'Touch ID, Windows Hello' }
+      ]}
+      value={pkKind}
+      onchange={(v) => (pkKind = v as PasskeyKind)}
+    />
     <Input label="Name" placeholder={pkKind === 'security-key' ? 'YubiKey 5 Nano' : 'ThinkPad fingerprint'} bind:value={pkName} onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && startCeremony()} />
   {:else}
     <div class={['ac-ceremony', pkStep === 'done' && 'is-done'].filter(Boolean).join(' ')} aria-live="polite">
@@ -982,37 +983,6 @@
   }
 
   /* Passkey dialog */
-  .ac-pk-kinds {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-  }
-  .ac-pk-kinds button {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--bg-100);
-    box-shadow: inset 0 0 0 1px var(--line-strong);
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
-  }
-  .ac-pk-kinds button:hover {
-    background: var(--bg-200);
-  }
-  .ac-pk-kinds button.is-on {
-    box-shadow: inset 0 0 0 1.5px var(--inverse), 0 0 0 3px color-mix(in srgb, var(--inverse) 20%, transparent);
-  }
-  .ac-pk-kinds button :global(.u-icon) {
-    margin-bottom: var(--space-1);
-    color: var(--ink-muted);
-  }
   .ac-ceremony {
     display: flex;
     flex-direction: column;

@@ -929,12 +929,17 @@ button.u-brand-row:hover { background: var(--hover); }
 .u-notes .u-sidebar-status { margin: 0; padding: 6px 9px; font-size: 12px; }
 .u-notes-count { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .u-notes-list { list-style: none; margin: 0; padding: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
-.u-note { position: relative; display: flex; align-items: flex-start; border-radius: 8px; }
+/* The list reaches the edge of the sidebar: the state line of an entry is that edge, and its hover
+   box grows out of the line. */
+.u-notes-list { margin-left: calc(var(--frame) * -1); }
+.u-note { position: relative; display: flex; align-items: flex-start; border-radius: 0 var(--radius-md) var(--radius-md) 0; transition: background-color var(--dur-1) var(--ease-out); }
 .u-note:hover { background: var(--hover); }
-.u-note-main { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 9px 6px 24px; cursor: default; }
+.u-note-main { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 4px 8px calc(var(--frame) + var(--sb-pad)); cursor: default; }
 .u-note-main:not(:disabled) { cursor: pointer; }
-.u-note-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
-.u-note::before { content: ""; position: absolute; left: 12px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px; background: var(--line); transition: background-color var(--dur-2) var(--ease-out); }
+.u-note-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: inherit; }
+.u-note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--line-strong); transition: background-color var(--dur-2) var(--ease-out), width var(--dur-1) var(--ease-out); }
+.u-note:hover::before, .u-note:focus-within::before { width: 3px; }
+.u-note + .u-note { margin-top: 2px; }
 .u-note.is-new::before { background: var(--ink); }
 .u-note.is-success::before { background: var(--success); }
 .u-note.is-warning::before { background: var(--warning); }
@@ -943,7 +948,7 @@ button.u-brand-row:hover { background: var(--hover); }
 .u-note:not(.is-new) .u-note-title { color: var(--ink-muted); }
 .u-note-detail { font-size: 12px; line-height: 16px; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .u-note-time { font-size: 12px; line-height: 16px; color: var(--ink-subtle); }
-.u-note-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 4px 4px 0 0; border: 0; border-radius: 6px; background: none; color: var(--ink-subtle); cursor: pointer; opacity: 0; }
+.u-note-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 6px 6px 0 0; border: 0; border-radius: 6px; background: none; color: var(--ink-subtle); cursor: pointer; opacity: 0; }
 .u-note:hover .u-note-x, .u-note-x:focus-visible { opacity: 1; }
 .u-note-x:hover { background: var(--hover); color: var(--ink); }
 .u-notes-foot { display: flex; justify-content: flex-end; gap: 12px; padding: 0 9px 8px; }
@@ -982,21 +987,23 @@ button.u-brand-row:hover { background: var(--hover); }
    sidebar, its lower edge level with the sheet. Folded, the same two parts stand on top of
    each other. */
 .u-app > .u-sidebar .u-sidebar-foot { position: relative; z-index: 60; gap: 8px; padding: 0 var(--frame) var(--frame); border-top: 0; }
-.u-sidebar-foot-row > .u-acct { flex: 1; align-items: stretch; gap: 0; height: 48px; border-radius: var(--radius-md); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.u-acct:not(.is-topbar) .u-acct-me { height: 100%; gap: 7px; padding: 0 var(--sb-pad) 0 7px; border-radius: var(--radius-md); }
-.u-acct.has-fold .u-acct-me { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.u-sidebar-foot-row > .u-acct { flex: 1; align-items: stretch; gap: 0; height: 44px; border-radius: var(--radius-md); background: transparent; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.u-sidebar-foot-row > .u-acct.is-attached:hover { background: var(--hover); }
+.u-sidebar-foot-row > .u-acct.is-attached.is-open { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-acct:not(.is-topbar) .u-acct-me { height: 100%; gap: 7px; padding: 0 0 0 7px; border-radius: var(--radius-md); }
+.u-acct.is-attached .u-acct-me:hover, .u-acct.is-attached.is-open .u-acct-me { background: transparent; }
 .u-acct:not(.is-topbar) .u-acct-me .u-avatar { --av-size: 26px !important; }
 .u-acct > .u-tooltip:has(> .u-sidebar-trigger) { display: flex; flex: none; }
-.u-sidebar-trigger { flex: none; display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
-.u-sidebar-trigger:hover { background: var(--hover); color: var(--ink); }
+.u-sidebar-trigger { flex: none; display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.u-sidebar-trigger:hover { color: var(--ink); }
+.u-acct.is-collapsed .u-sidebar-trigger:hover, .u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger:hover { background: var(--hover); }
 .u-sidebar-trigger:focus-visible, .u-acct:not(.is-topbar) .u-acct-me:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
 /* Without an account the fold button stands alone. */
-.u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger { height: 40px; border-left: 0; border-radius: var(--radius-md); }
+.u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger { height: 40px; }
 .u-acct.is-collapsed { flex-direction: column-reverse; height: auto; }
 .u-acct.is-collapsed > .u-tooltip { flex: none; display: flex; width: 100%; }
 .u-acct.is-collapsed .u-acct-me { height: 40px; padding: 0 7px; }
-.u-acct.is-collapsed.has-fold .u-acct-me { border-radius: 0 0 var(--radius-md) var(--radius-md); }
-.u-acct.is-collapsed .u-sidebar-trigger { width: 100%; height: 36px; border-left: 0; border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.u-acct.is-collapsed .u-sidebar-trigger { width: 100%; height: 36px; }
 .u-acct.is-attached.is-open { border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .u-acct.is-attached.is-open .u-acct-me { border-top-left-radius: 0; border-top-right-radius: 0; }
 .u-acct.is-attached.is-open .u-sidebar-trigger { border-top-right-radius: 0; }

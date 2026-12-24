@@ -76,6 +76,8 @@ pub struct RbacConfig {
     pub default_access_group: String,
     /// Built-in administrator group seeded at startup (e.g. `grp-halcyon-admin`).
     pub default_admin_group: String,
+    /// People and groups of the identity provider, to choose from when giving rights.
+    pub directory: crate::directory::DirectoryConfig,
 }
 
 impl Default for RbacConfig {
@@ -95,6 +97,7 @@ impl RbacConfig {
             admin_groups: vec![admin.clone()],
             default_access_group: access,
             default_admin_group: admin,
+            directory: crate::directory::DirectoryConfig::default(),
         }
     }
 }

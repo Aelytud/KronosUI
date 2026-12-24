@@ -431,3 +431,27 @@ async fn degraded_store_returns_503_on_mutations_and_auto_discovery_error_is_non
         .unwrap();
     assert_eq!(del_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
+
+#[tokio::test]
+async fn directory_needs_read_rights_and_reports_when_absent() {
+    let rbac = make_service(Arc::new(MemoryRbacStore::new()));
+    rbac.ensure_defaults().await.unwrap();
+    let get = |app: Router| async move {
+        app.oneshot(
+            Request::get("/api/v1/rbac/directory")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+    };
+
+    let resp = get(build_app(rbac.clone(), vec!["grp-demo-readers".into()])).await;
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    let resp = get(build_app(rbac, vec!["grp-demo-admin".into()])).await;
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = json_body(resp).await;
+    assert_eq!(body["available"], false);
+    assert_eq!(body["users"], serde_json::json!([]));
+}

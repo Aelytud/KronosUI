@@ -33,7 +33,9 @@
     searchable?: boolean;
     searchPlaceholder?: string;
     filterByCategory?: boolean;
-    columns?: 2 | 3;
+    columns?: 1 | 2 | 3;
+    /** Heading above the choices. */
+    label?: string;
     onchange?: (id: string) => void;
     class?: string;
   }
@@ -45,6 +47,7 @@
     searchPlaceholder = 'Filter options…',
     filterByCategory = true,
     columns = 2,
+    label,
     onchange,
     class: className = ''
   }: Props = $props();
@@ -82,6 +85,7 @@
 </script>
 
 <div class={['u-choice-wrap', className].filter(Boolean).join(' ')}>
+  {#if label}<span class="u-field-label">{label}</span>{/if}
   {#if (searchable && items.length > 4) || (filterByCategory && categories.length > 2)}
     <div class="u-choice-bar">
       {#if filterByCategory && categories.length > 2}
@@ -99,7 +103,7 @@
     </div>
   {/if}
 
-  <div class={['u-choice-grid', columns === 3 && 'is-cols-3'].filter(Boolean).join(' ')} role="radiogroup">
+  <div class={['u-choice-grid', `is-cols-${columns}`].filter(Boolean).join(' ')} role="radiogroup" aria-label={label}>
     {#each filtered as item (item.id)}
       {@const selected = value === item.id}
       <button
@@ -112,9 +116,11 @@
         onclick={() => pick(item)}
       >
         <div class="u-choice-top">
-          <span class="u-choice-ico" aria-hidden="true">
-            {#if item.brand}<BrandMark icon={item.brand} size={18} />{:else}<Icon name={(item.icon ?? 'box') as IconName} size={16} />{/if}
-          </span>
+          {#if item.brand || item.icon}
+            <span class="u-choice-ico" aria-hidden="true">
+              {#if item.brand}<BrandMark icon={item.brand} size={18} />{:else if item.icon}<Icon name={item.icon} size={16} />{/if}
+            </span>
+          {/if}
           <span class="u-choice-title">{item.title}</span>
           {#if item.category || item.badge}
             <span class="u-choice-tag">{[item.category, item.badge].filter(Boolean).join(' · ')}</span>
@@ -126,7 +132,7 @@
           <div class="u-choice-desc">{item.description}</div>
         {/if}
         {#if item.meta}
-          <div class="u-choice-meta u-mono">{item.meta}</div>
+          <div class="u-choice-meta">{item.meta}</div>
         {/if}
       </button>
     {/each}

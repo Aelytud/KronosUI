@@ -3,13 +3,16 @@
   import { errorMessage } from '../platform/api.js';
   import {
     createRbacApi,
+    groupOptions,
     type PermissionDef,
-    type PermissionGroup
+    type PermissionGroup,
+    type RbacDirectoryResponse
   } from '../platform/rbac.js';
   import { pushToast } from '../platform/toast.svelte.js';
   import Button from './Button.svelte';
   import RefreshButton from './RefreshButton.svelte';
   import Callout from './Callout.svelte';
+  import Combobox from './Combobox.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import Dialog from './Dialog.svelte';
   import EmptyState from './EmptyState.svelte';
@@ -17,6 +20,7 @@
   import Icon from './Icon.svelte';
   import Input from './Input.svelte';
   import PermissionMatrix from './PermissionMatrix.svelte';
+  import Person from './Person.svelte';
   import Skeleton from './Skeleton.svelte';
 
   interface Props {
@@ -43,6 +47,7 @@
   let groups = $state<PermissionGroup[]>([]);
   let groupPrefix = $state('grp-');
   let adminGroups = $state<string[]>([]);
+  let directory = $state<RbacDirectoryResponse | null>(null);
 
   let search = $state('');
   let selectedName = $state<string | null>(null);
@@ -82,6 +87,12 @@
     }
   }
 
+  /** Optional: without it groups are typed in and members stay unknown. */
+  async function loadDirectory(): Promise<void> {
+    const res = await rbac.directory().catch(() => null);
+    directory = res?.available ? res : null;
+  }
+
   function selectGroup(g: PermissionGroup | null): void {
     selectedName = g?.name ?? null;
     editDescription = g?.description ?? '';
@@ -91,7 +102,13 @@
 
   $effect(() => {
     void load();
+    void loadDirectory();
   });
+
+  /** Groups of the identity provider that are not in the list yet. */
+  const newGroups = $derived(directory ? groupOptions(directory).filter((o) => !groups.some((g) => g.name === o.value)) : []);
+  const members = $derived(directory?.users.filter((u) => selectedName !== null && u.groups.includes(selectedName)) ?? []);
+  const unknown = $derived(directory !== null && selectedName !== null && !directory.groups.includes(selectedName));
 
   const filteredGroups = $derived.by(() => {
     const q = search.trim().toLowerCase();
@@ -146,7 +163,8 @@
   }
 
   function openCreateDialog(): void {
-    newGroupName = groupPrefix;
+    newGroupName = directory ? '' : groupPrefix;
+    void loadDirectory();
     newGroupDescription = '';
     createError = null;
     createOpen = true;
@@ -172,7 +190,7 @@
         : [...groups, created];
       createOpen = false;
       selectGroup(created);
-      pushToast({ title: `Group ${created.name} created`, tone: 'success' });
+      pushToast({ title: `Added ${created.name}`, tone: 'success' });
     } catch (err) {
       createError = errorMessage(err);
     } finally {
@@ -223,9 +241,9 @@
         <div class="u-panel-head">
           <h3 class="u-panel-title">Groups <span class="u-access-count">{groups.length}</span></h3>
           <div class="u-access-head-acts">
-            <RefreshButton size="sm" variant="ghost" onrefresh={load} />
+            <RefreshButton size="sm" variant="ghost" onrefresh={async () => { await Promise.all([load(), loadDirectory()]); return error === null; }} />
             {#if canManage}
-              <Button size="sm" variant="ghost" icon="plus" onclick={openCreateDialog}>New group</Button>
+              <Button size="sm" variant="ghost" icon="plus" onclick={openCreateDialog}>Add group</Button>
             {/if}
           </div>
         </div>
@@ -306,6 +324,21 @@
               />
             </div>
 
+            {#if unknown}
+              <p class="u-access-note">Authentik has no group with this name, so nobody gets these permissions.</p>
+            {:else if directory}
+              <div class="u-field">
+                <span class="u-field-label">Members</span>
+                {#if members.length}
+                  <ul class="u-people-list">
+                    {#each members as m (m.uid)}<li><Person name={m.name || m.username} sub={m.access ? m.username : 'Cannot open this app yet'} email={m.email} /></li>{/each}
+                  </ul>
+                {:else}
+                  <p class="u-field-hint">Nobody is in this group. Members are managed in Authentik.</p>
+                {/if}
+              </div>
+            {/if}
+
             <PermissionMatrix
               {permissions}
               bind:selected={editPermissions}
@@ -325,17 +358,28 @@
   {/if}
 </div>
 
-<Dialog bind:open={createOpen} title="Create permission group">
+<Dialog bind:open={createOpen} title="Add a group">
   <form class="u-access-form" onsubmit={(e) => void handleCreate(e)}>
     {#if createError}
       <Callout tone="danger" word="Error">{createError}</Callout>
     {/if}
-    <Input
-      bind:value={newGroupName}
-      label="Authentik group name"
-      placeholder="{groupPrefix}operators"
-      hint="Must match the exact group name in Authentik (case-sensitive)."
-    />
+    {#if directory}
+      <Combobox
+        value={newGroupName || null}
+        onchange={(v) => (newGroupName = v ?? '')}
+        options={newGroups}
+        label="Authentik group"
+        placeholder="Search groups"
+        emptyText="No other group matches"
+      />
+    {:else}
+      <Input
+        bind:value={newGroupName}
+        label="Authentik group name"
+        placeholder="{groupPrefix}operators"
+        hint="Must match the exact group name in Authentik (case-sensitive)."
+      />
+    {/if}
     <Input
       bind:value={newGroupDescription}
       label="Description"
@@ -343,7 +387,7 @@
     />
     <div class="u-access-form-actions">
       <Button variant="ghost" onclick={() => (createOpen = false)}>Cancel</Button>
-      <Button type="submit" variant="primary" loading={creating}>Create group</Button>
+      <Button type="submit" variant="primary" loading={creating}>Add group</Button>
     </div>
   </form>
 </Dialog>

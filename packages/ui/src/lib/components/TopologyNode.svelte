@@ -37,8 +37,12 @@
     id?: string;
     name: string;
     kind?: TopoNodeKind;
+    /** Icon instead of the one of the kind. */
+    icon?: RailIconName;
     kindLabel?: string;
     addr?: string;
+    /** Second line in words (a room, a protocol) instead of an address. */
+    sub?: string;
     /** State in its tone colour, shown in the header and in the details. */
     status?: { tone?: Tone; label: string };
     /** Count next to the name (guests, clients, ports in use). */
@@ -58,8 +62,10 @@
     id,
     name,
     kind = 'server',
+    icon,
     kindLabel,
     addr,
+    sub,
     status,
     count,
     details = [],
@@ -114,7 +120,7 @@
   <div class="u-node-inner">
     <div class="u-node-head">
       <button type="button" class="u-node-main" {onclick} onfocus={() => topo?.hover(key)} onblur={() => topo?.hover(null)} aria-pressed={selected}>
-        <span class="u-node-icon"><Icon name={KIND_ICON[kind]} /></span>
+        <span class="u-node-icon"><Icon name={icon ?? KIND_ICON[kind]} /></span>
         <span class="u-node-text">
           <span class="u-node-name">
             <span class="u-node-name-text">{name}</span>
@@ -122,6 +128,8 @@
           </span>
           {#if alert && status}
             <span class="u-node-addr is-tone">{status.label}</span>
+          {:else if sub}
+            <span class="u-node-addr is-text">{sub}</span>
           {:else if addr}
             <span class="u-node-addr">{addr}</span>
           {/if}

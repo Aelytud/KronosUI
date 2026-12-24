@@ -461,6 +461,9 @@ export interface TopoLink {
   ports?: [string, string];
   rate?: string;
   flow?: number;
+  /** Hover text instead of the ids and the speed. */
+  title?: string;
+  note?: string;
   /** Not drawn; still part of the graph for hover paths (e.g. a leaf inside a group frame). */
   ghost?: boolean;
 }

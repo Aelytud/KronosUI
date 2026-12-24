@@ -41,8 +41,11 @@ web/
   `session.hasRole('…')` (purely cosmetic – the server enforces). The shell gets
   `principal={session.shellPrincipal}`; sign-out is `session.logout()` (hidden for `dev`).
   App data about the user (quota, preferences) lives in its own endpoint, never in a custom `/me`.
-- **CSP**: no inline scripts or `on*` attributes. `kit.csp` hashes SvelteKit's bootstrap;
-  extend `connect-src`/`frame-src` only for real needs (Keto: stream iframes) and comment why.
+- **CSP**: no inline scripts or `on*` attributes. `kit.csp` comes from `kronosCsp()`
+  (`@aelytud/kronos-ui/csp`), which covers what the kit needs, e.g. profile pictures from Gravatar; pass
+  additional sources only for real needs (Keto: stream iframes) and comment why.
+- **Components** come from the kit. What two apps could need is built there, not in an app; `kronos-lint` reports
+  self-made dialogs, tables, selects, tabs and the like (`use-kit-component`).
 - **Login** is the kronos-ui `LoginPage` ([docs](../ui/components/LoginPage.md)); it reads `/api/v1/auth/config`, so the same page works
   for OIDC, forward auth, local accounts and dev.
 - **State** uses Svelte 5 runes in `*.svelte.ts` classes; no legacy stores.
@@ -54,5 +57,5 @@ web/
 ## kronos-ui dependency
 
 - Local multi-repo development: `npm run pack:local` in `KronosUI/packages/ui`, then
-  `"@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.11.1.tgz"`.
-- CI / production: the tarball attached to the KronosUI GitHub release, `"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.11.1/aelytud-kronos-ui-0.11.1.tgz"` (public, no token).
+  `"@aelytud/kronos-ui": "file:../../KronosUI/packages/ui/.local-pkgs/aelytud-kronos-ui-0.13.0.tgz"`.
+- CI / production: the tarball attached to the KronosUI GitHub release, `"@aelytud/kronos-ui": "https://github.com/Aelytud/KronosUI/releases/download/v0.13.0/aelytud-kronos-ui-0.13.0.tgz"` (public, no token).

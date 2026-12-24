@@ -1,161 +1,97 @@
 <script lang="ts">
+  /*
+   * One device or scene of a home as a big rounded tile. A switch toggles on tap, a level gets the
+   * drag bar, a thermostat the stepper, a sensor reads out, an action runs once.
+   */
   import type { IconName, RailIconName, Tone } from '../platform/types.js';
   import Icon from './Icon.svelte';
+  import LevelBar from './LevelBar.svelte';
   import Sparkline from './Sparkline.svelte';
+  import TempStepper from './TempStepper.svelte';
 
-  /**
-   * A thing in a home or a lab: a light, a plug, a sensor, a scene. The icon
-   * switches it, the tile opens its details, and a dimmable entity carries a
-   * level bar to drag. When on, the tile takes the entity's colour, so a room
-   * full of lights reads at a glance.
-   */
   interface Props {
     name: string;
     icon: IconName | RailIconName;
-    /** toggle: on/off. dimmer: on/off plus a level. sensor: read only. action: runs once (a scene). */
-    kind?: 'toggle' | 'dimmer' | 'sensor' | 'action';
+    kind?: 'toggle' | 'level' | 'climate' | 'sensor' | 'action';
     on?: boolean;
-    /** 0–100 for a dimmer. */
+    /** 0-100, for a level. */
     level?: number;
-    /** State text under the name; derived from on/level when unset. */
+    /** Target and measured temperature, for a thermostat. */
+    target?: number;
+    current?: number | null;
+    /** State or reading: "On", "21.4 °C". Derived for switches, levels and thermostats. */
     state?: string;
-    /** Area or group: "Living room". */
+    /** Room or group, under the name. */
     area?: string;
-    /** Hue 0–360 when on: warm white is about 38. Unset uses the accent. */
-    hue?: number;
-    /** For sensors: colours the state, e.g. warning when humidity is high. */
+    /** Hue 0-360 while on; unset is warm white. */
+    hue?: number | null;
+    /** Colours the reading of a sensor. */
     tone?: Tone;
-    /** For sensors: a small trend under the state. */
+    /** Small trend under the reading of a sensor. */
     trend?: number[];
     unavailable?: boolean;
-    /** Running an action or waiting for the device to confirm. */
+    /** Waiting for the device, or running the action. */
     busy?: boolean;
+    /** Fill the space it is given instead of a fixed minimum. */
+    fill?: boolean;
+    /** Same parts, less padding and smaller controls. */
+    compact?: boolean;
     ontoggle?: (on: boolean) => void;
     onlevel?: (level: number) => void;
+    ontarget?: (target: number) => void;
     onaction?: () => void;
-    /** Clicking the tile body opens details; without it the body toggles too. */
-    onopen?: () => void;
-    class?: string;
   }
+  let { name, icon, kind = 'toggle', on = $bindable(false), level = $bindable(100), target = $bindable(20), current = null, state: text, area = '', hue = null, tone, trend, unavailable = false, busy = false, fill = false, compact = false, ontoggle, onlevel, ontarget, onaction }: Props = $props();
 
-  let {
-    name,
-    icon,
-    kind = 'toggle',
-    on = $bindable(false),
-    level = $bindable(100),
-    state: stateText,
-    area,
-    hue,
-    tone,
-    trend,
-    unavailable = false,
-    busy = false,
-    ontoggle,
-    onlevel,
-    onaction,
-    onopen,
-    class: className = ''
-  }: Props = $props();
-
-  const switchable = $derived(kind === 'toggle' || kind === 'dimmer');
-  const lit = $derived(!unavailable && ((switchable && on) || (kind === 'action' && busy)));
-  const text = $derived(
-    unavailable ? 'Unavailable' : (stateText ?? (kind === 'dimmer' ? (on ? `${Math.round(level)} %` : 'Off') : kind === 'toggle' ? (on ? 'On' : 'Off') : kind === 'action' ? (busy ? 'Running' : 'Run') : ''))
+  const wide = $derived(kind === 'level' || kind === 'climate');
+  const iconSize = $derived(compact ? 18 : 22);
+  const say = $derived(
+    text ?? (unavailable ? 'Unavailable' : kind === 'level' ? (on ? `${level} %` : 'Off') : kind === 'climate' ? `now ${current?.toFixed(1) ?? '?'}°` : kind === 'action' ? '' : on ? 'On' : 'Off')
   );
 
-  function toggle(): void {
-    if (unavailable) return;
+  function flip(): void {
     if (kind === 'action') return onaction?.();
-    if (!switchable) return onopen?.();
     on = !on;
     ontoggle?.(on);
   }
-  function body(): void {
-    if (onopen) onopen();
-    else toggle();
-  }
-
-  // Level drag: pointer anywhere on the bar sets the level; arrows step by 5.
-  let bar = $state<HTMLDivElement | null>(null);
-  let dragging = $state(false);
-  function setFrom(e: PointerEvent): void {
-    if (!bar) return;
-    const r = bar.getBoundingClientRect();
-    const v = Math.round(Math.max(1, Math.min(100, ((e.clientX - r.left) / r.width) * 100)));
+  function setLevel(v: number): void {
     level = v;
-    if (!on) {
-      on = true;
-      ontoggle?.(true);
-    }
+    on = v > 0;
+    onlevel?.(v);
   }
-  function commit(): void {
-    if (!dragging) return;
-    dragging = false;
-    onlevel?.(level);
-  }
-  function onBarKey(e: KeyboardEvent): void {
-    const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 5 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -5 : 0;
-    if (!d) return;
-    e.preventDefault();
-    level = Math.max(1, Math.min(100, level + d));
-    if (!on) {
-      on = true;
-      ontoggle?.(true);
-    }
-    onlevel?.(level);
+  function setTarget(v: number): void {
+    target = v;
+    ontarget?.(v);
   }
 </script>
 
-<div
-  class={['u-entity', `is-${kind}`, lit && 'is-on', unavailable && 'is-unavailable', dragging && 'is-dragging', tone && `is-${tone}`, className].filter(Boolean).join(' ')}
-  style:--ent-h={hue}
-  style:--ent-level="{kind === 'dimmer' && on ? level : 0}%"
->
-  <div class="u-entity-row">
-    <button
-      type="button"
-      class="u-entity-icon"
-      aria-label={kind === 'action' ? `Run ${name}` : switchable ? `Turn ${name} ${on ? 'off' : 'on'}` : name}
-      aria-pressed={switchable ? on : undefined}
-      disabled={unavailable}
-      onclick={toggle}
-    >
-      {#if busy}
-        <Icon name="spinner" size={20} class="u-spin" />
+{#snippet glyph()}{#if busy}<Icon name="spinner" size={iconSize} class="u-spin" />{:else}<Icon name={icon} size={iconSize} />{/if}{/snippet}
+
+{#if wide}
+  <div class="u-tile is-wide" class:is-compact={compact} class:is-on={on} class:is-fill={fill} class:is-off-line={unavailable} style:--hue={hue}>
+    <div class="u-tile-head">
+      {#if kind === 'level'}
+        <button type="button" class="u-tile-ic" aria-label="{on ? 'Turn off' : 'Turn on'} {name}" aria-pressed={on} onclick={flip}>{@render glyph()}</button>
       {:else}
-        <Icon name={icon as IconName} size={20} />
+        <span class="u-tile-ic is-heat" class:is-on={on}>{@render glyph()}</span>
       {/if}
-    </button>
-    <button type="button" class="u-entity-body" onclick={body} disabled={unavailable && !onopen}>
-      <span class="u-entity-name">{name}</span>
-      <span class="u-entity-state">{text}{#if area}<span class="u-entity-area"> · {area}</span>{/if}</span>
-    </button>
-    {#if trend && trend.length > 1 && !unavailable}
-      <span class="u-entity-trend"><Sparkline data={trend} width={64} height={24} label="{name} trend" {tone} /></span>
-    {/if}
-  </div>
-  {#if kind === 'dimmer' && !unavailable}
-    <div
-      class="u-entity-level"
-      bind:this={bar}
-      role="slider"
-      tabindex="0"
-      aria-label="{name} brightness"
-      aria-valuemin={1}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(level)}
-      onpointerdown={(e) => {
-        dragging = true;
-        (e.currentTarget as Element).setPointerCapture(e.pointerId);
-        setFrom(e);
-      }}
-      onpointermove={(e) => dragging && setFrom(e)}
-      onpointerup={commit}
-      onpointercancel={commit}
-      onkeydown={onBarKey}
-    >
-      <span></span>
+      <span class="u-tile-name"><strong>{name}</strong><em>{[area, say].filter(Boolean).join(', ')}</em></span>
     </div>
-  {/if}
-</div>
+    <div class="u-tile-ctl">
+      {#if kind === 'level'}<LevelBar value={on ? level : 0} label="{name} level" onchange={setLevel} height={compact ? 36 : fill ? undefined : 56} />{:else}<TempStepper {target} {current} onchange={setTarget} size={compact ? 40 : 64} />{/if}
+    </div>
+  </div>
+{:else if kind === 'sensor'}
+  <div class="u-tile is-read" class:is-compact={compact} class:is-fill={fill} class:is-warn={tone === 'warning'} class:is-bad={tone === 'danger'} class:is-off-line={unavailable}>
+    <span class="u-tile-ic">{@render glyph()}</span>
+    <span class="u-tile-name"><strong>{name}</strong>{#if area}<em>{area}</em>{/if}</span>
+    <span class="u-tile-reading">{say}</span>
+    {#if trend?.length}<span class="u-tile-trend"><Sparkline data={trend} width={140} height={24} label="{name} trend" {tone} /></span>{/if}
+  </div>
+{:else}
+  <button type="button" class="u-tile" class:is-compact={compact} class:is-on={on} class:is-fill={fill} class:is-off-line={unavailable} style:--hue={hue} aria-pressed={kind === 'toggle' ? on : undefined} aria-busy={busy || undefined} onclick={flip}>
+    <span class="u-tile-ic">{@render glyph()}</span>
+    <span class="u-tile-name"><strong>{name}</strong>{#if area}<em>{area}</em>{/if}</span>
+    {#if say}<span class="u-tile-state">{say}</span>{/if}
+  </button>
+{/if}

@@ -80,6 +80,20 @@ Stateless, encrypted cookies – no session store, works with any number of repl
    ```
    Secrets: `<APP>_AUTH__OIDC__CLIENT_SECRET`, `<APP>_AUTH__SESSION__SECRET`.
 
+#### People and groups for the access pages
+
+With `rbac.directory.enabled: true` the app signs in itself (client credentials grant) and reads everybody the provider
+knows, so rights can be given before somebody signed in. `GET /api/v1/rbac/directory` returns it to people who may read
+or manage access; `AccessManager` and `PeoplePicker` use it. Without a directory names are typed in.
+
+Authentik needs, for the provider of the app:
+
+- the grant type `client_credentials`;
+- a scope mapping with the scope `directory` that returns the claim `directory`:
+  `{"users": [{"uid", "username", "name", "email", "groups", "access"}], "groups": ["..."]}`, where `access` says whether
+  the person may open the app. Answer only the service user `ak-<provider>-client_credentials`, never a person;
+- this service user as a member of a group that may open the application.
+
 ### B) Proxy outpost / forward auth (Authentik in front of the app)
 
 1. *Providers → Create → Proxy Provider* in **Forward auth (single application)** mode for

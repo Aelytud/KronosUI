@@ -40,7 +40,7 @@
 </main>
 
 {#if current}
-  <div class="lab-full" role="dialog" aria-label={current.name}>
+  <section class="lab-full" aria-label={current.name}>
     {#key current.id}<AsciiLayer variant={current.id} cell={14} strength={0.32} interactive={current.interactive} />{/key}
     {#if backdrop === 'form'}
       <div class="lab-full-card">
@@ -55,7 +55,7 @@
       <Segmented items={[{ value: 'form', label: 'With a form' }, { value: 'plain', label: 'Background only' }]} value={backdrop} onchange={(v) => (backdrop = v as 'plain' | 'form')} />
       <Button size="sm" onclick={() => (open = null)}>Close</Button>
     </div>
-  </div>
+  </section>
 {/if}
 
 <style>

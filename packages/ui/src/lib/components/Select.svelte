@@ -9,6 +9,8 @@
     options: SelectOption[];
     value?: string;
     label?: string;
+    /** Name for screen readers where no label is shown. */
+    'aria-label'?: string;
     hint?: string;
     error?: string;
     placeholder?: string;
@@ -22,6 +24,7 @@
     options,
     value = $bindable(''),
     label,
+    'aria-label': ariaLabel,
     hint,
     error,
     placeholder = 'Select…',
@@ -111,6 +114,7 @@
     class={['u-dropdown', 'is-attached', open ? 'is-open' : ''].filter(Boolean).join(' ')}
   >
     <button
+      aria-label={label ? undefined : ariaLabel}
       id={triggerId}
       type="button"
       class={[

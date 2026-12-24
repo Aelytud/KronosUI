@@ -6,6 +6,8 @@
     label: string;
     kind: AccessPrincipalKind;
     hint?: string;
+    /** Address of a person, for the picture. */
+    email?: string;
   }
 
   export interface AccessRolePreset {
@@ -64,16 +66,17 @@
   import Button from './Button.svelte';
   import Callout from './Callout.svelte';
   import Checkbox from './Checkbox.svelte';
+  import Combobox from './Combobox.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import Drawer from './Drawer.svelte';
   import EmptyState from './EmptyState.svelte';
   import Input from './Input.svelte';
   import Panel from './Panel.svelte';
   import PermissionMatrix from './PermissionMatrix.svelte';
+  import PeoplePicker from './PeoplePicker.svelte';
+  import Person from './Person.svelte';
   import Segmented from './Segmented.svelte';
-  import Select from './Select.svelte';
   import Table from './Table.svelte';
-  import TagInput from './TagInput.svelte';
 
   /**
    * Unified per-resource access manager:
@@ -160,8 +163,14 @@
   const principalOptions = $derived(
     principals
       .filter((p) => p.kind === kind)
-      .map((p) => ({ value: p.id, label: p.label, hint: p.hint }))
+      .map((p) => ({ value: p.id, label: p.label, hint: p.hint, person: { kind: p.kind, email: p.email } }))
   );
+  const people = $derived(
+    principals
+      .filter((p) => p.kind === 'user')
+      .map((p) => ({ value: p.id, label: p.label, hint: p.hint, person: { kind: p.kind, email: p.email } }))
+  );
+  const emailOf = (g: AccessGrantRow) => principals.find((p) => p.kind === g.kind && p.id === g.principalId)?.email;
 
   const activePreset = $derived(rolePresets.find((r) => r.id === roleId) ?? null);
   const showMatrix = $derived(
@@ -255,18 +264,11 @@
 </script>
 
 {#snippet principalCell(g: AccessGrantRow)}
-  <div class="u-ra-principal">
-    <span class="u-name">{g.label}</span>
-    {#if g.description}
-      <span class="u-ra-desc">{g.description}</span>
-    {/if}
-  </div>
+  <Person name={g.label} sub={g.description} email={emailOf(g)} kind={g.kind} />
 {/snippet}
 
 {#snippet kindCell(g: AccessGrantRow)}
-  <Badge tone={g.kind === 'group' ? 'info' : 'neutral'}>
-    {g.kind === 'group' ? 'Group' : 'User'}
-  </Badge>
+  {g.kind === 'group' ? 'Group' : 'User'}
 {/snippet}
 
 {#snippet summaryCell(g: AccessGrantRow)}
@@ -326,13 +328,10 @@
 >
   <div class="u-ra-form">
     {#if allowedKinds.length > 1 && !editingId}
-      <Select
-        label="Principal type"
+      <Segmented
         value={kind}
-        options={allowedKinds.map((k) => ({
-          value: k,
-          label: k === 'group' ? 'Group (Authentik)' : 'User'
-        }))}
+        block
+        items={allowedKinds.map((k) => ({ value: k, label: k === 'group' ? 'Group' : 'Person' }))}
         onchange={(v) => {
           kind = v === 'group' ? 'group' : 'user';
           principalId = '';
@@ -340,12 +339,14 @@
       />
     {/if}
 
-    {#if !allowFreePrincipal && principalOptions.length > 0}
-      <Select
-        label={kind === 'group' ? 'Group' : 'User'}
-        bind:value={principalId}
+    {#if principalOptions.length > 0}
+      <Combobox
+        label={kind === 'group' ? 'Group' : 'Person'}
+        value={principalId || null}
+        onchange={(v) => (principalId = v ?? '')}
         disabled={Boolean(editingId)}
-        placeholder="Choose..."
+        allowCustom={allowFreePrincipal}
+        placeholder={kind === 'group' ? 'Search groups' : 'Name or username'}
         options={principalOptions}
       />
     {:else}
@@ -366,11 +367,7 @@
     {/if}
 
     {#if allowMembers && kind === 'group'}
-      <TagInput
-        bind:value={members}
-        label="Extra member usernames (in addition to Authentik group members)"
-        placeholder="Add username..."
-      />
+      <PeoplePicker bind:value={members} options={people} allowCustom label="Also for these people, who are not in the group" />
     {/if}
 
     {#if rolePresets.length > 0}
