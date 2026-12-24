@@ -42,7 +42,7 @@
   const on = (b: boolean) => (b ? 'on' : 'off');
 </script>
 
-<div class="u-main-col is-narrow">
+<div class="u-main-col">
   <PageHeader title="Zone settings" description="Changes apply to {db.zoneId} at once and reach every edge location within 30 seconds.">
     {#snippet actions()}
       <ZoneSelect />

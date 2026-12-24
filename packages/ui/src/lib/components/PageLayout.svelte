@@ -3,7 +3,7 @@
 
   /**
    * Canonical page wrapper inside KronosShell: enforces uniform gutters,
-   * body spacing, narrow settings width (980px), and optional right-hand
+   * body spacing, the full page width on every page, and an optional right-hand
    * Inspector split layout.
    */
   interface Props {
@@ -41,9 +41,7 @@
   </div>
 {:else}
   <div
-    class={['u-main-col', variant === 'settings' && 'is-narrow', className]
-      .filter(Boolean)
-      .join(' ')}
+    class={['u-main-col', className].filter(Boolean).join(' ')}
   >
     {#if header}{@render header()}{/if}
     <div class={bodyClass}>

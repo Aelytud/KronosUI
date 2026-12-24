@@ -67,6 +67,8 @@
     if (!container || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(container);
+    void items;
+    for (const el of container.querySelectorAll('button')) ro.observe(el);
     return () => ro.disconnect();
   });
 </script>

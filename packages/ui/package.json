@@ -1,6 +1,6 @@
 {
   "name": "@aelytud/kronos-ui",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "Svelte 5 component library, design tokens, and unified Aelytud platform shell for KronosUI",
   "type": "module",
   "svelte": "./dist/index.js",

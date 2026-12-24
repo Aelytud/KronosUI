@@ -9,6 +9,7 @@
   } from '../platform/tokens.js';
   import type { SelectOption, TableColumn } from '../platform/types.js';
   import Button from './Button.svelte';
+  import RefreshButton from './RefreshButton.svelte';
   import Callout from './Callout.svelte';
   import CodeBlock from './CodeBlock.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -259,7 +260,7 @@
     </div>
     <div class="u-access-intro-actions">
       <a class="u-btn u-btn-sm u-btn-ghost" href="/api/v1/openapi.json" target="_blank" rel="noreferrer">API reference</a>
-      <Button size="sm" variant="ghost" icon="refresh" label="Refresh" onclick={() => void load()} />
+      <RefreshButton size="sm" variant="ghost" onrefresh={load} />
       <Button size="sm" variant="primary" icon="plus" onclick={openCreate}>Create token</Button>
     </div>
   </div>

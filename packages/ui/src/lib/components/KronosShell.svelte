@@ -596,9 +596,10 @@
               email={principal.email}
               collapsed={effCollapsed}
               items={accountItems}
+              onfold={collapsible ? () => setCollapsed(!effCollapsed) : undefined}
             />
           {/if}
-          {#if collapsible}
+          {#if collapsible && (sidebarFooter || !principal || !(accountPlacement === 'sidebar' || !showTopbar))}
             <Tooltip label={effCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} shortcut="mod+b" side="right">
               <button
                 type="button"

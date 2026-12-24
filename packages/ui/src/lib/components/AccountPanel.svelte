@@ -31,9 +31,11 @@
     settingsHref?: string;
     /** sidebar: full row at the foot of the sidebar. topbar: avatar only, popover drops down to the right edge. */
     placement?: 'sidebar' | 'topbar';
+    /** Folds the sidebar: adds the fold button as a part of this box. */
+    onfold?: () => void;
   }
 
-  let { name, sub, email, collapsed = false, items = [], themes = true, settingsHref, placement = 'sidebar' }: Props = $props();
+  let { name, sub, email, collapsed = false, items = [], themes = true, settingsHref, placement = 'sidebar', onfold }: Props = $props();
   const top = $derived(placement === 'topbar');
 
   let open = $state(false);
@@ -91,7 +93,7 @@
   });
 </script>
 
-<div bind:this={rootEl} class={['u-acct', top ? 'is-topbar' : collapsed ? 'is-collapsed' : 'is-attached', open ? 'is-open' : ''].filter(Boolean).join(' ')}>
+<div bind:this={rootEl} class={['u-acct', top ? 'is-topbar' : collapsed ? 'is-collapsed' : 'is-attached', open ? 'is-open' : '', onfold ? 'has-fold' : ''].filter(Boolean).join(' ')}>
   <Tooltip label={(collapsed || top) && !open ? name : undefined} side={top ? 'bottom' : 'right'} block={!top}>
     <button type="button" class="u-acct-me" aria-haspopup="menu" aria-expanded={open} aria-label={top ? `Account: ${name}` : undefined} onclick={toggle}>
       <Avatar {name} {email} size={32} />
@@ -107,6 +109,15 @@
   {#if settingsHref && !collapsed && !top}
     <Tooltip label="Settings" side="top">
       <a class="u-acct-icon" href={settingsHref} aria-label="Settings"><Icon name="sliders" size={16} /></a>
+    </Tooltip>
+  {/if}
+
+  {#if onfold}
+    {@const foldLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+    <Tooltip label={foldLabel} shortcut="mod+b" side="right">
+      <button type="button" class="u-sidebar-trigger" aria-label={foldLabel} aria-expanded={!collapsed} onclick={() => { open = false; onfold(); }}>
+        <Icon name="panel-left" size={16} />
+      </button>
     </Tooltip>
   {/if}
 

@@ -27,6 +27,7 @@ export { default as Icon } from './components/Icon.svelte';
 export { default as Kbd } from './components/Kbd.svelte';
 export { default as Tooltip } from './components/Tooltip.svelte';
 export { default as Button } from './components/Button.svelte';
+export { default as RefreshButton } from './components/RefreshButton.svelte';
 export { default as Segmented } from './components/Segmented.svelte';
 export { default as CopyValue } from './components/CopyValue.svelte';
 

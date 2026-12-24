@@ -8,6 +8,7 @@
   } from '../platform/rbac.js';
   import { pushToast } from '../platform/toast.svelte.js';
   import Button from './Button.svelte';
+  import RefreshButton from './RefreshButton.svelte';
   import Callout from './Callout.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import Dialog from './Dialog.svelte';
@@ -222,7 +223,7 @@
         <div class="u-panel-head">
           <h3 class="u-panel-title">Groups <span class="u-access-count">{groups.length}</span></h3>
           <div class="u-access-head-acts">
-            <Button size="sm" variant="ghost" icon="refresh" label="Refresh" onclick={() => void load()} />
+            <RefreshButton size="sm" variant="ghost" onrefresh={load} />
             {#if canManage}
               <Button size="sm" variant="ghost" icon="plus" onclick={openCreateDialog}>New group</Button>
             {/if}

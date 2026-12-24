@@ -258,7 +258,7 @@
   {/if}
 {/snippet}
 
-<div class="u-main-col is-narrow">
+<div class="u-main-col">
   <PageHeader
     title="Account"
     tabs={[

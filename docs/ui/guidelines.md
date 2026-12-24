@@ -90,7 +90,7 @@ All node/cluster views use `ClusterNodes`:
 
 ## 8. Settings & Save Semantics
 
-- Console apps expose a dedicated `/settings` route wrapped in `<PageLayout variant="settings">` (`max-width: 980px`), organized with `Tabs`, `Section`, `SettingRow`, and `Card`.
+- Console apps expose a dedicated `/settings` route wrapped in `<PageLayout variant="settings">`, organized with `Tabs`, `Section`, `SettingRow`, and `Card`.
 - **Two strict save modes (never mix in the same section)**:
   1. **Immediate apply**: ONLY for simple `Switch` controls inside `SettingRow` or browser-local preferences (e.g. Autoland Customize drawer), always showing toast feedback.
   2. **Explicit save**: All form settings use `<StickySaveBar>` (`dirty`, `saving`, `onsave`, `ondiscard`, `mod+s`). Never scatter per-card Save buttons across a page.

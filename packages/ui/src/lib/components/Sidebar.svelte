@@ -21,7 +21,7 @@
   interface Props {
     label?: string;
     secondary?: boolean;
-    /** Icon-only state (57px). The width animates; labels are clipped, section labels turn into rules. */
+    /** Icon-only state (56px). The width animates; labels are clipped, section labels turn into rules. */
     collapsed?: boolean;
     onexpand?: () => void;
     class?: string;

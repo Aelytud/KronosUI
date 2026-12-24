@@ -19,6 +19,7 @@
 <script lang="ts">
   import type { MenuItem } from '../platform/types.js';
   import Button from './Button.svelte';
+  import RefreshButton from './RefreshButton.svelte';
   import Dropdown from './Dropdown.svelte';
 
   /**
@@ -34,7 +35,7 @@
     refreshing?: boolean;
     onchange?: (value: string) => void;
     onrefreshchange?: (seconds: number) => void;
-    onrefresh?: () => void;
+    onrefresh?: () => unknown;
   }
 
   let {
@@ -84,14 +85,6 @@
     {/snippet}
   </Dropdown>
   {#if onrefresh}
-    <Button
-      variant="secondary"
-      icon="refresh"
-      label={refreshing ? 'Refreshing' : 'Refresh'}
-      shortcut="r"
-      loading={refreshing}
-      class={refreshing ? 'is-spinning' : ''}
-      onclick={onrefresh}
-    />
+    <RefreshButton shortcut="r" loading={refreshing} {onrefresh} />
   {/if}
 </div>

@@ -1,6 +1,6 @@
 /* KronosUI part: shell. Loaded after kronos.css, so rules here win.
    Measured from Cloudflare's dashboard (Kumo):
-   - sidebar: 260px expanded / 57px collapsed icon rail, bg-000, 1px hairline right
+   - sidebar: 260px expanded / 56px collapsed icon rail, bg-000, 1px hairline right
    - brand header: 58px height, 1px hairline bottom, logo + account switcher
    - quick search: 32px height, radius 8, bg-100, 1px ring, 16px icon at 0.5 opacity
    - nav items: 34px height, px 12, gap 12, radius 8, 13px/500, 16px icon at 0.5 opacity
@@ -24,7 +24,7 @@
   grid-template-columns: 1fr;
 }
 .u-app.is-sb-collapsed {
-  --sb-w: 57px;
+  --sb-w: 56px;
 }
 
 /* ---------- sidebar ---------- */
@@ -82,9 +82,9 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 12px 16px;
+  padding: 12px var(--frame) 16px;
   gap: 0;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 /* Gliding highlight behind the current page (see Sidebar.svelte); the per-item pill stays
@@ -97,7 +97,7 @@
   z-index: -1;
   border-radius: 8px;
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 70%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms var(--ease-out);
@@ -117,7 +117,7 @@
 
 /* ---------- quick search ---------- */
 .u-quicksearch-wrap {
-  margin: 4px 0 18px;
+  margin: 0 0 16px;
 }
 
 .u-quicksearch {
@@ -429,27 +429,6 @@
   align-items: center;
   gap: 8px;
 }
-.u-sidebar-trigger {
-  flex: none;
-  width: var(--control-md);
-  height: var(--control-md);
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink-muted);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
-}
-.u-sidebar-trigger:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.u-sidebar-trigger:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 2px var(--focus);
-}
 .u-sidebar-foot-extra {
   flex: 1;
   min-width: 0;
@@ -464,7 +443,8 @@
   --sb-fade-out: opacity 90ms var(--ease-out), transform 160ms var(--ease-out);
   --sb-fade-in: opacity 180ms var(--ease-out) 90ms, transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
 }
-.u-sidebar .u-nav-item { overflow: hidden; padding-left: 9px; }
+.u-sidebar .u-nav-item, .u-sidebar .u-nav-group-label { padding-left: var(--sb-pad); padding-right: var(--sb-pad); }
+.u-sidebar .u-nav-item { overflow: hidden; }
 .u-sidebar .u-nav-item.is-nested { padding-left: 10px; }
 .u-sidebar .u-nav-text { min-width: 0; }
 .u-sidebar .u-nav-text,
@@ -494,8 +474,9 @@
 /* While folded the label keeps its width so it is clipped, not squeezed into "Netw…". */
 .u-sidebar.is-collapsed .u-nav-text { flex: none; width: 160px; }
 .u-sidebar.is-collapsed .u-nav-item.is-open > .u-nav-chevron { transform: rotate(90deg) translateY(6px); }
-.u-sidebar.is-collapsed .u-quicksearch { padding-left: 10px; }
-.u-sidebar .u-quicksearch { padding-left: 10px; }
+.u-sidebar .u-quicksearch { padding: 0 var(--sb-pad); }
+.u-sidebar .u-quicksearch-inner { gap: 12px; }
+.u-sidebar .u-quicksearch .u-icon { width: 16px; height: 16px; }
 .u-sidebar-brand .u-switcher-root { min-width: 0; }
 
 /* Section titles cross-fade into a thin rule at the same height. */
@@ -688,7 +669,7 @@ button.u-topbar-crumb.is-current {
 }
 
 /* ---------- narrow windows: the expanded sidebar floats over the content ---------- */
-.u-app.is-sb-overlay { --sb-w: 57px; }
+.u-app.is-sb-overlay { --sb-w: 56px; }
 .u-app.is-sb-overlay > .u-sidebar {
   position: relative;
   z-index: 60;
@@ -696,7 +677,7 @@ button.u-topbar-crumb.is-current {
   box-shadow: 0 0 0 1px var(--line-strong), 24px 0 48px -12px rgb(0 0 0 / 0.45);
   animation: u-sb-float var(--dur-3) var(--ease-out) both;
 }
-@keyframes u-sb-float { from { width: 57px; box-shadow: none; } }
+@keyframes u-sb-float { from { width: 56px; box-shadow: none; } }
 .u-app.is-sb-overlay > .u-main,
 .u-app.is-sb-overlay > :last-child { filter: brightness(0.82); transition: filter var(--dur-3) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .u-app.is-sb-overlay > .u-sidebar { animation: none; } }
@@ -720,7 +701,7 @@ button.u-topbar-crumb.is-current {
 @keyframes u-acct-spin { 50% { transform: rotate(-12deg); } }
 
 .u-acct-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 70; padding: 6px; display: flex; flex-direction: column; transform-origin: bottom center; min-width: 236px; }
-.u-acct.is-collapsed .u-acct-pop { position: fixed; left: 66px; right: auto; bottom: 12px; width: 248px; transform-origin: bottom left; }
+.u-acct.is-collapsed .u-acct-pop { position: fixed; left: 64px; right: auto; bottom: var(--frame); width: 248px; transform-origin: bottom left; }
 .u-acct-card { display: flex; align-items: center; gap: 12px; padding: 8px 8px 10px; }
 .u-acct-card .u-acct-name { font-size: 14px; }
 .u-acct-pop > .u-menu-sep { margin: 4px -6px 6px; }
@@ -770,13 +751,7 @@ button.u-topbar-crumb.is-current {
 .u-theme-menu-pop.is-end { right: 0; transform-origin: top right; }
 .u-theme-menu-pop.is-start { left: 0; transform-origin: top left; }
 
-/* Collapsed rail: avatar only, the expand button stacks above it. */
-/* Anchored left in both states, so the trigger stays put while the sidebar animates. */
-.u-sidebar.is-collapsed .u-sidebar-foot-row { flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
 .u-acct-theme > span:last-child { white-space: nowrap; }
-.u-sidebar.is-collapsed .u-acct { flex: none; }
-.u-sidebar.is-collapsed .u-acct-me { width: 34px; height: 34px; padding: 0; justify-content: center; }
-.u-sidebar.is-collapsed .u-acct-me .u-avatar { --av-size: 28px !important; }
 
 /* Account in the top bar: avatar only, popover drops down from the right. */
 .u-acct.is-topbar { flex: none; }
@@ -865,9 +840,9 @@ button.u-topbar-crumb.is-current {
 /* ---------- Frame ----------
    Sidebar and top bar sit on the window background; only the page content is a sheet, inset
    by a few pixels with softly rounded corners, like a desktop whose screen edges are rounded.
-   The top bar stays outside the sheet, above it. Kept subtle: 6px inset, 12px radius, one
-   hairline. Pages without a sidebar get the same sheet on all sides. */
-.u-app { --frame: 6px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
+   The top bar stays outside the sheet, above it. One measure, --frame, is every gap: window to
+   sidebar boxes, sidebar boxes to sheet, sheet to window. 12px radius, one hairline. Pages without a sidebar get the same sheet on all sides. */
+.u-app { --frame: 8px; --sb-pad: 12px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
 .u-app > .u-sidebar { border-right: 0; background: transparent; }
 .u-app > .u-sidebar .u-sidebar-brand { border-bottom: 0; }
 .u-app > .u-main { background: transparent; overflow: visible; }
@@ -876,13 +851,12 @@ button.u-topbar-crumb.is-current {
   margin: 0 var(--frame) var(--frame) 0;
   border-radius: var(--frame-radius);
   background: var(--bg-000);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  border: 1px solid var(--line-strong);
   overflow: hidden;
 }
 .u-app.no-rail.no-sidebar > .u-main > .u-main-row, .u-app.is-sb-overlay > .u-main > .u-main-row { margin-left: var(--frame); }
 .u-app.no-rail.no-sidebar > .u-main > .u-topbar, .u-app.is-sb-overlay > .u-main > .u-topbar { padding-left: 20px; }
 [data-theme="light"] .u-app { --frame-bg: color-mix(in srgb, var(--bg-000) 94%, var(--ink)); }
-.u-app > .u-sidebar .u-sidebar-foot { border-top: 0; }
 
 /* ---------- No top bar (default) ----------
    The sheet starts at the top with the same inset as on the other sides. The account sits at
@@ -895,9 +869,6 @@ button.u-topbar-crumb.is-current {
 .u-sidebar-status-link:hover { color: var(--ink); }
 .u-sidebar-status-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .u-sidebar.is-collapsed .u-sidebar-status { opacity: 0; height: 0; margin: 0; padding: 0; overflow: hidden; pointer-events: none; transition: var(--sb-fade-out); }
-.u-app > .u-sidebar .u-sidebar-foot { padding: 8px 8px 10px; }
-.u-sidebar-foot-row { gap: 2px; }
-.u-sidebar-foot-row > .u-acct { margin-right: 2px; }
 /* The bell's list opens to the right of the sidebar, bottom-aligned, so the sidebar never clips it. */
 .u-sidebar .u-notif-pop { position: fixed; top: auto; right: auto; left: calc(var(--sb-w) + 12px); bottom: 12px; transform-origin: bottom left; }
 /* Brand menu under the app name. */
@@ -907,10 +878,9 @@ button.u-topbar-crumb.is-current {
 .u-app > .u-sidebar:has(.u-brand-menu .u-dropdown.is-open) { position: relative; z-index: 60; }
 
 /* ---------- Sidebar head and foot ----------
-   One edge for everything in the sidebar: 12px from the sidebar's side, 9px inside a row, the
-   same as the nav items. No boxes: the head (logo, app name, menu caret) and the account row
-   are rows like any other, with the same hover. */
-.u-app > .u-sidebar .u-sidebar-brand { height: auto; margin: 0; padding: 12px 12px 4px; border-bottom: 0; }
+   One edge for everything in the sidebar: --frame from the sidebar's side, --sb-pad inside a
+   row. Icons, app logo and avatar share one centre line (28px) and every label starts at 48px,
+   folded or not. */
 .u-brand-menu { flex: 1; min-width: 0; }
 .u-brand-menu > .u-dropdown { display: block; width: 100%; }
 .u-brand-box { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; padding: 0 9px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out); }
@@ -942,16 +912,13 @@ button.u-brand-row:hover { background: var(--hover); }
 .u-brand-row-text small { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-sidebar.is-collapsed .u-brand-text, .u-sidebar.is-collapsed .u-brand-caret { opacity: 0; pointer-events: none; }
 
-.u-app > .u-sidebar .u-sidebar-foot { padding: 8px 12px 12px; border-top: 1px solid var(--line); }
-.u-sidebar-foot-row { gap: 2px; padding: 0; background: none; box-shadow: none; }
-.u-sidebar-foot-row .u-acct-me { height: 44px; padding: 0 9px; gap: 10px; border-radius: var(--radius-md); }
 .u-sidebar:not(.is-collapsed) .u-sidebar-status { margin: 0 0 4px; padding: 6px 9px; border-radius: 0; background: none; box-shadow: none; }
 
 /* ---------- Notifications in the sidebar ----------
    Above the account box: a header that folds the list of past notifications open and closed,
    and under it the live toasts, which arrive at the bottom and fade out upwards. */
 .u-notes { display: flex; flex-direction: column; min-width: 0; }
-.u-notes-toggle { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 9px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.u-notes-toggle { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 var(--sb-pad); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer; }
 .u-notes-toggle > span:first-child { flex: 1; text-align: left; }
 .u-notes-toggle:hover { background: var(--hover); color: var(--ink); }
 .u-notes-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -994,10 +961,11 @@ button.u-brand-row:hover { background: var(--hover); }
 /* ---------- Attached menus (brand at the top, account at the foot) ----------
    Both boxes keep their size; when open, a panel grows out of them over the navigation (it
    overlaps, nothing below moves). The box and the panel read as one surface. */
-.u-app > .u-sidebar .u-sidebar-brand { position: relative; z-index: 60; padding: 12px 12px 4px; }
+.u-app > .u-sidebar .u-sidebar-brand { position: relative; z-index: 60; height: auto; margin: 0; padding: var(--frame) var(--frame) 0; border-bottom: 0; }
 .u-brand-menu { position: relative; }
-.u-brand-box { height: 44px; gap: 10px; padding: 0 8px; }
-.u-brand-logo { width: 26px; height: 26px; margin-left: -2px; }
+.u-brand-box { height: 44px; gap: 7px; padding: 0 var(--sb-pad) 0 7px; }
+.u-brand-logo { width: 26px; height: 26px; margin-left: 0; }
+.u-brand-menu.is-open .u-brand-box { border-radius: inherit; }
 .u-brand-logo img, .u-brand-logo svg { width: 26px !important; height: 26px !important; }
 .u-brand-name { font-size: 14px; }
 .u-brand-menu.is-open { border-radius: var(--radius-md) var(--radius-md) 0 0; }
@@ -1010,11 +978,28 @@ button.u-brand-row:hover { background: var(--hover); }
 }
 .u-brand-panel::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--line); }
 
-/* Same top and bottom inset as the brand box: 12px from the sidebar's edge. */
-.u-app > .u-sidebar .u-sidebar-foot { position: relative; z-index: 60; padding: 4px 12px 12px; }
-.u-sidebar-foot-row > .u-acct.is-attached { position: relative; border-radius: var(--radius-md); transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
-.u-sidebar-foot-row > .u-acct.is-attached.is-open { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: 0 0 var(--radius-md) var(--radius-md); }
-.u-acct.is-attached.is-open .u-acct-me { background: transparent; }
+/* The account box: person and fold button are one component that fills the foot of the
+   sidebar, its lower edge level with the sheet. Folded, the same two parts stand on top of
+   each other. */
+.u-app > .u-sidebar .u-sidebar-foot { position: relative; z-index: 60; gap: 8px; padding: 0 var(--frame) var(--frame); border-top: 0; }
+.u-sidebar-foot-row > .u-acct { flex: 1; align-items: stretch; gap: 0; height: 48px; border-radius: var(--radius-md); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-acct:not(.is-topbar) .u-acct-me { height: 100%; gap: 7px; padding: 0 var(--sb-pad) 0 7px; border-radius: var(--radius-md); }
+.u-acct.has-fold .u-acct-me { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.u-acct:not(.is-topbar) .u-acct-me .u-avatar { --av-size: 26px !important; }
+.u-acct > .u-tooltip:has(> .u-sidebar-trigger) { display: flex; flex: none; }
+.u-sidebar-trigger { flex: none; display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.u-sidebar-trigger:hover { background: var(--hover); color: var(--ink); }
+.u-sidebar-trigger:focus-visible, .u-acct:not(.is-topbar) .u-acct-me:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
+/* Without an account the fold button stands alone. */
+.u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger { height: 40px; border-left: 0; border-radius: var(--radius-md); }
+.u-acct.is-collapsed { flex-direction: column-reverse; height: auto; }
+.u-acct.is-collapsed > .u-tooltip { flex: none; display: flex; width: 100%; }
+.u-acct.is-collapsed .u-acct-me { height: 40px; padding: 0 7px; }
+.u-acct.is-collapsed.has-fold .u-acct-me { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.u-acct.is-collapsed .u-sidebar-trigger { width: 100%; height: 36px; border-left: 0; border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.u-acct.is-attached.is-open { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.u-acct.is-attached.is-open .u-acct-me { border-top-left-radius: 0; border-top-right-radius: 0; }
+.u-acct.is-attached.is-open .u-sidebar-trigger { border-top-right-radius: 0; }
 .u-acct.is-attached .u-acct-caret { transition: rotate var(--dur-2) var(--ease-out); }
 .u-acct.is-attached.is-open .u-acct-caret { rotate: 180deg; }
 .u-acct.is-attached .u-acct-pop {

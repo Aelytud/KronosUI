@@ -14,7 +14,7 @@
   let confirmReset = $state(false);
 </script>
 
-<div class="u-main-col is-narrow">
+<div class="u-main-col">
   <PageHeader title="Settings" description="Your preferences and the demo backend. Preferences are stored in this browser." />
 
   <div class="u-main-body st-body">

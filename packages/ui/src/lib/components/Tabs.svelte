@@ -60,8 +60,11 @@
 
   $effect(() => {
     if (!container || typeof ResizeObserver === 'undefined') return;
+    void items; // new or renamed tabs are observed again
+    // The tabs themselves, too: they change width when the web font arrives or a count changes.
     const ro = new ResizeObserver(() => measure());
     ro.observe(container);
+    for (const tab of container.querySelectorAll('[data-tab]')) ro.observe(tab);
     return () => ro.disconnect();
   });
 </script>

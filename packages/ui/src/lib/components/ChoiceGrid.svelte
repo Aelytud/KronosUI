@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { BrandIcon } from '../brand/match.js';
   import type { IconName, RailIconName, SemanticColor } from '../platform/types.js';
 
   export interface ChoiceItem {
@@ -7,6 +8,8 @@
     description?: string;
     category?: string;
     icon?: IconName | RailIconName;
+    /** Logo of the product, shown instead of the icon. */
+    brand?: BrandIcon | null;
     color?: SemanticColor;
     badge?: string;
     meta?: string;
@@ -15,6 +18,7 @@
 </script>
 
 <script lang="ts">
+  import BrandMark from './BrandMark.svelte';
   import Icon from './Icon.svelte';
   import Input from './Input.svelte';
   import Segmented from './Segmented.svelte';
@@ -109,7 +113,7 @@
       >
         <div class="u-choice-top">
           <span class="u-choice-ico" aria-hidden="true">
-            <Icon name={(item.icon ?? 'box') as IconName} size={16} />
+            {#if item.brand}<BrandMark icon={item.brand} size={18} />{:else}<Icon name={(item.icon ?? 'box') as IconName} size={16} />{/if}
           </span>
           <span class="u-choice-title">{item.title}</span>
           {#if item.category || item.badge}

@@ -42,7 +42,7 @@
       <span class="u-disc-summary u-mono">{summary.join(' · ')}</span>
     {/if}
     <span class="u-disc-action">
-      <span>{open ? 'Hide' : 'Configure'}</span>
+      <span>{open ? 'Hide' : 'Show'}</span>
       <Icon name="chevron-down" size={14} class="u-disc-chev" />
     </span>
   </button>

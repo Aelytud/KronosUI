@@ -37,7 +37,6 @@
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    let color = '#fff';
     let visible = true;
     let raf = 0;
     let last = 0;
@@ -98,7 +97,6 @@
       canvas.style.height = `${r.height}px`;
       seed = 7;
       state = style.init?.(cols, rows, rnd);
-      color = ink ?? getComputedStyle(host).color;
     }
 
     function draw(): void {
@@ -106,7 +104,7 @@
       ctx.clearRect(0, 0, cols * cw + cw, rows * ch + ch);
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       ctx.textBaseline = 'top';
-      ctx.fillStyle = color;
+      ctx.fillStyle = getComputedStyle(host).color; // follows the theme and a changed ink
       style.frame(
         (x, y, c, a = 1) => {
           if (c === ' ' || x < 0 || y < 0 || x >= cols || y >= rows) return;
@@ -163,7 +161,7 @@
   });
 </script>
 
-<div class="u-ascii-layer {className}" bind:this={host} aria-hidden="true"><canvas bind:this={canvas}></canvas></div>
+<div class="u-ascii-layer {className}" style:--ascii-ink={ink} bind:this={host} aria-hidden="true"><canvas bind:this={canvas}></canvas></div>
 
 <style>
   .u-ascii-layer { position: absolute; inset: 0; overflow: hidden; color: var(--ascii-ink, var(--ink)); pointer-events: none; }
