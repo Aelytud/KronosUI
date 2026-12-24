@@ -112,7 +112,7 @@ body:has(.u-statusline) .u-toast-viewport:not(.is-sidebar) { bottom: calc(var(--
 /* Same columns, same widths in every row: the segments line up down the list. */
 .u-perm-seg { flex: none; width: auto; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 72px; align-items: center; }
 .u-perm-seg .u-seg-item { min-width: 0; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
-.u-perm-seg .u-seg-item.is-on { background: var(--bg-200); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
+.u-perm-seg .u-seg-item.is-on { background: var(--bg-200); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .u-perm-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .u-perm-more:hover { color: var(--ink); }
 .u-perm-more .u-icon { transition: rotate 160ms ease; }

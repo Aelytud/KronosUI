@@ -66,6 +66,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
+  import { matchesLog, parseLogQuery, type LogLevel } from '../platform/logs.js';
 
   /**
    * A server console: output with ANSI colours, a prompt with history (↑ ↓),
@@ -89,6 +90,10 @@
     disabledText?: string;
     /** Earlier commands, newest last; ↑ walks back through them. */
     history?: string[];
+    /** A filter, a level switch and a download above the output. */
+    toolbar?: boolean;
+    /** Name of the downloaded file, without the ending. */
+    fileName?: string;
     class?: string;
   }
 
@@ -102,6 +107,8 @@
     disabled = false,
     disabledText = 'Console is not connected',
     history = $bindable([]),
+    toolbar = false,
+    fileName = 'console',
     class: className = ''
   }: Props = $props();
 
@@ -113,7 +120,38 @@
   let hIndex = $state(-1);
   let draft = '';
 
-  const visible = $derived(lines.length > limit ? lines.slice(-limit) : lines);
+  // ---- Filter ----
+  let query = $state('');
+  let level = $state<'all' | 'warn' | 'error'>('all');
+  const plain = (line: string) => line.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+  /** Consoles print the level as a word; stack trace lines belong to the error above them. */
+  function levelIn(text: string, before: LogLevel): LogLevel {
+    if (/^\s+at |^Caused by:|^\s*\.\.\. \d+ more/.test(text)) return before;
+    if (/\b(error|fatal|severe|critical|panic)\b|exception/i.test(text)) return 'error';
+    return /\bwarn(ing)?\b/i.test(text) ? 'warn' : 'info';
+  }
+  const search = $derived(parseLogQuery(query));
+  const filtering = $derived(toolbar && (search.terms.length > 0 || level !== 'all'));
+  const filtered = $derived.by(() => {
+    if (!filtering) return lines;
+    let last: LogLevel = 'info';
+    return lines.filter((line) => {
+      const msg = plain(line);
+      last = levelIn(msg, last);
+      if (level === 'error' ? last !== 'error' : level === 'warn' && last === 'info') return false;
+      return matchesLog({ id: 0, time: '', msg, level: last }, search);
+    });
+  });
+  function download(): void {
+    const url = URL.createObjectURL(new Blob([filtered.map(plain).join('\n') + '\n'], { type: 'text/plain' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${fileName}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const visible = $derived(filtered.length > limit ? filtered.slice(-limit) : filtered);
   const parsed = $derived(visible.map(parseAnsi));
 
   let seen = 0;
@@ -182,6 +220,20 @@
 </script>
 
 <div class={['u-term', disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}>
+  {#if toolbar}
+    <div class="u-term-bar">
+      <Icon name="search" size={14} />
+      <input type="search" bind:value={query} placeholder="Filter: words, -without, /pattern/" aria-label="Filter the output" autocomplete="off" spellcheck="false" />
+      {#if filtering}<span class="u-term-count">{filtered.length} of {lines.length}</span>{/if}
+      <div role="group" aria-label="Level">
+        {#each [['all', 'All'], ['warn', 'Warnings'], ['error', 'Errors']] as const as [id, label] (id)}
+          <button type="button" aria-pressed={level === id} onclick={() => (level = id)}>{label}</button>
+        {/each}
+      </div>
+      <button type="button" onclick={download} disabled={!filtered.length} aria-label="Download" title="Download"><Icon name="download" size={14} /></button>
+    </div>
+    {#if search.error}<p class="u-term-note" role="alert">{search.error}</p>{/if}
+  {/if}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div
     class="u-term-body"
@@ -194,11 +246,13 @@
       if (!window.getSelection()?.toString()) input?.focus();
     }}
   >
-    {#each parsed as spans, i (lines.length - visible.length + i)}
+    {#each parsed as spans, i (filtered.length - visible.length + i)}
       <div class="u-term-line">{#each spans as s, j (j)}<span
             class={[s.bold && 'is-b', s.dim && 'is-d', s.italic && 'is-i', s.underline && 'is-u'].filter(Boolean).join(' ') || undefined}
             style={style(s) || undefined}>{s.text}</span
           >{/each}{#if spans.length === 0}&#8203;{/if}</div>
+    {:else}
+      {#if filtering}<div class="u-term-line u-term-none">No line matches.</div>{/if}
     {/each}
   </div>
 

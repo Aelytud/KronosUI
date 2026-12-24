@@ -8,7 +8,7 @@
   padding: 4px;
   border-radius: var(--radius-md);
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--s-ring);
+  box-shadow: inset 0 0 0 1px var(--s-ring);
   overflow-x: auto;
 }
 .u-subnav.is-vertical {
@@ -41,7 +41,7 @@
 .u-subnav-item.is-active {
   background: var(--bg-200);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .u-subnav-item.is-disabled,
 .u-subnav-item:disabled {
@@ -103,7 +103,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 /* ---------- LauncherFrame ---------- */
 .u-launch { position: fixed; inset: 0; padding: 8px; background: color-mix(in srgb, var(--bg-000) 72%, black); }
 [data-theme="light"] .u-launch { background: color-mix(in srgb, var(--bg-000) 94%, var(--ink)); }
-.u-launch-sheet { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; border-radius: 12px; background: var(--bg-000); box-shadow: 0 0 0 1px var(--line-strong); overflow: hidden; }
+.u-launch-sheet { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; border-radius: 12px; background: var(--bg-000); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
 .u-launch-ground { position: absolute; inset: auto 0 0; height: var(--ground-h, 60%); z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to top, black 0%, black 30%, transparent 100%); mask-image: linear-gradient(to top, black 0%, black 30%, transparent 100%); }
 .u-launch-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; flex: none; padding: 0 16px 0 20px; }
 .u-launch-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: var(--radius-sm); }
@@ -148,7 +148,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   padding: 10px 14px;
   border-radius: var(--radius-md);
   background: var(--s-banner);
-  box-shadow: 0 0 0 1px var(--s-ring);
+  box-shadow: inset 0 0 0 1px var(--s-ring);
 }
 .u-wgrid-bar-left {
   display: flex;
@@ -241,11 +241,11 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   padding: 16px;
   border-radius: var(--radius-md);
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--s-ring);
+  box-shadow: inset 0 0 0 1px var(--s-ring);
   transition: box-shadow var(--dur-1) var(--ease-out);
 }
 .u-srv-card:hover {
-  box-shadow: 0 0 0 1px var(--control-border);
+  box-shadow: inset 0 0 0 1px var(--control-border);
 }
 .u-srv-head {
   display: flex;
@@ -346,12 +346,12 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   flex-direction: column;
   border-radius: var(--radius-md);
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--s-ring);
+  box-shadow: inset 0 0 0 1px var(--s-ring);
   overflow: hidden;
   transition: box-shadow var(--dur-2) var(--ease-out);
 }
 .u-ws-tile:hover {
-  box-shadow: 0 0 0 1px var(--control-border);
+  box-shadow: inset 0 0 0 1px var(--control-border);
 }
 .u-ws-tile.is-selected {
   box-shadow: 0 0 0 1.5px var(--inverse);
@@ -379,7 +379,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   display: grid;
   place-items: center;
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
 }
 .u-ws-tile-badges {
@@ -439,7 +439,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--s-elevated);
-  box-shadow: 0 0 0 1px var(--s-ring);
+  box-shadow: inset 0 0 0 1px var(--s-ring);
 }
 .u-session-dock-head {
   display: flex;
@@ -465,7 +465,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .u-session-dock-info {
   display: flex;

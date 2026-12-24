@@ -288,6 +288,7 @@
   const effCollapsed = $derived(narrow ? !overlayOpen : collapsed);
 
   function setCollapsed(next: boolean): void {
+    brandOpen = false; // the panel sits elsewhere in the other state
     if (narrow) {
       overlayOpen = !next;
       return;
@@ -457,6 +458,7 @@
               <button
                 type="button"
                 class="u-brand-box"
+                aria-haspopup="true"
                 aria-expanded={brandOpen}
                 aria-controls="u-brand-panel"
                 aria-label="{appName} menu"
@@ -469,7 +471,7 @@
                 </span>
                 <Icon name="chevron-down" size={14} class="u-brand-caret" />
               </button>
-              {#if brandOpen && !effCollapsed}
+              {#if brandOpen}
                 <div id="u-brand-panel" class="u-brand-panel" transition:slide={{ duration: reducedMotion() ? 0 : 200, easing: cubicOut }}>
                   <a class="u-brand-row" href={homeHref} onclick={() => (brandOpen = false)}>
                     <Icon name="home" size={16} /><span>{appName} home</span>

@@ -319,6 +319,8 @@ export interface TimelineItem {
 export interface LogLine {
   id?: string | number;
   time: string;
+  /** Unix milliseconds: turns on the time range and the bars of a LogView. */
+  at?: number;
   level?: 'debug' | 'info' | 'warn' | 'error';
   source?: string;
   msg: string;

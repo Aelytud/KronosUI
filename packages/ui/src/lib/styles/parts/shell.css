@@ -10,6 +10,10 @@
 
 /* ---------- app grid & collapsed sidebar width ---------- */
 .u-app {
+  /* One row height for everything in the sidebar. The rail is exactly one row plus the frame
+     on both sides, so every box in it is a square. */
+  --sb-row: 36px;
+  --sb-rail: 52px;
   --sb-w: 260px;
   grid-template-columns: auto var(--sb-w) 1fr;
   transition: grid-template-columns 250ms cubic-bezier(0.77, 0, 0.175, 1);
@@ -24,7 +28,7 @@
   grid-template-columns: 1fr;
 }
 .u-app.is-sb-collapsed {
-  --sb-w: 56px;
+  --sb-w: var(--sb-rail);
 }
 
 /* ---------- sidebar ---------- */
@@ -82,7 +86,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px var(--frame) 16px;
+  padding: var(--frame);
   gap: 0;
   scrollbar-width: none;
 }
@@ -122,12 +126,12 @@
 
 .u-quicksearch {
   width: 100%;
-  height: 32px;
+  height: var(--sb-row);
   padding: 0 10px 0 11px;
   border: 0;
   border-radius: 8px;
   background: var(--bg-100);
-  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.05);
   color: var(--ink);
   font: inherit;
   font-size: 13px;
@@ -143,7 +147,7 @@
 }
 .u-quicksearch:hover {
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px var(--control-border);
+  box-shadow: inset 0 0 0 1px var(--control-border);
 }
 .u-quicksearch:focus-visible {
   outline: 0;
@@ -241,7 +245,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--sb-row, 36px);
   height: auto;
   padding: 6px 10px;
   border: 0;
@@ -280,7 +284,7 @@
 
 .u-nav-item .u-active-pill {
   background: var(--bg-200);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 70%, transparent);
   /* Appears in place on the clicked item; it never travels across the list. */
   animation: u-nav-pill-in 200ms var(--ease-out) both;
 }
@@ -669,15 +673,15 @@ button.u-topbar-crumb.is-current {
 }
 
 /* ---------- narrow windows: the expanded sidebar floats over the content ---------- */
-.u-app.is-sb-overlay { --sb-w: 56px; }
+.u-app.is-sb-overlay { --sb-w: var(--sb-rail); }
 .u-app.is-sb-overlay > .u-sidebar {
   position: relative;
   z-index: 60;
   width: 260px;
-  box-shadow: 0 0 0 1px var(--line-strong), 24px 0 48px -12px rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 24px 0 48px -12px rgb(0 0 0 / 0.45);
   animation: u-sb-float var(--dur-3) var(--ease-out) both;
 }
-@keyframes u-sb-float { from { width: 56px; box-shadow: none; } }
+@keyframes u-sb-float { from { width: var(--sb-rail); box-shadow: none; } }
 .u-app.is-sb-overlay > .u-main,
 .u-app.is-sb-overlay > :last-child { filter: brightness(0.82); transition: filter var(--dur-3) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .u-app.is-sb-overlay > .u-sidebar { animation: none; } }
@@ -701,7 +705,7 @@ button.u-topbar-crumb.is-current {
 @keyframes u-acct-spin { 50% { transform: rotate(-12deg); } }
 
 .u-acct-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 70; padding: 6px; display: flex; flex-direction: column; transform-origin: bottom center; min-width: 236px; }
-.u-acct.is-collapsed .u-acct-pop { position: fixed; left: 64px; right: auto; bottom: var(--frame); width: 248px; transform-origin: bottom left; }
+.u-acct.is-collapsed .u-acct-pop { position: fixed; left: calc(var(--sb-w) + var(--frame)); right: auto; bottom: calc(var(--frame) * 2); width: 248px; transform-origin: bottom left; }
 .u-acct-card { display: flex; align-items: center; gap: 12px; padding: 8px; }
 .u-acct-card .u-acct-name { font-size: 14px; }
 .u-acct-pop > .u-menu-sep { margin: 6px -6px; }
@@ -723,7 +727,7 @@ button.u-topbar-crumb.is-current {
 .u-acct-swatch[data-swatch="dark"] i { background: #282b2f; }
 .u-acct-swatch[data-swatch="dark"] i::after { background: #f6821f; }
 .u-acct-swatch[data-swatch="light"] { background: #eeeeee; }
-.u-acct-swatch[data-swatch="light"] i { background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
+.u-acct-swatch[data-swatch="light"] i { background: #ffffff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
 .u-acct-swatch[data-swatch="light"] i::after { background: #e06c0b; }
 
 /* Standalone compact header theme picker button + 3-theme popover. */
@@ -838,7 +842,7 @@ button.u-topbar-crumb.is-current {
    by a few pixels with softly rounded corners, like a desktop whose screen edges are rounded.
    The top bar stays outside the sheet, above it. One measure, --frame, is every gap: window to
    sidebar boxes, sidebar boxes to sheet, sheet to window. 12px radius, one hairline. Pages without a sidebar get the same sheet on all sides. */
-.u-app { --frame: 8px; --sb-pad: 12px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
+.u-app { --frame: 8px; --sb-pad: 10px; --frame-radius: 12px; --frame-bg: color-mix(in srgb, var(--bg-000) 72%, black); background: var(--frame-bg); }
 .u-app > .u-sidebar { border-right: 0; background: transparent; }
 .u-app > .u-sidebar .u-sidebar-brand { border-bottom: 0; }
 .u-app > .u-main { background: transparent; overflow: visible; }
@@ -875,7 +879,7 @@ button.u-topbar-crumb.is-current {
 
 /* ---------- Sidebar head and foot ----------
    One edge for everything in the sidebar: --frame from the sidebar's side, --sb-pad inside a
-   row. Icons, app logo and avatar share one centre line (28px) and every label starts at 48px,
+   row. Icons, app logo and avatar share one centre line (26px) and every label starts at 46px,
    folded or not. */
 .u-brand-menu { flex: 1; min-width: 0; }
 .u-brand-menu > .u-dropdown { display: block; width: 100%; }
@@ -961,7 +965,7 @@ button.u-brand-row:hover { background: var(--hover); }
    overlaps, nothing below moves). The box and the panel read as one surface. */
 .u-app > .u-sidebar .u-sidebar-brand { position: relative; z-index: 60; height: auto; margin: 0; padding: var(--frame) var(--frame) 0; border-bottom: 0; }
 .u-brand-menu { position: relative; }
-.u-brand-box { height: 44px; gap: 7px; padding: 0 var(--sb-pad) 0 7px; }
+.u-brand-box { height: var(--sb-row); gap: 7px; padding: 0 var(--sb-pad) 0 5px; }
 .u-brand-logo { width: 26px; height: 26px; margin-left: 0; }
 .u-brand-menu.is-open .u-brand-box { border-radius: inherit; }
 .u-brand-logo img, .u-brand-logo svg { width: 26px !important; height: 26px !important; }
@@ -974,29 +978,39 @@ button.u-brand-row:hover { background: var(--hover); }
   background: var(--bg-100);
   box-shadow: inset 1px 0 0 var(--line-strong), inset -1px 0 0 var(--line-strong), inset 0 -1px 0 var(--line-strong), 0 18px 36px -12px rgb(0 0 0 / 0.55);
 }
+/* Folded there is no room to grow downwards: the same panel floats beside the rail, inside the sheet. */
+.u-sidebar.is-collapsed .u-brand-menu.is-open { border-radius: var(--radius-md); background: none; box-shadow: none; }
+.u-sidebar.is-collapsed .u-brand-menu.is-open .u-brand-box { background: var(--hover); }
+.u-sidebar.is-collapsed .u-brand-panel {
+  position: fixed; left: calc(var(--sb-w) + var(--frame)); right: auto; top: calc(var(--frame) * 2); width: 248px; padding: 6px;
+  border-radius: var(--radius-lg); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong), 0 18px 36px -12px rgb(0 0 0 / 0.55);
+}
+.u-sidebar.is-collapsed .u-brand-panel::before { display: none; }
 .u-brand-panel::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--line); }
 
 /* The account box: person and fold button are one component that fills the foot of the
    sidebar, its lower edge level with the sheet. Folded, the same two parts stand on top of
    each other. */
 .u-app > .u-sidebar .u-sidebar-foot { position: relative; z-index: 60; gap: 8px; padding: 0 var(--frame) var(--frame); border-top: 0; }
-.u-sidebar-foot-row > .u-acct { flex: 1; align-items: stretch; gap: 0; height: 44px; border-radius: var(--radius-md); background: transparent; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.u-sidebar-foot-row > .u-acct { flex: 1; align-items: stretch; gap: 0; height: var(--sb-row); border-radius: var(--radius-md); background: transparent; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
 .u-sidebar-foot-row > .u-acct.is-attached:hover { background: var(--hover); }
 .u-sidebar-foot-row > .u-acct.is-attached.is-open { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.u-acct:not(.is-topbar) .u-acct-me { height: 100%; gap: 7px; padding: 0 0 0 7px; border-radius: var(--radius-md); }
+.u-acct:not(.is-topbar) .u-acct-me { height: 100%; gap: 7px; padding: 0 0 0 5px; border-radius: var(--radius-md); }
 .u-acct.is-attached .u-acct-me:hover, .u-acct.is-attached.is-open .u-acct-me { background: transparent; }
 .u-acct:not(.is-topbar) .u-acct-me .u-avatar { --av-size: 26px !important; }
 .u-acct > .u-tooltip:has(> .u-sidebar-trigger) { display: flex; flex: none; }
-.u-sidebar-trigger { flex: none; display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.u-sidebar-trigger { flex: none; display: grid; place-items: center; width: var(--sb-row, 36px); height: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
 .u-sidebar-trigger:hover { color: var(--ink); }
 .u-acct.is-collapsed .u-sidebar-trigger:hover, .u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger:hover { background: var(--hover); }
 .u-sidebar-trigger:focus-visible, .u-acct:not(.is-topbar) .u-acct-me:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
 /* Without an account the fold button stands alone. */
-.u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger { height: 40px; }
-.u-acct.is-collapsed { flex-direction: column-reverse; height: auto; }
+.u-sidebar-foot-row > .u-tooltip > .u-sidebar-trigger { height: var(--sb-row); }
+.u-acct.is-collapsed { flex-direction: column-reverse; gap: 2px; height: auto; }
 .u-acct.is-collapsed > .u-tooltip { flex: none; display: flex; width: 100%; }
-.u-acct.is-collapsed .u-acct-me { height: 40px; padding: 0 7px; }
-.u-acct.is-collapsed .u-sidebar-trigger { width: 100%; height: 36px; }
+.u-acct.is-collapsed .u-acct-me { height: var(--sb-row); padding: 0 5px; }
+.u-acct.is-collapsed .u-sidebar-trigger { width: 100%; height: var(--sb-row); }
+/* A row with a second line is one row high in the rail, like every other box. */
+.u-sidebar.is-collapsed .u-nav-item { height: var(--sb-row); }
 .u-acct.is-attached.is-open { border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .u-acct.is-attached.is-open .u-acct-me { border-top-left-radius: 0; border-top-right-radius: 0; }
 .u-acct.is-attached.is-open .u-sidebar-trigger { border-top-right-radius: 0; }

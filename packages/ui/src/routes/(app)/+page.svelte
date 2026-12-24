@@ -431,7 +431,7 @@
   .hm-todo {
     border-radius: var(--radius-lg);
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     overflow: hidden;
   }
   .hm-todo header {

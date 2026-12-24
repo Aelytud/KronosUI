@@ -678,7 +678,7 @@
     padding: var(--space-5);
     border-radius: var(--radius-md);
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .ac-hero-text {
     flex: 1;
@@ -744,7 +744,7 @@
     padding: 0;
     border-radius: var(--radius-md);
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .ac-groups li {
     display: flex;
@@ -785,7 +785,7 @@
     padding: var(--space-5);
     border-radius: var(--radius-md);
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .ac-check-ring {
     position: relative;
@@ -907,7 +907,7 @@
     border: 0;
     border-radius: var(--radius-sm);
     background: var(--bg-000);
-    box-shadow: 0 0 0 1px var(--control-border-active), 0 0 0 3px color-mix(in srgb, var(--inverse) 18%, transparent);
+    box-shadow: inset 0 0 0 1px var(--control-border-active), 0 0 0 3px color-mix(in srgb, var(--inverse) 18%, transparent);
     outline: 0;
     max-width: 320px;
   }
@@ -968,7 +968,7 @@
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: 999px;
     background: var(--bg-200);
-    box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-pop, 0 12px 32px rgb(0 0 0 / 0.35));
+    box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-pop, 0 12px 32px rgb(0 0 0 / 0.35));
     font-size: 14px;
   }
   .ac-savebar > span:first-child {

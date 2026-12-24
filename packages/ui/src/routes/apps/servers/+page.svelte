@@ -371,7 +371,7 @@
     border: 0;
     border-radius: var(--radius-lg);
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     color: var(--ink);
     font: inherit;
     text-align: left;
@@ -379,7 +379,7 @@
     transition: box-shadow var(--dur-1) var(--ease-out);
   }
   .gs-sched-list button:hover {
-    box-shadow: 0 0 0 1px var(--ink-subtle);
+    box-shadow: inset 0 0 0 1px var(--ink-subtle);
   }
   .gs-sched-list button.is-on {
     box-shadow: 0 0 0 1.5px var(--inverse);

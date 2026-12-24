@@ -11,6 +11,7 @@ export { default as ResourceOverview, type ResourceItem } from './components/Res
 export { default as CapacityBar } from './components/CapacityBar.svelte';
 export * from './platform/toast.svelte.js';
 export * from './platform/apps.js';
+export * from './platform/logs.js';
 export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
 export * from './platform/motion.js';

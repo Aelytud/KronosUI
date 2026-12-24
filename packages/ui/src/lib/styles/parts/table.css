@@ -14,12 +14,15 @@
   overflow: auto;
   background: var(--bg-100);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 0 1px var(--tbl-line), 0 1px 2px rgba(0, 0, 0, 0.05);
+  /* A border, not an inset ring: head and row backgrounds would paint over the ring. */
+  border: 1px solid var(--tbl-line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .u-panel .u-table-wrap {
   --tbl-head: transparent;
   margin: 0 -16px;
   background: none;
+  border: 0;
   border-radius: 0;
   box-shadow: none;
 }
@@ -273,7 +276,7 @@ a.u-cell-tag:hover, button.u-cell-tag:hover { box-shadow: 0 0 0 1px currentColor
 .u-pager-page.is-on, .u-pager-page.is-on:hover {
   background: var(--bg-200);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .u-pager-step:disabled { color: var(--ink-muted); opacity: 0.5; cursor: not-allowed; }
 .u-pager-gap { min-width: 20px; text-align: center; color: var(--ink-muted); }

@@ -14,10 +14,10 @@
 .u-dgrid-handle:hover { background: var(--hover); }
 .u-dgrid-handle:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 /* The grip sits as a tab on the top edge, centred, so it never covers the card's own title. */
-.u-dgrid-tab { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; margin-top: -10px; padding: 0 var(--space-2); border-radius: 999px; background: var(--bg-200); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink-muted); font-size: 12px; line-height: 20px; }
+.u-dgrid-tab { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; margin-top: -10px; padding: 0 var(--space-2); border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); font-size: 12px; line-height: 20px; }
 .u-dgrid-grip { width: 10px; height: 10px; background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.4px); background-size: 5px 5px; }
-.u-dgrid-handle:hover .u-dgrid-tab, .u-dgrid-handle:focus-visible .u-dgrid-tab, .u-dgrid-cell.is-dragging .u-dgrid-tab, .u-dgrid-cell.is-resizing .u-dgrid-tab { color: var(--ink); box-shadow: 0 0 0 1px var(--focus); }
-.u-dgrid-remove { position: absolute; top: -10px; right: -8px; z-index: 3; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: var(--bg-200); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink-muted); cursor: pointer; }
+.u-dgrid-handle:hover .u-dgrid-tab, .u-dgrid-handle:focus-visible .u-dgrid-tab, .u-dgrid-cell.is-dragging .u-dgrid-tab, .u-dgrid-cell.is-resizing .u-dgrid-tab { color: var(--ink); box-shadow: inset 0 0 0 1px var(--focus); }
+.u-dgrid-remove { position: absolute; top: -10px; right: -8px; z-index: 3; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); cursor: pointer; }
 .u-dgrid-remove:hover { background: var(--bg-300); color: var(--danger, var(--ink)); }
 .u-dgrid-resize { position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; }
 .u-dgrid-resize::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--ink-muted); border-bottom: 2px solid var(--ink-muted); border-bottom-right-radius: 2px; }

@@ -945,7 +945,7 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 .u-logs-bar { display: flex; align-items: center; gap: var(--space-3); padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .u-logs-bar .u-switch-row { align-items: center; gap: 8px; flex-direction: row-reverse; }
 .u-logs-bar .u-switch { margin: 0; }
-.u-logs-filter { width: 220px; }
+.u-logs-filter { flex: 1 1 260px; max-width: 420px; }
 .u-logs-filter .u-input { height: var(--control-sm); }
 .u-logs-count { font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .u-logs-body { overflow: auto; padding: 4px 0; font-family: var(--font-mono); font-size: 13px; line-height: 20px; scrollbar-gutter: stable; }
@@ -959,8 +959,6 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 .u-log.is-debug .u-log-level, .u-log.is-debug .u-log-msg { color: var(--ink-subtle); }
 .u-log.is-warn .u-log-level { color: var(--warning); }
 .u-log.is-error .u-log-level { color: var(--danger); }
-.u-log.is-error { background: color-mix(in srgb, var(--danger) 7%, transparent); }
-.u-log.is-error:hover { background: color-mix(in srgb, var(--danger) 11%, transparent); }
 .u-log mark { background: color-mix(in srgb, var(--warning) 30%, transparent); color: inherit; border-radius: 2px; }
 .u-logs-empty { padding: 24px 12px; font-family: var(--font-sans); font-size: 14px; color: var(--ink-muted); }
 
@@ -1164,8 +1162,8 @@ body { letter-spacing: -0.01em; font-feature-settings: "cv11", "ss01"; }
 .u-sidebar-head { gap: 12px; margin: 0 -14px; padding: 0 14px 4px; }
 .u-sidebar-brand { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 2px; border-bottom: 1px solid var(--line-strong); margin: 0 -14px 12px; padding: 0 16px; }
 .u-sidebar-brand .u-switcher { flex: 1; padding: 6px 8px; }
-.u-quicksearch { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 8px 0 12px; border: 0; border-radius: var(--radius-md); background: var(--bg-100); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
-.u-quicksearch:hover { box-shadow: 0 0 0 1px var(--control-border); }
+.u-quicksearch { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 8px 0 12px; border: 0; border-radius: var(--radius-md); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.u-quicksearch:hover { box-shadow: inset 0 0 0 1px var(--control-border); }
 .u-quicksearch .u-icon { width: 14px; height: 14px; color: var(--ink-muted); }
 .u-quicksearch > span { flex: 1; text-align: left; }
 .u-quicksearch .u-kbd { margin-left: auto; }
@@ -1202,7 +1200,7 @@ button.u-topbar-crumb.is-current { cursor: pointer; }
 .u-board > * { background: none; }
 .u-board-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; }
 @media (max-width: 1100px) { .u-board-row { grid-template-columns: minmax(0, 1fr); } }
-.u-panel { padding: 0 16px 16px; gap: 16px; background: var(--bg-100); border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line-strong); overflow: hidden; }
+.u-panel { padding: 0 16px 16px; gap: 16px; background: var(--bg-100); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
 .u-panel-head { margin: 0 -16px; padding: 0 16px; min-height: 52px; background: color-mix(in srgb, var(--bg-000) 55%, var(--bg-100)); border-bottom: 1px solid var(--line); }
 .u-panel-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink-muted); }
 .u-panel-aside { font-size: 12px; }
@@ -1214,22 +1212,22 @@ button.u-topbar-crumb.is-current { cursor: pointer; }
 .u-btn { border-radius: var(--radius-md); padding: 0 12px; letter-spacing: -0.01em; }
 .u-btn:has(> .u-icon:first-child):not(.u-btn-icon) { padding-left: 10px; }
 .u-btn-sm { border-radius: 6px; }
-.u-btn-secondary { background: var(--bg-100); border-color: transparent; box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(0,0,0,.06); }
-.u-btn-secondary:hover { background: var(--bg-200); border-color: transparent; box-shadow: 0 0 0 1px var(--control-border); }
-.u-btn-primary { background: var(--inverse); color: var(--on-inverse); box-shadow: 0 0 0 1px color-mix(in srgb, var(--inverse) 70%, black), inset 0 1px 0 rgba(255,255,255,.14); }
+.u-btn-secondary { background: var(--bg-100); border-color: transparent; box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px rgba(0,0,0,.06); }
+.u-btn-secondary:hover { background: var(--bg-200); border-color: transparent; box-shadow: inset 0 0 0 1px var(--control-border); }
+.u-btn-primary { background: var(--inverse); color: var(--on-inverse); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inverse) 70%, black), inset 0 1px 0 rgba(255,255,255,.14); }
 .u-btn-primary:hover { background: color-mix(in srgb, var(--inverse) 88%, black); }
-.u-btn-danger { border-color: transparent; box-shadow: 0 0 0 1px var(--line-strong); }
-.u-btn-danger:hover { border-color: transparent; box-shadow: 0 0 0 1px var(--danger); }
+.u-btn-danger { border-color: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.u-btn-danger:hover { border-color: transparent; box-shadow: inset 0 0 0 1px var(--danger); }
 
 /* Inputs and selects */
 .u-input, .u-select-trigger, .u-textarea { border-radius: var(--radius-md); }
 
 /* Segmented = Cloudflare tab bar: recessed track, raised current tab. */
-.u-seg { padding: 2px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-000) 40%, var(--bg-100)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent); border: 0; }
+.u-seg { padding: 2px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-000) 40%, var(--bg-100)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent); border: 0; }
 .u-seg-item { border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
 .u-seg-item:hover { color: var(--ink); }
 .u-seg-item.is-active, .u-seg-item[aria-checked="true"], .u-seg-item[aria-pressed="true"] { color: var(--ink); }
-.u-seg-thumb { border-radius: 6px; background: var(--bg-200); box-shadow: 0 0 0 1px var(--line-strong); }
+.u-seg-thumb { border-radius: 6px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 /* Status: dot + word. */
 .u-status { font-weight: 400; gap: 7px; }
@@ -1247,7 +1245,7 @@ button.u-topbar-crumb.is-current { cursor: pointer; }
 .u-pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--bg-300); font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 
 /* Callouts: a ringed strip like the Cloudflare deployment banner. */
-.u-callout { background: var(--bg-100); box-shadow: 0 0 0 1px var(--line-strong); border-radius: var(--radius-md); padding: 8px 8px 8px 14px; }
+.u-callout { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: var(--radius-md); padding: 8px 8px 8px 14px; }
 
 /* Menus, dialogs, popovers: radius 8 like the rest. */
 .u-menu, .u-pop, .u-toast { border-radius: var(--radius-md); }
@@ -1256,7 +1254,7 @@ button.u-topbar-crumb.is-current { cursor: pointer; }
 .u-board:has(+ .u-main-body) { padding-bottom: 16px; }
 .u-themes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 /* Settings: a group of rows is one card, rows split by hairlines. */
-.u-section > div:has(> .u-setting) { background: var(--bg-100); border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--line-strong); padding: 0 16px; }
+.u-section > div:has(> .u-setting) { background: var(--bg-100); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line-strong); padding: 0 16px; }
 .u-section-title { font-size: 14px; font-weight: 500; }
 
 /* Status without dots: the word itself carries the tone. */

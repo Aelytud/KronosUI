@@ -327,12 +327,12 @@
     padding: 0 var(--space-4) 0 var(--space-5);
     border-radius: 14px;
     background: var(--bg-100);
-    box-shadow: 0 0 0 1px var(--line-strong), 0 18px 40px -24px rgb(0 0 0 / 0.55);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 18px 40px -24px rgb(0 0 0 / 0.55);
     color: var(--ink-muted);
     transition: box-shadow var(--dur-2) var(--ease-out);
   }
   .ap-search:focus-within {
-    box-shadow: 0 0 0 1px var(--control-border-active, var(--inverse)), 0 0 0 4px color-mix(in srgb, var(--inverse) 18%, transparent), 0 18px 40px -24px rgb(0 0 0 / 0.55);
+    box-shadow: inset 0 0 0 1px var(--control-border-active, var(--inverse)), 0 0 0 4px color-mix(in srgb, var(--inverse) 18%, transparent), 0 18px 40px -24px rgb(0 0 0 / 0.55);
   }
   .ap-search input {
     flex: 1;

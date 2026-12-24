@@ -270,7 +270,7 @@
     border-radius: 10px;
     overflow: hidden;
     background: rgb(24 26 30 / 0.92);
-    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08);
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.08);
   }
   .ws-window-bar {
     display: flex;

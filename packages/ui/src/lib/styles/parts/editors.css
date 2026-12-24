@@ -8,7 +8,7 @@
 
 /* ---------- Drawer ---------- */
 .u-drawer-scrim { position: fixed; inset: 0; z-index: 48; background: var(--scrim, rgb(0 0 0 / .4)); animation: k-fade-in 150ms var(--ease-out); }
-.u-drawer { position: fixed; top: 0; bottom: 0; z-index: 49; display: flex; flex-direction: column; width: min(var(--drawer-w, 480px), 100vw); background: var(--bg-100); box-shadow: 0 0 0 1px var(--line-strong), 0 16px 48px rgb(0 0 0 / .3); outline: none; }
+.u-drawer { position: fixed; top: 0; bottom: 0; z-index: 49; display: flex; flex-direction: column; width: min(var(--drawer-w, 480px), 100vw); background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong), 0 16px 48px rgb(0 0 0 / .3); outline: none; }
 .u-drawer.is-right { right: 0; animation: u-drawer-r var(--dur-4) var(--ease-out); }
 .u-drawer.is-left { left: 0; animation: u-drawer-l var(--dur-4) var(--ease-out); }
 @keyframes u-drawer-r { from { transform: translateX(24px); opacity: 0; } }

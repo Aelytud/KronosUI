@@ -116,6 +116,15 @@ function lintFile(filePath: string): Violation[] {
         });
       }
 
+      // A hairline drawn outside its box sits 1px off everything it should line up with.
+      if (
+        (ext === '.css' || ext === '.svelte') &&
+        /box-shadow\s*:/.test(line) &&
+        /(?<!inset )(?<![\w.] )(?<![\w.])0 0 0 1px (?!transparent|currentColor|var\(--bg-)/.test(line.replace(/inset 0 0 0 1px/g, ''))
+      ) {
+        violations.push({ file: filePath, line: i + 1, rule: 'no-outer-hairline (use inset 0 0 0 1px)', snippet: line.trim() });
+      }
+
       const zMatch = line.match(/z-index\s*:\s*(\d+)/);
       if (zMatch && zMatch[1] && Number(zMatch[1]) > 50) {
         violations.push({
