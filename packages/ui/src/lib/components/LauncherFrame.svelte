@@ -20,7 +20,7 @@
     /** Drawing at the foot of the sheet, usually an AsciiLayer. */
     ground?: Snippet;
     groundHeight?: string;
-    /** Picture or colour behind the whole sheet; the bar on top turns translucent. */
+    /** Picture or colour behind the whole sheet; it runs up behind the bar. */
     backdrop?: Snippet;
     children?: Snippet;
   }

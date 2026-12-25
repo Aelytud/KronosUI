@@ -313,6 +313,11 @@ a.u-crumb:hover { color: var(--ink); }
 .u-app.no-sidebar { grid-template-columns: auto 1fr; }
 .u-app > .u-statusline { grid-column: 1 / -1; }
 .u-main { min-width: 0; min-height: 0; margin: var(--space-2) var(--space-2) 0 0; background: var(--bg-100); border-radius: var(--radius-lg); box-shadow: inset 0 1px 0 var(--highlight); overflow: hidden; display: flex; }
+/* No stacking context here, so menus and dialogs of the page stay on top of everything. */
+.u-ground { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.u-ground > :not(.u-ground-art) { position: relative; }
+.u-ground-art { position: absolute; inset: 0; pointer-events: none; }
+.u-ground-art.is-calm { mask-image: radial-gradient(ellipse 60% 70% at 50% 40%, transparent 35%, black 85%); }
 .u-main-col { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .u-main-body { padding: var(--space-4) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
 .u-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

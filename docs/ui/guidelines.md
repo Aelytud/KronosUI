@@ -68,6 +68,10 @@ Rules:
 - **`brandLinks` (brand dropdown)** contains ONLY app-switching (`apps`) and genuine alternate display modes (e.g. Homemanager `Wall display` → `/display`). Never duplicate sidebar routes or create links.
 - **Standalone exceptions**: Start pages (Autoland `/`) and full-screen launchers/viewports (Keto `/`, `/workspace/[id]`, Homemanager `/display`) may omit `KronosShell` sidebar chrome, while their management/admin routes (`/access`, `/tokens`, `/settings`, `/nodes`, `/templates`, `/workspaces`) use the standard 3-zone shell.
 
+### Page backgrounds
+
+Start pages, the page of one thing, and everything that creates or adds something have a quiet ASCII background (`PageGround`, or the `ground` of `LauncherFrame`). Creating and adding always uses `contours`. Lists, settings, access, tokens, nodes and logs have none. See [PageGround](components/PageGround.md).
+
 ## 5. Permissions & RBAC UI
 
 - **Global RBAC (`/access`)**: Every app exposes `/access` using `PageLayout` + `PageHeader` + `AccessManager`. When an app also manages a second global access scope (e.g. Keto template ACLs), `/access` uses `Tabs`: Tab 1 = `Access groups` (`AccessManager`), Tab 2 = app scope (`ResourceAccess`).

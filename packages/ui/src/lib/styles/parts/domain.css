@@ -103,10 +103,13 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 /* ---------- LauncherFrame ---------- */
 .u-launch { position: fixed; inset: 0; padding: 8px; background: color-mix(in srgb, var(--bg-000) 72%, black); }
 [data-theme="light"] .u-launch { background: color-mix(in srgb, var(--bg-000) 94%, var(--ink)); }
-.u-launch-sheet { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; border-radius: 12px; background: var(--bg-000); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.u-launch-sheet { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; border-radius: 12px; background: var(--bg-000); overflow: hidden; }
 .u-launch-ground { position: absolute; inset: auto 0 0; height: var(--ground-h, 60%); z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to top, black 0%, black 30%, transparent 100%); mask-image: linear-gradient(to top, black 0%, black 30%, transparent 100%); }
 .u-launch-backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.u-launch.has-backdrop .u-launch-top { background: color-mix(in srgb, var(--bg-000) 72%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* The picture runs up behind the bar; a soft shade keeps name and account readable, without an edge. */
+.u-launch.has-backdrop .u-launch-sheet::before { content: ''; position: absolute; inset: 0 0 auto; height: 80px; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-000) 78%, transparent), color-mix(in srgb, var(--bg-000) 52%, transparent) 50%, transparent); }
+/* The frame's line lies over whatever fills the sheet. */
+.u-launch-sheet::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line-strong); pointer-events: none; }
 .u-launch-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; flex: none; padding: 0 16px 0 20px; }
 .u-launch-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: var(--radius-sm); }
 .u-launch-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
