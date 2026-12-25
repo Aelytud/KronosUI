@@ -66,7 +66,7 @@ function step(s: { t?: number }, t: number): number {
 }
 
 
-export type AsciiStyleId = 'constellation' | 'grain' | 'hexdump' | 'contours' | 'wind' | 'mist' | 'rain' | 'snow' | 'stars' | 'life';
+export type AsciiStyleId = 'constellation' | 'grain' | 'hexdump' | 'contours' | 'wind' | 'mist' | 'rain' | 'snow' | 'stars';
 
 /** All styles, in gallery order. The interactive ones react to the pointer. */
 export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
@@ -300,50 +300,6 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
         const u = age * 42 - k;
         if (u > 0) put(Math.round(x0 + u), Math.round(y0 + u * 0.24), k ? '-' : '*', (1 - k / tail) * Math.sin((age / 1.4) * Math.PI));
       }
-    }
-  },
-  {
-    id: 'life',
-    name: 'Game of life',
-    interactive: true,
-    idea: "Conway's cells, eight to a character. They fade when they die, and the pointer brings new ones to life.",
-    init(cols, rows, rnd) {
-      const w = cols * 2, h = rows * 4;
-      return { w, h, c: Uint8Array.from({ length: w * h }, () => (rnd() < 0.16 ? 1 : 0)), glow: new Float32Array(cols * rows), next: 0 };
-    },
-    frame(put, cols, rows, t, s: { w: number; h: number; c: Uint8Array; glow: Float32Array; next: number }, rnd, ptr) {
-      const { w, h } = s;
-      if (t >= s.next) {
-        s.next = t + 0.16;
-        const out = new Uint8Array(w * h);
-        for (let y = 0; y < h; y++) {
-          const up = ((y + h - 1) % h) * w, me = y * w, down = ((y + 1) % h) * w;
-          for (let x = 0; x < w; x++) {
-            const l = (x + w - 1) % w, r = (x + 1) % w;
-            const n = s.c[up + l]! + s.c[up + x]! + s.c[up + r]! + s.c[me + l]! + s.c[me + r]! + s.c[down + l]! + s.c[down + x]! + s.c[down + r]!;
-            out[me + x] = n === 3 || (n === 2 && s.c[me + x]) ? 1 : 0;
-          }
-        }
-        const sow = (cx: number, cy: number) => {
-          for (let k = 0; k < 14; k++) {
-            const x = Math.floor(cx + (rnd() - 0.5) * 8), y = Math.floor(cy + (rnd() - 0.5) * 8);
-            if (x >= 0 && y >= 0 && x < w && y < h) out[y * w + x] = 1;
-          }
-        };
-        // A little fresh life, or everything ends in still blocks.
-        if (rnd() < 0.3) sow(rnd() * w, rnd() * h);
-        if (ptr.on > 0.4 && Math.hypot(ptr.vx, ptr.vy) > 2) sow(ptr.x * 2, ptr.y * 4);
-        s.c = out;
-      }
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          let m = 0;
-          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (s.c[(y * 4 + j) * w + x * 2 + i]) m |= BITS[j]![i]!;
-          const at = y * cols + x;
-          s.glow[at] = m ? Math.min(1, s.glow[at]! + 0.25) : s.glow[at]! * 0.86;
-          if (m) put(x, y, braille(m), 0.3 + s.glow[at]! * 0.5);
-          else if (s.glow[at]! > 0.12) put(x, y, '·', s.glow[at]! * 0.35);
-        }
     }
   }
 ];
