@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
@@ -55,7 +56,7 @@
 
   function close(refocus = true): void {
     open = false;
-    if (refocus) rootEl?.querySelector<HTMLElement>('button, [tabindex]')?.focus();
+    if (refocus) focusTrigger(rootEl);
   }
 
   function step(dir: 1 | -1): void {
@@ -98,16 +99,8 @@
 
   $effect(() => {
     if (!open || typeof document === 'undefined') return;
-    const onOutside = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) {
-        open = false;
-      }
-    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-      } else if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         step(1);
       } else if (e.key === 'ArrowUp') {
@@ -127,10 +120,8 @@
         typeahead(e.key);
       }
     };
-    document.addEventListener('mousedown', onOutside);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onOutside);
       document.removeEventListener('keydown', onKey);
     };
   });
@@ -152,6 +143,7 @@
   {#if open}
     <div
       bind:this={menuEl}
+      use:anchored={{ align, onclose: () => (open = false) }}
       class="u-menu"
       role="menu"
       in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}

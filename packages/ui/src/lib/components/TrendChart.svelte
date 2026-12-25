@@ -33,6 +33,7 @@
 </script>
 
 <div class="u-trend" bind:this={box} role="img" aria-label={`${label}: ${values.length ? `${fmt(values.at(-1) ?? 0)} now, between ${fmt(Math.min(...values))} and ${fmt(Math.max(...values))}` : 'no data'}`} onpointermove={onMove} onpointerleave={() => (hover = null)}>
+  {#if values.length > 0}
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <path d={area} class="u-trend-area" />
     {#if threshold !== undefined}<line x1="0" x2="100" y1={y(threshold)} y2={y(threshold)} class="u-trend-th" />{/if}
@@ -41,6 +42,7 @@
   </svg>
   <span class="u-trend-max u-num">{fmt(Math.max(...values))}</span>
   <span class="u-trend-min u-num">{fmt(Math.min(...values))}</span>
+  {:else}<span class="u-trend-none">No data yet</span>{/if}
   {#if hover !== null && values[hover] !== undefined}
     <span class="u-trend-tip u-num" style:left={`${x(hover)}%`}>{labels[hover] ?? ''} · {fmt(values[hover] ?? 0)}</span>
   {/if}

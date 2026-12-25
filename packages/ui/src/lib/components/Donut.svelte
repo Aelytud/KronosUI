@@ -44,7 +44,8 @@
       r={radius}
       stroke-width={stroke}
     />
-    <circle
+    <!-- Round ends would draw a dot for nothing. -->
+    {#if ratio > 0}<circle
       class="u-donut-fill"
       cx={size / 2}
       cy={size / 2}
@@ -52,7 +53,7 @@
       stroke-width={stroke}
       stroke-dasharray={dash}
       transform="rotate(-90 {size / 2} {size / 2})"
-    />
+    />{/if}
   </svg>
   <div class="u-donut-center">
     <span class="u-donut-value">{center}</span>

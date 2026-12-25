@@ -39,7 +39,7 @@
 
 <nav class="u-pager" aria-label="Pagination">
   <span class="u-pager-info">
-    <b>{startItem} to {endItem}</b> of {total}
+    {#if total === 0}Nothing to show{:else}<b>{startItem} to {endItem}</b> of {total}{/if}
   </span>
   <span class="u-spacer"></span>
   <span class="u-pager-group">

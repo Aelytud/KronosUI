@@ -414,7 +414,6 @@
           onmouseenter={() => (hoveredLink = { link, x: labelPos[0], y: labelPos[1] })}
           onmouseleave={() => (hoveredLink = null)}
         >
-          <path class="u-link-glow" style:d={pd} />
           <path class="u-link-base" style:d={pd} />
           {#if link.state !== 'idle' && (link.flow ?? 1) > 0}
             <path class="u-link-flow" style:d={pd} />

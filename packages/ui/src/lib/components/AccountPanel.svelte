@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale, slide } from 'svelte/transition';
+  import { anchored } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import { getKronosTheme, setKronosTheme } from '../platform/theme.svelte.js';
   import { KRONOS_THEMES, type KronosThemeId } from '../tokens.js';
@@ -70,14 +71,8 @@
 
   $effect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        open = false;
-        rootEl?.querySelector<HTMLElement>('.u-acct-me')?.focus();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const rows = [...(popEl?.querySelectorAll<HTMLElement>('[data-row]') ?? [])];
         if (!rows.length) return;
         e.preventDefault();
@@ -86,10 +81,8 @@
         rows[next]?.focus();
       }
     };
-    document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
   });
@@ -126,6 +119,7 @@
   {#if open}
     <div
       bind:this={popEl}
+      use:anchored={{ place: attached ? 'joined-up' : top ? 'auto' : 'css', align: 'end', gap: 8, onclose: () => (open = false) }}
       class="u-acct-pop u-menu"
       role="menu"
       in:popIn

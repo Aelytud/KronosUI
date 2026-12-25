@@ -22,7 +22,8 @@
     if (!box || height !== undefined) return;
     const ro = new ResizeObserver(([e]) => {
       const r = e!.contentRect;
-      vertical = r.height > 110 && r.height > r.width * 0.5;
+      // Beside other things the bar only gets a row, however tall the parent is.
+      vertical = r.height > 110 && r.height > r.width * 0.5 && (e!.target as Element).childElementCount === 1;
     });
     ro.observe(box.parentElement ?? box);
     return () => ro.disconnect();

@@ -527,6 +527,8 @@
   });
 
   onMount(() => {
+    // The canvas does not wait for web fonts, so the axis is drawn again once they are there.
+    void document.fonts?.load(`400 11.5px ${resolvedPal.fontSans}`).then(() => uInst?.redraw(false, true));
     const stopTheme = watchThemeChange(() => {
       refreshPalette();
     });

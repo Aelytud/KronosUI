@@ -71,6 +71,7 @@
   import Drawer from './Drawer.svelte';
   import EmptyState from './EmptyState.svelte';
   import Input from './Input.svelte';
+  import ListSkeleton from './ListSkeleton.svelte';
   import Panel from './Panel.svelte';
   import PermissionMatrix from './PermissionMatrix.svelte';
   import PeoplePicker from './PeoplePicker.svelte';
@@ -280,10 +281,10 @@
   </div>
 {/snippet}
 
-<Panel {title} pill={String(grants.length)} {loading} class={className}>
+<Panel {title} pill={loading ? undefined : String(grants.length)} {loading} class={className}>
   {#snippet aside()}
     {#if headerAside}{@render headerAside()}{/if}
-    {#if canManage}
+    {#if canManage && grants.length > 0}
       <Button size="sm" variant="primary" icon="plus" onclick={openCreate}>
         {addLabel}
       </Button>
@@ -298,7 +299,9 @@
     <Callout tone="info" word={calloutWord}>{callout}</Callout>
   {/if}
 
-  {#if grants.length === 0}
+  {#if loading && grants.length === 0}
+    <ListSkeleton rows={3} />
+  {:else if grants.length === 0}
     <EmptyState align="start" title={emptyTitle} description={emptyDescription}>
       {#snippet action()}
         {#if canManage}

@@ -1,6 +1,6 @@
 # Dropdown
 
-Kept for compatibility: the menu now floats 6px below the trigger in every case.
+A button with a [Menu](Menu.md). It opens 6px below the trigger, or above it where there is more room.
 
 ```svelte
 <script>

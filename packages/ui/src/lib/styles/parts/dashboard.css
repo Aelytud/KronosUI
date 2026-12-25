@@ -10,15 +10,21 @@
 .u-dgrid-content > * { flex: 1; min-height: 0; }
 .u-dgrid.is-editing .u-dgrid-content { opacity: .72; transition: opacity var(--dur-2) var(--ease-out); }
 
-.u-dgrid-handle { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: center; padding: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: grab; touch-action: none; user-select: none; transition: box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
+.u-dgrid-handle { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: center; padding: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: grab; touch-action: pan-x pan-y; user-select: none; container-type: inline-size; transition: box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
 .u-dgrid-handle:hover { background: var(--hover); }
 .u-dgrid-handle:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 /* The grip sits as a tab on the top edge, centred, so it never covers the card's own title. */
-.u-dgrid-tab { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; margin-top: -10px; padding: 0 var(--space-2); border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); font-size: 12px; line-height: 20px; }
+.u-dgrid-tab { position: relative; touch-action: none; display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; margin-top: -10px; padding: 0 var(--space-2); border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); font-size: 12px; line-height: 20px; }
+/* A finger needs more than 20px. */
+@media (pointer: coarse) { .u-dgrid-tab::before { content: ''; position: absolute; inset: -12px; } }
+/* Small cards: beside the buttons, not under them. */
+@container (max-width: 210px) { .u-dgrid-tab { margin-right: auto; margin-left: var(--space-2); } }
 .u-dgrid-grip { width: 10px; height: 10px; background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.4px); background-size: 5px 5px; }
 .u-dgrid-handle:hover .u-dgrid-tab, .u-dgrid-handle:focus-visible .u-dgrid-tab, .u-dgrid-cell.is-dragging .u-dgrid-tab, .u-dgrid-cell.is-resizing .u-dgrid-tab { color: var(--ink); box-shadow: inset 0 0 0 1px var(--focus); }
-.u-dgrid-remove { position: absolute; top: -10px; right: -8px; z-index: 3; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); cursor: pointer; }
-.u-dgrid-remove:hover { background: var(--bg-300); color: var(--danger, var(--ink)); }
+.u-dgrid-acts { position: absolute; top: -10px; right: -8px; z-index: 3; display: flex; gap: 6px; }
+.u-dgrid-act { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: var(--bg-200); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-muted); cursor: pointer; }
+.u-dgrid-act:hover { background: var(--bg-300); color: var(--ink); }
+.u-dgrid-act.is-danger:hover { color: var(--danger); }
 .u-dgrid-resize { position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; }
 .u-dgrid-resize::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--ink-muted); border-bottom: 2px solid var(--ink-muted); border-bottom-right-radius: 2px; }
 .u-dgrid.is-stacked .u-dgrid-resize { cursor: ns-resize; }
@@ -29,3 +35,24 @@
 /* Where the dragged card will land. */
 .u-dgrid-ghost { border-radius: var(--radius-md); background: var(--hover); box-shadow: inset 0 0 0 1px var(--line-strong); pointer-events: none; }
 .u-dgrid-cell.is-resizing .u-dgrid-handle { box-shadow: inset 0 0 0 1px var(--focus); }
+
+/* ---------- ScaledPreview, WidgetPicker ---------- */
+.u-scaled { position: relative; flex: none; }
+.u-scaled-in { position: absolute; top: 0; left: 0; display: grid; transform-origin: top left; pointer-events: none; }
+.u-scaled-in > * { min-width: 0; min-height: 0; }
+.u-wpick-steps { margin-bottom: var(--space-4); }
+.u-wpick-back { margin-right: auto; }
+.u-wpick-group + .u-wpick-group { margin-top: var(--space-6); }
+.u-wpick-group > h3 { margin: 0 0 var(--space-1); padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.u-wpick-grid { list-style: none; margin: 0 calc(-1 * var(--space-2)); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--space-3); }
+.u-wpick-tile { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--space-2) var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out); }
+.u-wpick-tile:hover { background: var(--hover); }
+.u-wpick-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.u-wpick-stage { display: grid; place-items: center; height: 170px; margin-bottom: var(--space-2); border-radius: var(--radius-md); background-color: var(--bg-000); background-image: radial-gradient(circle, var(--line-strong) 1px, transparent 1.2px); background-size: 12px 12px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.u-wpick-stage.is-live { position: sticky; top: 0; height: auto; min-height: 240px; margin: 0; padding: var(--space-6) var(--space-4); }
+.u-wpick-name { padding: 0; font-size: 14px; font-weight: 500; }
+.u-wpick-desc { padding: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.u-wpick-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.u-wpick-form { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.u-wpick-form > p { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+@media (max-width: 860px) { .u-wpick-edit { grid-template-columns: 1fr; } .u-wpick-stage.is-live { position: static; order: -1; } }

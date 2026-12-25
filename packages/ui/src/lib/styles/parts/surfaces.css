@@ -750,6 +750,9 @@ button.u-tile-ic:focus-visible { outline: 3px solid var(--focus); outline-offset
 .u-level.is-drag .u-level-fill { transition: none; }
 .u-level-grip { position: absolute; top: 50%; right: 8px; width: 4px; height: min(40%, 24px); border-radius: 2px; background: rgb(0 0 0 / 0.28); transform: translateY(-50%); transition: opacity 160ms ease; }
 .u-level.is-off .u-level-grip { opacity: 0; }
+/* At zero nothing may shine through at the rounded edge; first it slides out. */
+.u-level-fill { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+.u-level.is-off:not(.is-drag) .u-level-fill { visibility: hidden; transition-delay: 0s, 260ms; }
 .u-level-val { position: absolute; top: 50%; left: 12px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(0 0 0 / 0.7); opacity: 0; transform: translateY(-50%) scale(0.9); transition: opacity 140ms ease, transform 140ms ease; pointer-events: none; }
 .u-level.is-drag .u-level-val { opacity: 1; transform: translateY(-50%); }
 .u-level.is-low .u-level-val { color: var(--ink-muted); }
@@ -937,9 +940,6 @@ button.u-tile-ic:focus-visible { outline: 3px solid var(--focus); outline-offset
 .u-link.is-virtual .u-link-base { animation-name: u-link-fade; stroke-dasharray: 2 4; }
 @keyframes u-link-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes u-link-fade { from { opacity: 0; } }
-.u-link-glow { fill: none; stroke: var(--inverse); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 220ms var(--ease-out); filter: blur(3px); }
-.u-link.is-degraded .u-link-glow { stroke: var(--warning); }
-.u-link.is-hot .u-link-glow { opacity: 0.22; }
 .u-link.is-hot .u-link-base { stroke: var(--ink); }
 .u-link.is-hot.is-degraded .u-link-base { stroke: var(--warning); }
 .u-link-flow { stroke: var(--ink); animation: u-flow var(--flow-dur, 1.6s) linear infinite; opacity: 0.4; }

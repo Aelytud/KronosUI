@@ -54,7 +54,6 @@
             <i style:height="62%"></i>
           </div>
         </div>
-        <div class="u-tp-sl"></div>
       </div>
       <div class="u-theme-text">
         <span class="u-theme-name">{theme.name}</span>

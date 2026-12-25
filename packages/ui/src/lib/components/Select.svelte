@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
   import { reducedMotion } from '../platform/motion.js';
@@ -47,6 +48,7 @@
     value = opt.value;
     onchange?.(opt.value);
     open = false;
+    focusTrigger(rootEl);
   }
 
   function toggle(): void {
@@ -71,8 +73,7 @@
     }
     if (!open) return;
 
-    if (event.key === 'Escape') {
-      event.preventDefault();
+    if (event.key === 'Tab') {
       open = false;
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -92,17 +93,6 @@
       if (opt) selectOption(opt);
     }
   }
-
-  $effect(() => {
-    if (!open || typeof document === 'undefined') return;
-    const onOutside = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) {
-        open = false;
-      }
-    };
-    document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
-  });
 </script>
 
 <div class={['u-field', className].filter(Boolean).join(' ')}>
@@ -148,6 +138,7 @@
 
     {#if open}
       <div
+        use:anchored={{ onclose: () => (open = false) }}
         class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')}
         role="listbox"
         in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}
@@ -158,6 +149,7 @@
           <button
             type="button"
             role="option"
+            tabindex="-1"
             aria-selected={isSelected}
             disabled={opt.disabled}
             class={[

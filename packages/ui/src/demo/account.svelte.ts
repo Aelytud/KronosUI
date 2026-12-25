@@ -74,7 +74,7 @@ class AccountStore {
   profile = $state<Profile>({
     displayName: 'Elia',
     username: 'elia',
-    email: 'elia@unyct.com',
+    email: 'alex@example.com',
     timezone: 'Europe/Zurich',
     clock: '24h',
     defaultSite: 'fra-01'

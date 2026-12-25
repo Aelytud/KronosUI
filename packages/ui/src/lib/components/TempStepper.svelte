@@ -16,9 +16,11 @@
     max?: number;
     /** Diameter of the two buttons. */
     size?: number;
+    /** The device can cool. Without it a target below the room only says how warm it is. */
+    cools?: boolean;
     onchange?: (target: number) => void;
   }
-  let { target: actual, current = null, min = 5, max = 30, size = 64, onchange }: Props = $props();
+  let { target: actual, current = null, min = 5, max = 30, size = 64, cools = false, onchange }: Props = $props();
 
   let pending = $state<number | null>(null);
   const target = $derived(pending ?? actual);
@@ -77,7 +79,8 @@
 
   const pos = (t: number) => ((t - min) / (max - min)) * 100;
   const heating = $derived(current !== null && target > current + 0.2);
-  const cooling = $derived(current !== null && target < current - 0.2);
+  const isBelow = $derived(current !== null && target < current - 0.2);
+  const cooling = $derived(cools && isBelow);
 </script>
 
 <div class="u-tstep" class:is-up={dir > 0} class:is-down={dir < 0} style:--btn="{size}px">
@@ -97,7 +100,7 @@
         <span class="u-tstep-now" style:left="{pos(current)}%"></span>
         <span class="u-tstep-tgt" style:left="{pos(target)}%"></span>
       </div>
-      <span class="u-tstep-say">{heating ? `Heating from ${current.toFixed(1)}°` : cooling ? `Cooling from ${current.toFixed(1)}°` : `Holding ${current.toFixed(1)}°`}</span>
+      <span class="u-tstep-say">{heating ? `Heating from ${current.toFixed(1)}°` : cooling ? `Cooling from ${current.toFixed(1)}°` : isBelow ? `Now ${current.toFixed(1)}°` : `Holding ${current.toFixed(1)}°`}</span>
     {/if}
   </div>
 

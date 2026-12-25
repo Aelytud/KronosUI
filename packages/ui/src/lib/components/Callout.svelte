@@ -7,6 +7,7 @@
 
   interface Props {
     tone?: Tone;
+    /** The word in front. Left out it follows the tone: Note, Warning, Problem. */
     word?: string;
     /** The glyph pings: something is happening right now. */
     pulse?: boolean;
@@ -16,7 +17,8 @@
     children?: Snippet;
   }
 
-  let { tone = 'info', word = 'Note', pulse = false, action, ondismiss, children }: Props = $props();
+  let { tone = 'info', word, pulse = false, action, ondismiss, children }: Props = $props();
+  const lead = $derived(word ?? (tone === 'danger' ? 'Problem' : tone === 'warning' ? 'Warning' : 'Note'));
   // Folds shut first, then tells the parent, so the page below slides up instead of jumping.
   let leaving = $state(false);
   function dismiss(): void {
@@ -32,7 +34,7 @@
   <div class="u-callout-fold">
   <div class="u-callout">
     <span class="u-callout-word">
-      <Status {tone} {pulse}>{word}</Status>
+      <Status {tone} {pulse}>{lead}</Status>
     </span>
     <div class="u-callout-text">
       {#if children}{@render children()}{/if}

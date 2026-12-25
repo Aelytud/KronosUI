@@ -14,9 +14,11 @@
     /** Placeholder rows until data arrives. */
     loading?: boolean;
     skeletonRows?: number;
+    /** Shown when there is nothing to list. */
+    emptyText?: string;
   }
 
-  let { items, hold = 0.04, loading = false, skeletonRows = 6 }: Props = $props();
+  let { items, hold = 0.04, loading = false, skeletonRows = 6, emptyText = 'No data yet' }: Props = $props();
   const maxValue = $derived(Math.max(1, ...items.map((i) => i.value)));
 
   let held: string[] = [];
@@ -58,6 +60,8 @@
       </li>
     {/each}
   </ul>
+{:else if items.length === 0}
+  <p class="u-barlist-none">{emptyText}</p>
 {:else}
 <ul class="u-barlist">
   {#each ordered as item, idx (item.label)}

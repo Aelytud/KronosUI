@@ -20,13 +20,16 @@
     /** Drawing at the foot of the sheet, usually an AsciiLayer. */
     ground?: Snippet;
     groundHeight?: string;
+    /** Picture or colour behind the whole sheet; the bar on top turns translucent. */
+    backdrop?: Snippet;
     children?: Snippet;
   }
-  let { name, sub, logo = '/logo.svg', href = '/', principal, accountItems = [], actions, ground, groundHeight, children }: Props = $props();
+  let { name, sub, logo = '/logo.svg', href = '/', principal, accountItems = [], actions, ground, groundHeight, backdrop, children }: Props = $props();
 </script>
 
-<div class={['u-launch', actions ? 'has-actions' : ''].filter(Boolean).join(' ')}>
+<div class={['u-launch', actions ? 'has-actions' : '', backdrop ? 'has-backdrop' : ''].filter(Boolean).join(' ')}>
   <div class="u-launch-sheet">
+    {#if backdrop}<div class="u-launch-backdrop" aria-hidden="true">{@render backdrop()}</div>{/if}
     {#if ground}<div class="u-launch-ground" style:--ground-h={groundHeight} aria-hidden="true">{@render ground()}</div>{/if}
     <header class="u-launch-top">
       <a class="u-launch-brand" {href} aria-label="{name} home">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored } from '../platform/anchored.js';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
   import { reducedMotion } from '../platform/motion.js';
@@ -97,24 +98,6 @@
       }
     }
   }
-
-  $effect(() => {
-    if (!open || typeof document === 'undefined') return;
-    const onOutside = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) {
-        open = false;
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open = false;
-    };
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
 <div class={['u-field', className].filter(Boolean).join(' ')}>
@@ -167,6 +150,7 @@
 
     {#if open}
       <div
+        use:anchored={{ onclose: () => (open = false) }}
         class={['u-menu', mono ? 'is-mono' : ''].filter(Boolean).join(' ')}
         role="listbox"
         aria-multiselectable="true"
@@ -178,6 +162,7 @@
           <button
             type="button"
             role="option"
+            tabindex="-1"
             aria-selected={checked}
             disabled={opt.disabled}
             class={['u-menu-item', idx === activeIndex ? 'is-highlighted' : ''].filter(Boolean).join(' ')}

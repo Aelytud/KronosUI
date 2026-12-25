@@ -20,6 +20,7 @@
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { flip } from 'svelte/animate';
   import { fade, fly, scale, slide } from 'svelte/transition';
+  import { anchored } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import type { IconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
@@ -76,7 +77,7 @@
     const out: { label: string; items: NotificationItem[] }[] = [];
     for (const n of shown) {
       const d = day(n.time);
-      const label = d === today ? 'Today' : d === yesterday ? 'Yesterday' : new Date(n.time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+      const label = d === today ? 'Today' : d === yesterday ? 'Yesterday' : new Date(n.time).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
       const g = out.at(-1);
       if (g?.label === label) g.items.push(n);
       else out.push({ label, items: [n] });
@@ -113,7 +114,7 @@
     if (s < 86400) return `${Math.floor(s / 3600)} h`;
     return `${Math.floor(s / 86400)} d`;
   }
-  const exact = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const exact = (t: number) => new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
   async function toggle(e?: MouseEvent): Promise<void> {
     open = !open;
@@ -155,14 +156,8 @@
 
   $effect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        open = false;
-        rootEl?.querySelector<HTMLElement>('.u-notif-bell')?.focus();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const rows = [...(popEl?.querySelectorAll<HTMLElement>('[data-row]') ?? [])];
         if (!rows.length) return;
         e.preventDefault();
@@ -170,10 +165,8 @@
         rows[e.key === 'ArrowDown' ? (at + 1) % rows.length : (at - 1 + rows.length) % rows.length]?.focus();
       }
     };
-    document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
   });
@@ -200,6 +193,7 @@
   {#if open}
     <div
       bind:this={popEl}
+      use:anchored={{ place: rootEl?.closest('.u-sidebar') ? 'css' : 'auto', align: 'end', gap: 8, onclose: () => (open = false) }}
       class="u-notif-pop u-menu"
       role="dialog"
       aria-label="Notifications"

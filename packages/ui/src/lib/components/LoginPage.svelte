@@ -111,7 +111,7 @@
 <div class="lg">
   <div class="lg-hex"><AsciiLayer variant="hexdump" cell={12} strength={0.2} speed={0.12} /></div>
   <div class="lg-grain"><AsciiLayer variant="grain" strength={0.22} speed={2} /></div>
-  <div class="lg-name" aria-hidden="true" style:font-size="min({markVw}vw, 26vh)">{mark}</div>
+  <div class="lg-name" aria-hidden="true" style:font-size="max(0px, min({markVw}vw, 26vh, (50vh - 240px) * 0.8))">{mark}</div>
 
   <main class="lg-center">
     <section class="lg-col" aria-labelledby="lg-title">
@@ -213,6 +213,7 @@
     mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 30%, #000 85%);
     animation: lg-fade 900ms var(--ease-out) both;
   }
+  /* Its height ends below the last line of the form, whatever the height of the window. */
   .lg-name {
     position: absolute;
     left: 50%;
@@ -316,7 +317,8 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 500;
   }
   .lg-label a {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dismissToast, getToasts, pauseToast, resumeToast } from '../platform/toast.svelte.js';
+  import { alwaysOnTop } from '../platform/anchored.js';
   import Button from './Button.svelte';
   import Icon from './Icon.svelte';
 
@@ -13,10 +14,11 @@
   let { placement = 'corner' }: Props = $props();
 
   const toasts = $derived(getToasts());
+  const front = (node: HTMLElement) => (placement === 'corner' ? alwaysOnTop(node) : undefined);
 </script>
 
 {#if toasts.length > 0}
-  <div class={['u-toast-viewport', placement === 'sidebar' ? 'is-sidebar' : ''].filter(Boolean).join(' ')} aria-live="polite">
+  <div use:front class={['u-toast-viewport', placement === 'sidebar' ? 'is-sidebar' : ''].filter(Boolean).join(' ')} aria-live="polite">
     {#each toasts as toast (toast.id)}
       <div
         class={['u-toast', toast.leaving ? 'is-leaving' : '', toast.paused ? 'is-paused' : ''].filter(Boolean).join(' ')}
@@ -27,13 +29,11 @@
         onfocusout={() => resumeToast(toast.id)}
       >
         {#if toast.tone}
-          {#if toast.tone}
-            <Icon
-              name={toast.tone === 'success' ? 'check-circle' : toast.tone === 'danger' ? 'x-circle' : toast.tone === 'warning' ? 'alert-triangle' : 'info'}
-              size={16}
-              class="u-toast-icon is-{toast.tone}"
-            />
-          {/if}
+          <Icon
+            name={toast.tone === 'success' ? 'check-circle' : toast.tone === 'danger' ? 'x-circle' : toast.tone === 'warning' ? 'alert-triangle' : 'info'}
+            size={16}
+            class="u-toast-icon is-{toast.tone}"
+          />
         {/if}
         <div class="u-toast-body">
           <span class="u-toast-title">{toast.title}</span>

@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import { anchored } from '../platform/anchored.js';
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import Person from './Person.svelte';
@@ -79,6 +80,11 @@
     open = false;
   }
 
+  function close(): void {
+    open = false;
+    typing = false;
+  }
+
   function onInput(e: Event): void {
     query = (e.currentTarget as HTMLInputElement).value;
     typing = true;
@@ -101,28 +107,10 @@
         const o = filtered[active];
         if (o && !o.disabled) commit(o.value);
       }
-    } else if (e.key === 'Escape') {
-      if (open) {
-        e.preventDefault();
-        open = false;
-        typing = false;
-      }
     } else return;
     await tick();
     rootEl?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }
-
-  $effect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) {
-        open = false;
-        typing = false;
-      }
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  });
 </script>
 
 <div class={['u-field', className].filter(Boolean).join(' ')}>
@@ -144,6 +132,7 @@
         value={shown}
         oninput={onInput}
         onfocus={() => (open = true)}
+        onclick={() => (open = true)}
         onkeydown={(e) => void onKey(e)}
       />
       {#if value && !disabled}
@@ -153,7 +142,7 @@
       {/if}
     </div>
     {#if open}
-      <div class="u-menu u-combo-list" id={listId} role="listbox">
+      <div use:anchored={{ onclose: close }} class="u-menu u-combo-list" id={listId} role="listbox">
         {#each filtered as o, i (o.value)}
           {@const prev = filtered[i - 1]}
           {#if o.group && o.group !== prev?.group}

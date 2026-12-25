@@ -34,6 +34,7 @@
   import { isMac, registerHotkey } from '../platform/hotkeys.svelte.js';
   import { slide, fade } from 'svelte/transition';
   import { cubicOut, cubicInOut } from 'svelte/easing';
+  import { anchored } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import {
     KRONOS_THEMES,
@@ -219,29 +220,13 @@
     if (m < 1) return 'just now';
     if (m < 60) return `${m} min ago`;
     const h = Math.round(m / 60);
-    return h < 24 ? `${h} h ago` : new Date(t).toLocaleDateString();
+    return h < 24 ? `${h} h ago` : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
   /** The menu under the app name: this app, search and help, then the other apps. */
   const otherApps = $derived(apps.filter((a) => a.id !== appId));
   let brandOpen = $state(false);
   let shortcutsOpen = $state(false);
-  let brandEl = $state<HTMLDivElement | null>(null);
-  $effect(() => {
-    if (!brandOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !brandEl?.contains(e.target)) brandOpen = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') brandOpen = false;
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 
   // effCollapsed is declared further down; read it lazily.
   const collapsedNow = (): boolean => effCollapsed;
@@ -454,7 +439,7 @@
               The brand box opens downwards in place: the panel is part of the sidebar head and
               pushes the navigation down, instead of a menu floating over it.
             -->
-            <div class="u-brand-menu" class:is-open={brandOpen} bind:this={brandEl}>
+            <div class="u-brand-menu" class:is-open={brandOpen}>
               <button
                 type="button"
                 class="u-brand-box"
@@ -472,7 +457,7 @@
                 <Icon name="chevron-down" size={14} class="u-brand-caret" />
               </button>
               {#if brandOpen}
-                <div id="u-brand-panel" class="u-brand-panel" transition:slide={{ duration: reducedMotion() ? 0 : 200, easing: cubicOut }}>
+                <div id="u-brand-panel" class="u-brand-panel" use:anchored={{ place: effCollapsed ? 'css' : 'joined-down', onclose: () => (brandOpen = false) }} transition:slide={{ duration: reducedMotion() ? 0 : 200, easing: cubicOut }}>
                   <a class="u-brand-row" href={homeHref} onclick={() => (brandOpen = false)}>
                     <Icon name="home" size={16} /><span>{appName} home</span>
                   </a>

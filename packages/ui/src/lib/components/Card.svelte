@@ -8,6 +8,8 @@
     onclick?: () => void;
     class?: string;
     children?: Snippet;
+    /** Content under the title, set apart from it. Plain children sit right below the description. */
+    body?: Snippet;
   }
 
   let {
@@ -16,7 +18,8 @@
     aside,
     onclick,
     class: className = '',
-    children
+    children,
+    body
   }: Props = $props();
 </script>
 
@@ -38,6 +41,7 @@
       <span class="u-card-desc">{description}</span>
     {/if}
     {#if children}{@render children()}{/if}
+    {#if body}<div class="u-card-body">{@render body()}</div>{/if}
   </button>
 {:else}
   <div class={['u-card', className].filter(Boolean).join(' ')}>
@@ -53,5 +57,6 @@
       <span class="u-card-desc">{description}</span>
     {/if}
     {#if children}{@render children()}{/if}
+    {#if body}<div class="u-card-body">{@render body()}</div>{/if}
   </div>
 {/if}

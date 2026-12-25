@@ -41,10 +41,8 @@
   }
 </script>
 
-<Dialog bind:open {inline} {title} {description} onclose={onclose}>
-  {#if children}
-    {@render children()}
-  {/if}
+<!-- Children go through as they are: without any, the dialog has no empty body. -->
+<Dialog bind:open {inline} {title} {description} {onclose} {children}>
   {#snippet footer()}
     <Button variant="ghost" onclick={close}>{cancelLabel}</Button>
     <Button

@@ -33,6 +33,7 @@ export type IconName =
   | 'arrow-down'
   | 'arrow-right'
   | 'undo'
+  | 'redo'
   /* Phosphor family, added with the icon pass. */
   | 'globe'
   | 'bell'

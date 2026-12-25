@@ -80,11 +80,11 @@
             submit();
           }}
         >
-          <Input label="Email" type="email" placeholder="you@unyct.com" autocomplete="username webauthn" bind:value={email} error={emailError} oninput={() => (emailError = '')} />
+          <Input label="Email" type="email" placeholder="you@example.com" autocomplete="username webauthn" bind:value={email} error={emailError} oninput={() => (emailError = '')} />
           <div class="lg-field">
             <div class="lg-label">
               <label for="lg-pw">Password</label>
-              <a href="https://auth.unyct.com/if/flow/recovery/" class="lg-forgot">Forgot password?</a>
+              <a href="https://auth.example.com/if/flow/recovery/" class="lg-forgot">Forgot password?</a>
             </div>
             <Input id="lg-pw" type="password" placeholder="Your password" autocomplete="current-password" bind:value={password} {error} oninput={() => (error = '')} />
           </div>
@@ -107,7 +107,7 @@
     </main>
 
     <nav class="lg-foot" aria-label="Help">
-      <a href="https://auth.unyct.com/if/flow/recovery/">Help</a>
+      <a href="https://auth.example.com/if/flow/recovery/">Help</a>
       <span aria-hidden="true">/</span>
       <a href="/account?tab=security">Privacy</a>
     </nav>

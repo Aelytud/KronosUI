@@ -114,7 +114,7 @@
       { label: 'Weekly', value: '0 4 * * 1' },
       { label: 'Monthly', value: '0 4 1 * *' }
     ],
-    formatRun = (d) => d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+    formatRun = (d) => d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
     class: className = ''
   }: Props = $props();
 

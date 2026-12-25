@@ -139,8 +139,8 @@
     {/if}
   </svg>
   <div class="u-thermo-text">
-    <span class="u-thermo-action">{off ? 'Off' : (action ?? (mode === 'heat' ? 'Heat' : mode === 'cool' ? 'Cool' : 'Auto'))}</span>
-    <span class="u-thermo-target">{off ? 'Off' : fmt(target)}<span class="u-thermo-unit">{unit}</span></span>
+    <span class="u-thermo-action">{off ? '\u00a0' : (action ?? (mode === 'heat' ? 'Heat' : mode === 'cool' ? 'Cool' : 'Auto'))}</span>
+    <span class="u-thermo-target">{#if off}Off{:else}{fmt(target)}<span class="u-thermo-unit">{unit}</span>{/if}</span>
     {#if current !== null}
       <span class="u-thermo-current"><Icon name="thermometer" size={14} /> {fmt(current)} {unit}</span>
     {/if}

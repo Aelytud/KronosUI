@@ -39,7 +39,7 @@
       {/if}
     </div>
     {#if !open && summary.length > 0}
-      <span class="u-disc-summary u-mono">{summary.join(' · ')}</span>
+      <span class="u-disc-summary">{summary.join(' · ')}</span>
     {/if}
     <span class="u-disc-action">
       <span>{open ? 'Hide' : 'Show'}</span>

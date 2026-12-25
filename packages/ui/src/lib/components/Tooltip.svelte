@@ -5,7 +5,8 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { topLayer } from '../platform/anchored.js';
+  import { untrack, type Snippet } from 'svelte';
   import Kbd from './Kbd.svelte';
 
   interface Props {
@@ -26,15 +27,11 @@
     children
   }: Props = $props();
 
+
+  /** Out of the row it belongs to, so `:last-child` and `gap` rules there do not see it. */
   function portal(node: HTMLElement): { destroy: () => void } {
-    if (typeof document !== 'undefined') {
-      document.body.appendChild(node);
-    }
-    return {
-      destroy() {
-        node.remove();
-      }
-    };
+    document.body.appendChild(node);
+    return { destroy: () => node.remove() };
   }
 
   let wrapper = $state<HTMLSpanElement | null>(null);
@@ -44,50 +41,53 @@
 
   const isVisible = $derived((forcedOpen ?? hovering) && Boolean(label || shortcut));
 
-  // Keep the bubble inside the window: slide it sideways near an edge and
-  // flip a top tooltip below its anchor when there is no room above.
+  // Kept inside the window: it slides sideways near an edge, and a top one flips below its
+  // control when there is no room above. While it shows, it follows the control.
   let popEl = $state<HTMLSpanElement | null>(null);
-  let nudge = $state(0);
   let flipped = $state(false);
-  $effect(() => {
-    if (!isVisible || !popEl) {
-      nudge = 0;
-      flipped = false;
-      return;
-    }
-    void coords;
-    const r = popEl.getBoundingClientRect();
-    const raw = r.left - nudge;
-    const right = raw + r.width;
-    const vw = window.innerWidth;
-    nudge = raw < 8 ? 8 - raw : right > vw - 8 ? vw - 8 - right : 0;
-    if (side === 'top' && !flipped && r.top < 4 && wrapper) {
-      const a = wrapper.getBoundingClientRect();
-      coords = { x: a.left + a.width / 2, y: a.bottom + 8 };
-      flipped = true;
-    }
-  });
 
-  function updateCoords(): void {
+  function place(): void {
     if (!wrapper) return;
-    const rect = wrapper.getBoundingClientRect();
+    const a = (wrapper.firstElementChild ?? wrapper).getBoundingClientRect();
+    const w = popEl?.offsetWidth ?? 0;
+    const h = popEl?.offsetHeight ?? 0;
+    const half = w / 2;
+    let x: number;
+    let y: number;
+    let below = false;
     if (side === 'right') {
-      coords = { x: rect.right + 8, y: rect.top + rect.height / 2 };
-    } else if (side === 'bottom') {
-      coords = { x: rect.left + rect.width / 2, y: rect.bottom + 8 };
+      x = a.right + 8;
+      y = a.top + a.height / 2;
     } else {
-      coords = { x: rect.left + rect.width / 2, y: rect.top - 8 };
+      below = side === 'top' && a.top - 8 - h < 4;
+      const middle = a.left + a.width / 2;
+      x = Math.max(8 + half, Math.min(window.innerWidth - 8 - half, middle));
+      y = side === 'bottom' || below ? a.bottom + 8 : a.top - 8;
+      popEl?.style.setProperty('--tip-shift', `${Math.max(-half + 10, Math.min(half - 10, middle - x))}px`);
     }
+    if (x !== coords.x || y !== coords.y) coords = { x, y };
+    if (below !== flipped) flipped = below;
   }
+
+  $effect(() => {
+    if (!isVisible || !popEl) return;
+    let frame = 0;
+    const follow = (): void => {
+      place();
+      frame = requestAnimationFrame(follow);
+    };
+    untrack(follow);
+    return () => cancelAnimationFrame(frame);
+  });
 
   function showWithDelay(): void {
     if (delayTimer) clearTimeout(delayTimer);
-    updateCoords();
+    place();
     // Once one tooltip was shown, the next ones open at once while the pointer scans
     // across a toolbar or the rail; after a pause the delay is back.
     const warm = Date.now() - lastHiddenAt < 600 || openCount > 0;
     delayTimer = setTimeout(() => {
-      updateCoords();
+      place();
       hovering = true;
       openCount += 1;
     }, warm ? 0 : 400);
@@ -106,7 +106,6 @@
   }
 
   $effect(() => {
-    if (forcedOpen) updateCoords();
     return () => {
       if (delayTimer) clearTimeout(delayTimer);
     };
@@ -132,8 +131,9 @@
     use:portal
     role="tooltip"
     bind:this={popEl}
+    use:topLayer
     class={['u-tooltip-pop', `is-${flipped ? 'bottom' : side}`].join(' ')}
-    style:left="{coords.x + nudge}px"
+    style:left="{coords.x}px"
     style:top="{coords.y}px"
   >
     {#if label}<span>{label}</span>{/if}

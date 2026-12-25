@@ -39,11 +39,38 @@ const OWN_WIDGETS: [RegExp, string][] = [
   [/role=["']switch["']/, 'Switch'],
   [/role=["'](?:combobox|listbox)["']/, 'Combobox or Select'],
   [/role=["']tab(?:list)?["']/, 'Tabs'],
+  [/role=["']menu["']/, 'Dropdown or ContextMenu'],
   [/<dialog\b|role=["'](?:alert)?dialog["']/, 'Dialog, ConfirmDialog or Drawer'],
   [/<table\b/, 'Table'],
   [/<select\b/, 'Select'],
   [/gravatar\.com/, 'Avatar']
 ];
+
+/** Class names of things that open over the page. */
+const FLOATING_NAME_RE = /[.\w-]*(?:menu|dropdown|popover|popup|pop|flyout|suggest(?:ions?)?|tooltip|panel-open)(?![\w])/i;
+
+/**
+ * A menu placed by hand (`position: absolute` below its button) is cut off by the first card that
+ * hides its overflow. The kit's popups and the `anchored` action sit above everything.
+ */
+function handMadePopups(css: string, firstLine: number): { line: number; snippet: string }[] {
+  const out: { line: number; snippet: string }[] = [];
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  for (const m of plain.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+    const [selector, body] = [m[1] ?? '', m[2] ?? ''];
+    if (!/position\s*:\s*(?:absolute|fixed)/.test(body)) continue;
+    // Marks and lines inside a menu are drawn that way, too; the menu itself is the last name.
+    const isPopup = selector.split(',').some((s) => {
+      const last = s.trim().split(/[\s>+~]+/).at(-1) ?? '';
+      return !last.includes('::') && FLOATING_NAME_RE.test(last.replace(/:global|[()]/g, ''));
+    });
+    const hangs = /(?:^|[;\s])(?:top|bottom)\s*:\s*(?:100%|calc\(\s*100%)/.test(body) && /z-index\s*:/.test(body);
+    if (!isPopup && !hangs) continue;
+    const at = (m.index ?? 0) + (selector.length - selector.trimStart().length);
+    out.push({ line: firstLine + plain.slice(0, at).split('\n').length - 1, snippet: `${selector.trim().replace(/\s+/g, ' ')} { position: ... }` });
+  }
+  return out;
+}
 
 const SPACING_PROP_RE =
   /\b(?:row-gap|column-gap|gap|padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?)\s*:\s*([^;}{]+)/gi;
@@ -67,6 +94,19 @@ function lintFile(filePath: string): Violation[] {
   const lines = content.split(/\r?\n/);
   const violations: Violation[] = [];
   const ext = path.extname(filePath);
+
+  const styles =
+    ext === '.css'
+      ? [{ css: content, line: 1 }]
+      : ext === '.svelte'
+        ? [...content.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => ({ css: m[1] ?? '', line: content.slice(0, (m.index ?? 0) + m[0].indexOf('>') + 1).split('\n').length }))
+        : [];
+  for (const { css, line } of styles) {
+    for (const found of handMadePopups(css, line)) {
+      if ([found.line - 2, found.line - 1].some((i) => /kronos-lint-disable/.test(lines[i] ?? ''))) continue;
+      violations.push({ file: filePath, line: found.line, rule: 'no-hand-made-popup (use Dropdown, Popover or the anchored action)', snippet: found.snippet });
+    }
+  }
 
   let inStyle = false;
   let inScript = false;

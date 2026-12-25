@@ -84,8 +84,8 @@
 
 <div class={['u-diff', className].filter(Boolean).join(' ')}>
   <div class="u-diff-head">
-    <span class="u-muted">{beforeLabel} → {afterLabel}</span>
-    <span class="u-num"><span class="u-diff-add">+{added}</span> <span class="u-diff-del">−{removed}</span></span>
+    <span class="u-muted">{beforeLabel} to {afterLabel}</span>
+    {#if added || removed}<span class="u-num"><span class="u-diff-add">+{added}</span> <span class="u-diff-del">−{removed}</span></span>{/if}
   </div>
   {#if added === 0 && removed === 0}
     <p class="u-diff-none">No changes.</p>

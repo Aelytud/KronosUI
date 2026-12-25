@@ -62,15 +62,15 @@
 >
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <circle class="u-gauge-track" cx="50" cy="50" r={R} stroke-dasharray="{ARC} {C}" transform="rotate(135 50 50)" />
-    <circle
+    {#if frac > 0 && !loading}<circle
       class="u-gauge-fill"
       cx="50"
       cy="50"
       r={R}
       stroke={color}
-      stroke-dasharray="{loading ? 0 : ARC * frac} {C}"
+      stroke-dasharray="{ARC * frac} {C}"
       transform="rotate(135 50 50)"
-    />
+    />{/if}
   </svg>
   <div class="u-gauge-text">
     {#if loading}

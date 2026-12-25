@@ -103,4 +103,17 @@ Every app runs `kronos-lint src` before build/merge. It fails on:
 - `no-raw-spacing-px` (hardcoded `>= 3px` values on `gap`/`padding*`/`margin*`)
 - `no-native-details` (raw `<details>` — use `SectionDisclosure` or `Accordion`)
 - `no-raw-table-tag` (raw `<table>` — use `Table` or `KeyValue`)
+- `no-hand-made-popup` (a menu or panel placed with `position: absolute`; take `Dropdown`, `Popover` or the [`anchored`](components/Popover.md) action, which no card can cut off)
+- `use-kit-component` (own dialogs, menus, tabs, selects and the like)
 - `no-transition-all`, `no-uppercase-or-tracking`, `no-outline-none`, `max-z-index-50`, `no-raw-hex`
+
+### Gallery and `check-ui`
+
+`/kit/components` in the playground shows every component in every variant and state. A new component or variant goes in there. `packages/ui/scripts/check-ui.mjs` drives the gallery in a real browser at 1920, 1440, 1024 and 390 px and reports components that are missing, text that is cut off, parts that run over their edge, and popups that are cut off, covered, or do not close and give the focus back properly. Run it by hand before a release; it needs a Playwright from elsewhere (see the head of the file).
+
+```bash
+npm run dev
+PLAYWRIGHT=/path/to/playwright-core CHROMIUM=/usr/bin/chromium node scripts/check-ui.mjs --base http://localhost:5173
+```
+
+Times relative to now ("3 days ago") come from `relativeTime`, always in English like the rest of the text.

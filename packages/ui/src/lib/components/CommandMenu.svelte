@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { fade, fly } from 'svelte/transition';
+  import { topLayer } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
   import type { CommandGroup, CommandItem } from '../platform/types.js';
@@ -47,7 +48,9 @@
 
   const flatItems = $derived(filteredGroups.flatMap((g) => g.items));
 
+  let before: Element | null = null;
   function openMenu(): void {
+    before = document.activeElement;
     query = '';
     activeFlatIndex = 0;
     open = true;
@@ -56,6 +59,8 @@
 
   function closeMenu(): void {
     open = false;
+    if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+    before = null;
   }
 
   function runItem(item: CommandItem): void {
@@ -69,10 +74,7 @@
   }
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeMenu();
-    } else if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
       if (flatItems.length > 0) {
         activeFlatIndex = (activeFlatIndex + 1) % flatItems.length;
@@ -169,6 +171,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
+    use:topLayer={{ modal: true, onclose: closeMenu }}
     class="u-cmd-scrim"
     in:fade={{ duration: dur(160), easing: cubicOut }}
     out:fade={{ duration: dur(120), easing: cubicIn }}

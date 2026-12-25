@@ -21,8 +21,9 @@
   import PermissionMatrix from './PermissionMatrix.svelte';
   import RadioGroup from './RadioGroup.svelte';
   import Select from './Select.svelte';
-  import Skeleton from './Skeleton.svelte';
+  import ListSkeleton from './ListSkeleton.svelte';
   import Table from './Table.svelte';
+  import { relativeTime } from '../time.js';
 
   interface Props {
     api: ApiClient;
@@ -195,24 +196,7 @@
     return iso.slice(0, 10);
   }
 
-  /** "3 days ago", "in 2 months": how people talk about token dates. The exact date is the title. */
-  function relative(iso?: string | null): string {
-    if (!iso) return 'Never';
-    const ms = Date.parse(iso);
-    if (!Number.isFinite(ms)) return iso;
-    const diff = ms - Date.now();
-    const abs = Math.abs(diff);
-    const steps: [number, Intl.RelativeTimeFormatUnit][] = [
-      [60_000, 'second'],
-      [3_600_000, 'minute'],
-      [86_400_000, 'hour'],
-      [30 * 86_400_000, 'day'],
-      [365 * 86_400_000, 'month']
-    ];
-    const div: Record<string, number> = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000, month: 30 * 86_400_000, year: 365 * 86_400_000 };
-    const unit = steps.find(([limit]) => abs < limit)?.[1] ?? 'year';
-    return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(diff / div[unit]!), unit);
-  }
+  const relative = (iso?: string | null) => (iso ? relativeTime(iso) : 'Never');
 
   type TokenRow = ApiTokenRecord & Record<string, unknown>;
 
@@ -278,14 +262,14 @@
         <p>
           This plaintext secret for <strong>{createdRecord?.name ?? 'API token'}</strong> will not be shown again:
         </p>
-        <CopyValue value={createdToken} label="Copy Bearer token" />
+        <CopyValue value={createdToken} label="Copy token" />
         <CodeBlock code={sampleCurl} />
       </div>
     </Callout>
   {/if}
 
   {#if loading}
-    <Skeleton lines={5} />
+    <ListSkeleton rows={3} />
   {:else if error}
     <ErrorState title="Could not load API tokens" description={error} onretry={load} />
   {:else}
@@ -296,7 +280,7 @@
       {#snippet empty()}
         <EmptyState
           title="No API tokens created"
-          description="Create a Bearer token for scripts, external integrations, or AI assistants."
+          description="Create one for a script or another app."
         >
           {#snippet action()}
             <Button size="sm" variant="primary" icon="plus" onclick={openCreate}>

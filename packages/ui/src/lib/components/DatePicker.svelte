@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import Calendar from './Calendar.svelte';
   import Icon from './Icon.svelte';
 
@@ -41,23 +42,8 @@
     value = d;
     onchange?.(d);
     open = false;
+    focusTrigger(rootEl);
   }
-
-  $effect(() => {
-    if (!open || typeof document === 'undefined') return;
-    const onOut = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open = false;
-    };
-    document.addEventListener('mousedown', onOut);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onOut);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
 <div class="u-field">
@@ -75,14 +61,14 @@
       aria-expanded={open}
       onclick={() => (open = !open)}
     >
-      <span class={['u-select-value', 'is-mono', !value ? 'is-placeholder' : ''].filter(Boolean).join(' ')}>
+      <span class={['u-select-value', !value ? 'is-placeholder' : ''].filter(Boolean).join(' ')}>
         {value ? toIso(value) : 'YYYY-MM-DD'}
       </span>
       <Icon name="chevron-down" class="u-select-chev" />
     </button>
 
     {#if open}
-      <div class="u-pop u-date-panel">
+      <div use:anchored={{ onclose: () => (open = false) }} class="u-pop u-date-panel">
         <Calendar {value} {today} {min} {max} onpick={handlePick} />
       </div>
     {/if}

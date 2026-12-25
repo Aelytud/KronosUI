@@ -67,7 +67,7 @@
   const timed = $derived(lines.some((l) => l.at !== undefined));
   const newest = $derived(lines.reduce((m, l) => Math.max(m, l.at ?? 0), 0));
   const rangeItems = $derived<MenuItem[]>(RANGES.map((r) => ({ label: r.label, checked: !slice && minutes === r.minutes, onSelect: () => ((minutes = r.minutes), (slice = null)) })));
-  const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const clock = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const rangeLabel = $derived(slice ? `${clock(slice[0])} to ${clock(slice[1])}` : RANGES.find((r) => r.minutes === minutes)!.label);
 
   /** Everything but the level buttons, so their counts say what a click would bring. */
@@ -204,11 +204,12 @@
         {/snippet}
       </Dropdown>
     {/if}
-    <span class="u-spacer"></span>
+    <div class="u-logs-view">
     <Switch label="Wrap" bind:checked={wrap} />
     <Switch label="Follow" bind:checked={follow} />
     <Button size="sm" variant="ghost" icon="copy" label="Copy these lines" disabled={!visibleLines.length} onclick={() => void copy()} />
     <Button size="sm" variant="ghost" icon="download" label="Download these lines" disabled={!visibleLines.length} onclick={download} />
+    </div>
   </div>
 
   <div class="u-logs-sub">
@@ -274,7 +275,7 @@
         {@const lvl = levelOf(line)}
         {@const src = line.source ?? 'system'}
         <div class={['u-log', `is-${lvl}`, typeof line.id === 'number' && line.id >= freshFrom && 'is-fresh'].filter(Boolean).join(' ')}>
-          <span class="u-log-time" title={line.at ? new Date(line.at).toLocaleString() : undefined}>{line.time}</span>
+          <span class="u-log-time" title={line.at ? new Date(line.at).toLocaleString('en-GB') : undefined}>{line.time}</span>
           <span class="u-log-level">{lvl.toUpperCase()}</span>
           <button type="button" class="u-log-src" title="Only {src} (Alt: leave it out)" onclick={(e) => (query = toggleLogTerm(query, 'source', src, e.altKey))}>{src}</button>
           <span class="u-log-msg">{#each markLog(line.msg, parsed) as p}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span>

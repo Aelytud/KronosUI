@@ -43,7 +43,7 @@
   );
 </script>
 
-<span class={['u-signal', `is-l${level}`, level <= 1 && 'is-poor'].filter(Boolean).join(' ')} title={titleText}>
+<span class={['u-signal', `is-l${level}`, level === 1 && 'is-poor'].filter(Boolean).join(' ')} title={titleText}>
   <svg viewBox="0 0 16 12" aria-hidden="true">
     {#each [0, 1, 2, 3] as i}
       <rect x={i * 4 + 0.5} y={9 - i * 3} width="3" height={3 + i * 3} rx="0.75" class:is-on={i < level} />

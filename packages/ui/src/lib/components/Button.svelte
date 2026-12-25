@@ -17,6 +17,10 @@
     loading?: boolean;
     block?: boolean;
     href?: string;
+    /** For links. A new tab gets `rel="noopener"` by itself. */
+    target?: string;
+    rel?: string;
+    download?: string | boolean;
     class?: string;
     children?: Snippet;
   }
@@ -32,6 +36,9 @@
     loading = false,
     block = false,
     href,
+    target,
+    rel,
+    download,
     disabled = false,
     type = 'button',
     class: className = '',
@@ -100,11 +107,23 @@
   {#if href}
     <a
       bind:this={btnEl}
-      {href}
+      href={disabled ? undefined : href}
+      {target}
+      rel={rel ?? (target === '_blank' ? 'noopener' : undefined)}
+      {download}
       class={classes}
+      role={disabled ? 'link' : undefined}
       aria-label={label}
       aria-disabled={disabled || loading ? 'true' : undefined}
       aria-busy={loading || undefined}
+      onclick={(e) => {
+        if (disabled || loading) {
+          e.preventDefault();
+          return;
+        }
+        (onclick as ((e: MouseEvent) => void) | null | undefined)?.(e);
+      }}
+      {...rest as object}
     >
       {@render content()}
     </a>

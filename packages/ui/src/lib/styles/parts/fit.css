@@ -1,0 +1,396 @@
+/* ---------- Fit (loaded last) ----------
+   Nothing may leave its box, whatever the text or the width. Three rules cover almost everything:
+   1. A label in a row of things ends with an ellipsis; the row itself never grows past its parent.
+   2. A row of choices that does not fit scrolls sideways instead of squeezing or spilling.
+   3. A component answers to the width of its own place (container queries), not of the window.
+   The gallery (/kit/components) shows every case and scripts/check-ui.mjs measures them. */
+
+/* 1: one line, then an ellipsis */
+.u-btn { max-width: 100%; }
+.u-btn > .u-icon { flex: none; }
+.u-btn-label:not(:has(> *)) { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-badge { flex-shrink: 0; max-width: 100%; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.u-status { max-width: 100%; }
+.u-status > span:not(.u-status-dot) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-user > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-crumbs { min-width: 0; }
+.u-crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-crumb-sep { flex: none; }
+.u-input input { text-overflow: ellipsis; }
+.u-subnav.is-vertical .u-subnav-item { max-width: 100%; }
+.u-subnav.is-vertical .u-subnav-item > span:not(.u-count) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-cmd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-cmd-hint { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-progress-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-progress-meta, .u-uptime-pct { flex: none; white-space: nowrap; }
+.u-uptime-head { gap: 12px; }
+.u-uptime-head > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-stat-value { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.u-stat-unit { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-cpanel-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-cpanel-title { flex: 0 1 auto; min-width: 48px; }
+.u-ws-tile-mark { flex: none; }
+.u-ws-tile-badges { min-width: 0; justify-content: flex-end; }
+.u-error-state .u-empty-text { max-width: min(52ch, 100%); overflow-wrap: anywhere; }
+
+/* The last letter leans a hair over its box; without this the ellipsis box shaves it. */
+.u-btn-label:not(:has(> *)), .u-status > span:not(.u-status-dot) { padding-inline-end: 1px; margin-inline-end: -1px; }
+.u-badge.is-dashed { height: 20px; line-height: 18px; font-size: 12px; }
+.u-error-state .u-status, .u-error-state .u-status > span:not(.u-status-dot) { white-space: normal; overflow: visible; }
+.u-crumb { flex: 0 10 auto; }
+.u-crumb.is-current { flex-shrink: 1; min-width: 6ch; }
+.u-crumb:not(.is-current) { min-width: 3ch; }
+.u-filter-chip > span, .u-kve-value > .u-link-btn { white-space: nowrap; }
+
+/* 2: rows of choices scroll */
+.u-seg, .u-tabs, .u-subnav { max-width: 100%; min-width: 0; }
+:is(.u-seg, .u-tabs).is-wide, .u-subnav.is-horizontal { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.u-seg::-webkit-scrollbar, .u-tabs::-webkit-scrollbar, .u-subnav::-webkit-scrollbar { display: none; }
+.u-seg-item, .u-tab, .u-subnav.is-horizontal .u-subnav-item { flex-shrink: 0; white-space: nowrap; }
+.u-seg-item:focus-visible, .u-subnav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+.u-tabs.is-wide .u-tab:focus-visible { outline-offset: -2px; }
+/* The tab line is a shadow: a border would sit outside the scrolling box and the marker with it. */
+.u-tabs { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--line-strong); }
+.u-tab { margin-bottom: 0; }
+.u-tab-ink { bottom: 0; }
+
+/* Fields that grow with their content */
+.u-input.u-textarea, .u-input.u-tags { height: auto; }
+.u-input.u-textarea textarea { display: block; }
+.u-input.u-tags { min-height: var(--control-md); }
+.u-tags .u-tag { max-width: 100%; }
+.u-tag-text { max-width: none; min-width: 0; }
+
+/* Fields: units are quieter than the value, numbers use the text face with even digits, and a
+   value that cannot be changed sits on the page instead of in a well. */
+.u-input-suffix, .u-number .u-input-suffix { color: var(--ink-muted); font-family: inherit; font-size: inherit; }
+.u-number-value, .u-number input.is-mono { font-family: inherit; font-size: inherit; font-variant-numeric: tabular-nums; }
+.u-input:has(> :is(input, textarea):read-only:not(:disabled)) { background: transparent; border-color: var(--line); }
+.u-input:has(> :is(input, textarea):read-only:not(:disabled)) > :is(input, textarea) { color: var(--ink-muted); }
+.u-cron-fields input { height: var(--control-md); }
+.u-cron-presets { margin-left: -10px; }
+.u-cron-presets:has(> .is-on:first-child) { margin-left: 0; }
+
+/* One radius for controls of one height */
+.u-btn-sm { border-radius: var(--radius-md); }
+
+/* Pickers: the panel has a least width, the field takes the width it is given. */
+.u-date-drop, .u-field .u-date-drop, .u-time-drop, .u-field .u-time-drop { min-width: 0; }
+.u-date-panel { min-width: 278px; }
+.u-time-panel { min-width: 216px; }
+
+/* Only the arrow of the field itself turns, not those of fields inside its panel. */
+.u-dropdown.is-open .u-pop .u-select-chev { transform: none; color: inherit; }
+.u-dropdown.is-open .u-pop .u-dropdown.is-open > .u-input .u-select-chev,
+.u-dropdown.is-open .u-pop .u-dropdown.is-open > .u-select .u-select-chev { transform: rotate(180deg); color: var(--ink); }
+
+/* Filter chips */
+.u-filter-chip { max-width: 100%; min-width: 0; height: var(--control-md); white-space: nowrap; }
+.u-filter-chip > span { flex: none; }
+.u-filter-chip strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-filter-x, .u-tag-x { flex: none; border-radius: 4px; }
+
+/* A selected tile keeps its mark while the pointer is over it. */
+.u-choice-card.is-selected, .u-choice-card.is-selected:hover:not(:disabled), .u-choice-radio.is-on { box-shadow: inset 0 0 0 1.5px var(--ch-c, var(--inverse)); }
+.u-choice-radio.is-on::after { background: var(--ch-c, var(--inverse)); }
+
+/* Theme picker: three themes, three columns as soon as they fit. */
+.u-themes { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
+.u-theme.is-on { box-shadow: inset 0 0 0 1.5px var(--inverse); }
+.u-theme:hover .u-theme-prev { transform: none; }
+.u-tp-sl::before { content: none; }
+.u-tp-pane { margin-bottom: -6px; }
+
+/* Page numbers: the range and the numbers share a line, or take one each. */
+.u-pager { flex-wrap: wrap; }
+.u-pager-info { white-space: nowrap; flex: none; }
+.u-pager-group { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Lists of facts: a copy field needs its whole box, so its row does not clip. */
+.u-kv dd:has(> .u-copy) { overflow: visible; }
+.u-kv dd .u-copy { margin: -4px 0; }
+.u-inspector .u-kv dd:not(:has(> .u-copy)) { white-space: normal; overflow-wrap: anywhere; }
+
+/* Cards */
+.u-card-row:has(> .u-card-desc) { align-items: flex-start; }
+.u-card-title { min-width: 0; overflow-wrap: anywhere; }
+.u-card-row > .u-card-desc { flex: none; }
+.u-card-body { margin-top: 12px; }
+.u-stat { padding-bottom: 14px; }
+.u-stat > .u-stat-chart { margin-bottom: -14px; }
+.u-stat > .u-stat-bar { margin-bottom: 2px; }
+
+/* Accordion and tree rows grow with a second line instead of touching the lines. */
+.u-acc-sum { height: auto; min-height: 44px; padding-block: 11px; line-height: 20px; }
+
+/* Callouts: in a narrow place the action goes below the text. */
+.u-callout-shell { width: 100%; }
+.u-callout-fold { container-type: inline-size; }
+.u-callout-word { min-height: 0; line-height: 21px; }
+.u-callout-word .u-status { line-height: 21px; }
+@container (max-width: 460px) {
+  .u-callout, .u-callout:has(.u-callout-action, .u-callout-close) { flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; padding: 12px 14px; }
+  .u-callout-word { flex: 1; }
+  .u-callout-text { order: 2; flex: 1 1 100%; }
+  .u-callout-action { order: 3; margin: 8px 0 0; }
+  .u-callout-close { margin: -6px -8px -6px auto; }
+}
+
+/* Empty and failed states that start at the left line up with the text around them. */
+.u-empty.is-start { padding-inline: 0; }
+
+/* Steps */
+.u-step.is-running .u-step-bar { box-shadow: none; }
+.u-step-detail { color: var(--ink-muted); }
+
+/* Loading: placeholders breathe; no light runs across them. */
+.u-cskel-area::after { content: none; }
+
+/* Chart legends: names shorten, numbers stay; in a narrow place the middle numbers go. */
+.u-ts-main { container-type: inline-size; }
+.u-ts-legend td:first-child { max-width: 0; }
+.u-ts-name { display: flex; min-width: 0; }
+.u-ts-name > :not(.u-viz-key) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-ts-name > .u-viz-key { flex: none; }
+.u-ts-sort { position: relative; margin: 0; }
+.u-ts-caret { position: absolute; right: 100%; }
+@container (max-width: 460px) { .u-ts-legend :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; } }
+
+/* uPlot draws its drag selection with the class of the kit's select field. */
+.uplot .u-select { height: auto; padding: 0; border-radius: 0; box-shadow: none; }
+
+/* Bar gauge: the tones lie along the whole track, so a third filled is never red. */
+.u-bgauge.is-gradient .u-bgauge-track { container-type: inline-size; }
+.u-bgauge.is-gradient .u-bgauge-fill { background-size: 100cqw 100%; background-repeat: no-repeat; }
+.u-bgauge-val { font-family: inherit; font-weight: 500; }
+
+/* Tables */
+.u-table td.is-truncate, .u-table th.is-truncate { min-width: 112px; }
+.u-table:has(th.is-truncate ~ th.is-truncate) .is-truncate { width: 50%; }
+.u-table tr.is-checked td { background: var(--tbl-sel); }
+.u-table-wrap > .u-bulk { margin: 0; border-radius: 0; box-shadow: inset 0 -1px 0 var(--tbl-line); padding: 6px 16px; }
+
+/* The one checkbox, also where it is a plain input. */
+:is(.u-row-check, .u-fb-check input) { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin: 0; border-radius: 4px; background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--control-border); cursor: pointer; vertical-align: middle; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+:is(.u-row-check, .u-fb-check input):hover { box-shadow: inset 0 0 0 1px var(--control-border-hover); }
+:is(.u-row-check, .u-fb-check input):is(:checked, :indeterminate) { background: var(--inverse); box-shadow: inset 0 0 0 1px var(--inverse); }
+:is(.u-row-check, .u-fb-check input)::before { content: ''; width: 10px; height: 10px; background: var(--on-inverse); clip-path: polygon(14% 47%, 4% 58%, 38% 90%, 97% 24%, 86% 14%, 37% 69%); scale: 0; }
+:is(.u-row-check, .u-fb-check input):checked::before { scale: 1; }
+:is(.u-row-check, .u-fb-check input):indeterminate::before { scale: 1; clip-path: inset(42% 4%); }
+
+/* Files: heads end where their column ends; a narrow list drops the date, then the size. */
+.u-fb { width: 100%; container-type: inline-size; }
+.u-fb-row { width: 100%; padding: 0; }
+.u-fb-size, .u-fb-time { padding: 0; text-align: right; color: var(--ink-muted); white-space: nowrap; }
+.u-fb-sort.is-size, .u-fb-sort.is-modified { justify-self: end; margin: 0 -6px 0 0; }
+.u-fb-sort.is-size, .u-fb-sort.is-modified { flex-direction: row-reverse; }
+.u-fb-row.is-skel > .u-skel { justify-self: end; }
+/* A finger has no hover that would show it. */
+@media (hover: none) { .u-fb-more { opacity: 1; } }
+.u-fb-path [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 520px) {
+  .u-fb-head, .u-fb-row { grid-template-columns: 40px minmax(0, 1fr) 72px 44px; }
+  .u-fb-bar { flex-wrap: wrap; row-gap: 8px; }
+  .u-fb-path { flex-basis: 100%; }
+  .u-fb-tools { flex-wrap: wrap; }
+  .u-fb-time, .u-fb-sort.is-modified, .u-fb-mode, .u-fb-row.is-skel > .u-skel:nth-child(4), .u-fb-row.is-up > span:nth-child(4) { display: none; }
+}
+
+/* Logs: in a narrow place the line keeps its time and its text. */
+.u-logs-wrap { width: 100%; container-type: inline-size; }
+.u-logs-bar .u-switch-row { min-height: var(--control-md); }
+@container (max-width: 560px) {
+  .u-log { grid-template-columns: 84px minmax(0, 1fr); }
+  .u-log-src, .u-log-level { display: none; }
+}
+
+/* Permission areas: the levels go below the text when both do not fit. */
+.u-perm-area { container-type: inline-size; }
+@container (max-width: 460px) {
+  .u-perm-area-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .u-perm-seg { align-self: flex-start; max-width: 100%; grid-auto-columns: minmax(0, 72px); }
+}
+.u-perm-seg:has(.u-seg-item:disabled) .u-seg-item { cursor: not-allowed; }
+.u-perm-seg:has(.u-seg-item:disabled) .u-seg-item:not(.is-on) { color: var(--ink-subtle); }
+
+/* Session cards: the button covers the picture's mark, so the mark steps back. */
+.u-session-cta { border-radius: var(--radius-md); }
+.u-session-shot:hover:not(:disabled) .u-session-mark, .u-session-shot:focus-visible .u-session-mark, .u-session.is-paused .u-session-mark { opacity: 0; }
+.u-session { position: relative; }
+.u-session::after, .u-ws-tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line-strong); pointer-events: none; }
+.u-ws-tile { position: relative; }
+.u-ws-tile.is-selected::after { box-shadow: inset 0 0 0 1.5px var(--inverse); }
+.u-ws-tile.is-selected { box-shadow: none; }
+.u-app-tile.is-selected { box-shadow: inset 0 0 0 1.5px var(--inverse); }
+.u-app-name { max-width: 100%; }
+.u-app-title-txt { min-width: 0; }
+.u-app-name > .u-badge { flex: none; max-width: 60%; }
+
+/* Server cards: the address is one field, not a field in a well. */
+.u-srv-addr { padding: 0; background: none; box-shadow: none; display: flex; min-width: 0; }
+.u-srv-foot:not(:has(> *)) { display: none; }
+
+/* Session dock: actions go below when the name has no room. */
+.u-session-dock-item { flex-wrap: wrap; min-width: 0; }
+.u-session-dock-info { flex: 1 1 160px; }
+
+/* Home: the target and its two buttons share the width they get. */
+.u-tstep { gap: 8px; }
+.u-tstep-btn { width: min(var(--btn), 24cqw); height: min(var(--btn), 24cqw); }
+.u-tstep-val { font-size: min(calc(var(--btn) * 0.7), 17cqw); }
+.u-tstep::before { content: none; }
+.u-tstep-say { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.u-tile-reading { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.u-tile-name em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+/* The rail marks the current place with its box, not with a stripe. */
+.u-rail-item .u-active-pill::before { content: none; }
+
+.u-trend-none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--ink-muted); }
+.u-barlist-none { margin: 0; font-size: 13px; line-height: 20px; color: var(--ink-muted); }
+
+
+/* Filled buttons carry white text, so their fill is the same deep tone in every theme (4.5 to 1). */
+.u-btn-primary { --fill: #056dff; }
+.u-btn-success { --fill: #047857; }
+.u-btn-danger-solid { --fill: #d91b45; }
+:is(.u-btn-primary, .u-btn-success, .u-btn-danger-solid) { background: var(--fill); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 78%, white), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+:is(.u-btn-primary, .u-btn-success, .u-btn-danger-solid):hover:not(:disabled) { background: color-mix(in srgb, var(--fill) 88%, black); }
+:is(.u-btn-primary, .u-btn-success, .u-btn-danger-solid):is(:active:not(:disabled), .is-pressed) { background: color-mix(in srgb, var(--fill) 80%, black); }
+
+/* Filter bar: the count stays on the line of the search field when the filters wrap. */
+.u-filterbar { align-items: flex-start; }
+.u-filterbar-side { min-height: var(--control-md); }
+
+/* A field for tags starts its text where every other field does. */
+.u-input.u-tags { padding-inline: 10px 6px; }
+.u-input.u-tags:has(.u-tag) { padding-inline-start: 4px; }
+.u-tag { border-radius: 4px; }
+
+/* Time and date fields use the text face with even digits, like numbers. */
+.u-select-value { font-variant-numeric: tabular-nums; }
+
+/* Key and value rows: long values shorten, the switch beside them keeps its distance. */
+.u-kve-row input.u-input { min-width: 0; text-overflow: ellipsis; }
+.u-kve-value { gap: 10px; }
+
+/* Editor: the numbers sit inside the frame and a wrong line reaches both edges. */
+.u-code-editor::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line-strong); pointer-events: none; }
+.u-code-editor:focus-within::after { box-shadow: inset 0 0 0 1px var(--focus); }
+.u-ce-hl { padding-inline: 0; }
+.u-ce-line { padding-inline: 12px; }
+
+/* Icon picker */
+.u-bip .u-label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink); }
+.u-bip-grid { margin: -2px; }
+
+/* Panels: a head has one height, whatever stands in it. */
+.u-panel-head { height: auto; min-height: 40px; padding-block: 4px; }
+.u-panel-heading { flex: 1 1 auto; }
+.u-panel-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-panel-aside { min-width: 0; max-width: 60%; }
+.u-panel-aside > span:first-child:not(.u-panel-menu) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Steps with numbers: when they do not fit, only the current one keeps its name. */
+.u-steps.is-numbered { width: 100%; container-type: inline-size; }
+@container (max-width: 420px) {
+  .u-nstep:not(.is-current) .u-nstep-label { display: none; }
+  .u-nstep + .u-nstep::before { width: 12px; margin: 0 6px; }
+  .u-nstep.is-current .u-nstep-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.u-step-label { align-items: flex-start; }
+.u-step-mark { margin-top: 3px; }
+
+/* Status line: the session is named, not shouted. */
+.u-sl-session { background: transparent; color: var(--ink); }
+.u-sl-session + .u-sl-seg { border-left: 1px solid var(--line-strong); }
+
+.u-start-state { align-self: flex-start; padding-top: 2px; }
+.u-start-head { min-height: 36px; }
+.u-session-actions { margin-inline: -4px; }
+.u-cn-node .u-status { max-width: 260px; }
+.u-ws-tile-res { font-size: 12px; line-height: 16px; }
+.u-ef-none { margin: 0; height: 100%; display: grid; place-items: center; font-size: 13px; color: var(--ink-muted); }
+.u-kv > :last-child:has(.u-copy) { padding-bottom: 8px; }
+
+/* The mark of a tooltip stays on its control when the bubble slides away from an edge. */
+.u-tooltip-pop:is(.is-top, .is-bottom)::after { left: calc(50% - 4px + var(--tip-shift, 0px)); }
+.u-pager > .u-spacer { display: none; }
+.u-pager-group { margin-left: auto; }
+.u-start-head:has(> .u-start-name:first-child) { align-items: flex-start; min-height: 0; }
+.u-step-detail { margin-top: 0; }
+.u-cskel-lrow .u-skel, .u-cskel-lrow .u-skel.u-cskel-num { flex: 0 1 auto; min-width: 8px; }
+.u-badge.is-dashed { position: relative; top: 0; vertical-align: middle; }
+.u-tile-reading { line-height: 1.25; }
+.u-tstep-say { white-space: normal; text-align: center; }
+.u-access-list > .u-empty.is-start { padding-inline: 8px; }
+.u-srv-head .u-status { line-height: 20px; }
+/* Tables in a panel: the head starts right under the panel's own head. */
+.u-panel.has-head:not(.is-flush) > .u-panel-body > .u-table-wrap:first-child { margin-top: -16px; }
+.u-node.is-selected { box-shadow: none; }
+
+/* Page heads: the buttons go below the title, and wrap there, before one of them is cut off. */
+.u-page-actions { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.u-panel-body > .u-empty.is-start { padding-inline: 0; }
+
+/* Details beside a page that is too narrow for both lie over it, at the right edge of the page. */
+.u-page-split { position: relative; container-type: inline-size; width: 100%; }
+@container (max-width: 760px) {
+  .u-page-split > .u-inspector:not(.is-folded) { position: absolute; inset: 0 0 0 auto; z-index: 20; width: 100% !important; max-width: 440px; }
+  .u-page-split > .u-inspector .u-inspector-grip { display: none; }
+}
+.u-inspector { max-width: 100%; }
+.u-copy > :last-child { margin-left: auto; }
+.u-cn-node .u-status > span { color: var(--ink); }
+@media (max-width: 560px) { :root, [data-theme] { --s-gutter: 16px; } }
+.u-inspector .u-kv > * { height: auto; }
+/* A flush body carries its line above its content, or the content would cover it. */
+.u-panel.is-flush > .u-panel-body::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--s-sheet-ring); pointer-events: none; }
+[data-theme='light'] .u-btn-warning { color: color-mix(in srgb, var(--warning) 80%, black); }
+.u-nav-submenu .u-nav-item:focus-visible, .u-nav-submenu :is(a, button):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--focus); }
+.u-diff { position: relative; }
+.u-diff::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+.u-panel .u-panel-body > .u-table-wrap:last-child { margin-bottom: -16px; }
+.u-panel.is-flush > .u-panel-body > .u-table-wrap { margin: 0; }
+.u-port.is-selected { box-shadow: inset 0 0 0 2px var(--inverse); }
+
+/* ---------- Drawer from the bottom, calendar for reading, sortable list ---------- */
+@media (max-width: 720px) {
+  .u-drawer.is-phone-bottom { top: auto; right: 0; left: 0; width: auto; height: 62dvh; border-radius: 12px 12px 0 0; animation-name: u-drawer-b; }
+}
+@keyframes u-drawer-b { from { transform: translateY(100%); } }
+.u-cal.is-wide { width: 100%; }
+.u-cal.is-wide .u-cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.u-cal.is-readonly .u-cal-day { display: grid; place-items: center; cursor: default; }
+.u-cal.is-readonly .u-cal-day:hover:not(.is-selected, .is-in-range) { background: none; }
+
+.u-sort { list-style: none; margin: 0; padding: 0; }
+.u-sort.is-dragging { user-select: none; cursor: grabbing; }
+.u-sort > li { display: flex; align-items: flex-start; gap: 4px; }
+.u-sort > li.is-dragged { position: relative; z-index: 1; border-radius: var(--radius-md); background: var(--bg-200); }
+.u-sort-row { flex: 1; min-width: 0; }
+.u-sort-grip { display: grid; place-items: center; flex: none; width: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-subtle); cursor: grab; touch-action: none; }
+.u-sort-grip:hover { color: var(--ink); }
+.u-sort-grip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.u-sort-grip circle { fill: currentColor; }
+.is-dragging .u-sort-grip { cursor: grabbing; }
+
+/* ---------- Toasts and tooltips ---------- */
+/* An open dialog takes the pointer away from the whole page; toasts stay usable. */
+.u-toast { pointer-events: auto; }
+.u-tooltip-pop { width: max-content; max-width: min(320px, calc(100vw - 16px)); white-space: normal; }
+.u-tooltip-pop > .u-kbd { flex: none; white-space: nowrap; }
+/* The mono face sits a pixel lower in its line than the text beside it. */
+.u-table td.is-mono { padding-bottom: 10px; }
+.u-table.is-dense td.is-mono { padding-bottom: 6px; }
+
+.u-badge.is-dashed { line-height: 20px; }
+.u-copy .u-btn:focus-visible { outline-offset: -2px; }
+
+/* Wrap, follow and the two buttons go to the next line together. */
+.u-logs-view { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* The word sits on the line of the name, with or without the spinner in front. */
+.u-session-state { align-items: baseline; }
+.u-session-state > svg { align-self: center; }
+.u-dither-img { width: 100%; height: 100%; }

@@ -138,8 +138,6 @@
 
 /* ---------- workspace switcher popover ---------- */
 .u-switch-pop {
-  position: fixed;
-  z-index: 1000;
   width: 288px;
   max-height: min(440px, calc(100vh - 80px));
   display: flex;
@@ -149,7 +147,6 @@
   line-height: 20px;
   transform-origin: top left;
 }
-.u-switch-pop.is-end { transform-origin: top right; }
 .u-switch-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--pop-sep); color: var(--ink-subtle); cursor: text; flex: none; }
 .u-switch-search .u-icon { width: 14px; height: 14px; flex: none; }
 .u-switch-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
@@ -245,6 +242,14 @@
 .u-dialog-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink); }
 .u-dialog-desc { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .u-dialog-body { margin-top: 20px; }
+/* A dialog taller than the window scrolls inside: title and buttons stay in view. The negative
+   margin leaves room for focus rings at the edge of the scrolling part. */
+.u-scrim:not(.is-inline) .u-dialog { display: flex; flex-direction: column; max-height: 100%; }
+.u-scrim:not(.is-inline) { grid-template-rows: minmax(0, 1fr); }
+.u-dialog-title, .u-dialog-desc { overflow-wrap: anywhere; }
+.u-scrim:not(.is-inline) .u-dialog-body { min-height: 0; margin: 16px -24px 0; padding: 4px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.u-dialog-foot { flex-wrap: wrap; }
+@media (max-width: 480px) { .u-scrim { padding: 16px; } .u-dialog { padding: 20px; } .u-scrim:not(.is-inline) .u-dialog-body { margin-inline: -20px; padding-inline: 20px; } }
 .u-dialog-foot { margin-top: 24px; gap: 8px; }
 
 /* ---------- command menu ---------- */
@@ -291,3 +296,12 @@
 .u-toast-icon.is-danger { color: var(--danger); }
 .u-toast-icon.is-warning { color: var(--warning); }
 .u-toast-icon.is-info { color: var(--info); }
+
+/* Layers in the browser's top layer (platform/anchored.ts): drop the browser's own popover look. */
+/* No specificity on purpose: it beats the browser's rules and loses to every one of ours. */
+:where([popover]) { inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; text-align: start; white-space: normal; }
+[popover].u-menu, [popover].u-pop, [popover].u-switch-pop { max-width: min(560px, calc(100vw - 16px)); }
+[popover].u-range-pop { max-width: calc(100vw - 16px); }
+[popover].u-menu { overflow-y: auto; overscroll-behavior: contain; }
+/* The control it belongs to is scrolled out of sight. */
+[popover][data-away] { opacity: 0; pointer-events: none; }

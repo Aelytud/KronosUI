@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   /**
    * A list of short values in one field: hostnames, labels, ports, allowed groups.
    * Enter or comma adds, Backspace on an empty field removes the last one, paste splits.
@@ -95,7 +96,7 @@
         <li class="u-tag">
           <span class="u-tag-text">{v}</span>
           {#if !disabled}
-            <button type="button" class="u-tag-x" aria-label={`Remove ${v}`} onclick={() => remove(i)}>×</button>
+            <button type="button" class="u-tag-x" aria-label={`Remove ${v}`} onclick={() => remove(i)}><Icon name="x" size={12} /></button>
           {/if}
         </li>
       {/each}

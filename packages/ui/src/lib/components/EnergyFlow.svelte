@@ -66,7 +66,7 @@
   });
   const perWatt = $derived(total > 0 ? scale / total : 0);
   const stackH = (l: EnergyPart[]) => stackAt(l, perWatt);
-  const height = $derived(Math.max(stackH(sources), stackH(uses), total > 0 ? scale : 0) + TOP);
+  const height = $derived(!sources.length && !uses.length ? 96 : Math.max(stackH(sources), stackH(uses), total > 0 ? scale : 0) + TOP);
   const hubTop = $derived(TOP + (height - TOP - scale) / 2);
 
   function place(list: EnergyPart[]): Placed[] {
@@ -142,7 +142,9 @@
   style:height="{height}px"
   bind:clientWidth={width}
 >
-  {#if width > 0}
+  {#if !left.length && !right.length}
+    <p class="u-ef-none">No power measured yet</p>
+  {:else if width > 0}
     <svg class="u-ef-svg" {width} {height} role="img" aria-label={spoken}>
       {#each left as a (a.p.id)}
         {@render stream(a, card, a.y + (a.h - a.t) / 2, hubX, a.hubY)}

@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Dialog as BitsDialog } from 'bits-ui';
+  import { isToast, topLayer } from '../platform/anchored.js';
 
   /**
    * A sheet that slides in from the side: details, edit forms and settings that should
    * keep the page behind in view. Modal, focus-trapped, closes on Escape and scrim click.
+   * With `modal={false}` the page stays bright and usable, for settings that show at once.
    */
   interface Props {
     title: string;
@@ -13,6 +15,9 @@
     side?: 'right' | 'left';
     size?: 'sm' | 'md' | 'lg' | 'xl';
     width?: string;
+    modal?: boolean;
+    /** On phones: fills the screen, or comes up from the bottom and leaves the top of the page in view. */
+    phone?: 'full' | 'bottom';
     onclose?: () => void;
     /** Right side of the header, next to the close button. */
     actions?: Snippet;
@@ -34,6 +39,8 @@
     side = 'right',
     size = 'md',
     width,
+    modal = true,
+    phone = 'full',
     onclose,
     actions,
     footer,
@@ -41,6 +48,14 @@
   }: Props = $props();
 
   const resolvedWidth = $derived(width ?? SIZE_WIDTH[size]);
+
+  let scrim = $state<HTMLElement | null>(null);
+  let sheet = $state<HTMLElement | null>(null);
+  $effect(() => (scrim ? topLayer(scrim).destroy : undefined));
+  $effect(() => (sheet ? topLayer(sheet, { modal }).destroy : undefined));
+  $effect(() => {
+    if (sheet && !modal) sheet.setAttribute('aria-modal', 'false');
+  });
 
   function handleOpenChange(next: boolean): void {
     open = next;
@@ -50,8 +65,8 @@
 
 <BitsDialog.Root {open} onOpenChange={handleOpenChange}>
   <BitsDialog.Portal>
-    <BitsDialog.Overlay class="u-drawer-scrim" />
-    <BitsDialog.Content class={`u-drawer is-${side}`} style={`--drawer-w: ${resolvedWidth}`}>
+    {#if modal}<BitsDialog.Overlay class="u-drawer-scrim" bind:ref={scrim} />{/if}
+    <BitsDialog.Content bind:ref={sheet} trapFocus={modal} preventScroll={modal} onInteractOutside={(e) => (!modal || isToast(e.target)) && e.preventDefault()} class={`u-drawer is-${side}${phone === 'bottom' ? ' is-phone-bottom' : ''}`} style={`--drawer-w: ${resolvedWidth}`}>
       <header class="u-drawer-head">
         <div class="u-drawer-titles">
           <BitsDialog.Title class="u-drawer-title">{title}</BitsDialog.Title>

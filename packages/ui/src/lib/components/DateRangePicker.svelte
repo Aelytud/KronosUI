@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import Button from './Button.svelte';
   import Calendar from './Calendar.svelte';
   import Icon from './Icon.svelte';
@@ -89,22 +90,6 @@
     onchange?.(next, selectedPreset);
     open = false;
   }
-
-  $effect(() => {
-    if (!open || typeof document === 'undefined') return;
-    const onOut = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open = false;
-    };
-    document.addEventListener('mousedown', onOut);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onOut);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
 <div
@@ -118,7 +103,7 @@
   </Button>
 
   {#if open}
-    <div class="u-pop u-range-pop">
+    <div use:anchored={{ align, onclose: () => (open = false) }} class="u-pop u-range-pop">
       <div class="u-range-body">
         <div class="u-range-presets">
           {#each presets as preset}

@@ -10,6 +10,7 @@
   import { tick } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
+  import { anchored } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import Icon from './Icon.svelte';
 
@@ -66,7 +67,6 @@
   let listEl = $state<HTMLDivElement | null>(null);
   let query = $state('');
   let active = $state(0);
-  let pos = $state({ top: 0, left: 0 });
   let typeBuffer = '';
   let typeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -85,32 +85,14 @@
   /** Rows the keyboard walks: the entries, then the create action. */
   const rowCount = $derived(filtered.length + (onCreate ? 1 : 0));
 
-  /** Moves the popover to <body> so no clipping or stacking context of the sidebar applies. */
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return { destroy: () => node.remove() };
-  }
-
   function dur(ms: number): number {
     return reducedMotion() ? 0 : ms;
-  }
-
-  function place(): void {
-    if (!triggerEl) return;
-    const r = triggerEl.getBoundingClientRect();
-    const width = 288;
-    const left = align === 'end' ? r.right - width : r.left;
-    pos = {
-      top: r.bottom + 6,
-      left: Math.max(8, Math.min(left, window.innerWidth - width - 8))
-    };
   }
 
   async function show(): Promise<void> {
     query = '';
     const idx = filtered.findIndex((it) => it.id === current);
     active = idx >= 0 ? idx : 0;
-    place();
     open = true;
     await tick();
     if (showSearch) inputEl?.focus();
@@ -196,11 +178,6 @@
         event.preventDefault();
         choose(active);
         break;
-      case 'Escape':
-        event.preventDefault();
-        event.stopPropagation();
-        hide();
-        break;
       case 'Tab':
         hide(false);
         break;
@@ -218,25 +195,6 @@
       void show();
     }
   }
-
-  $effect(() => {
-    if (!open || typeof document === 'undefined') return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target;
-      if (!(t instanceof Node)) return;
-      if (rootEl?.contains(t) || popEl?.contains(t)) return;
-      hide(false);
-    };
-    const onLayout = () => place();
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('resize', onLayout);
-    window.addEventListener('scroll', onLayout, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('resize', onLayout);
-      window.removeEventListener('scroll', onLayout, true);
-    };
-  });
 </script>
 
 <div bind:this={rootEl} class={['u-switcher-root', className].filter(Boolean).join(' ')}>
@@ -262,94 +220,92 @@
     {/if}
     <Icon name="chevrons-up-down" class="u-switcher-caret" />
   </button>
-</div>
 
-{#if isPopover && open}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    bind:this={popEl}
-    class={['u-surface', 'u-switch-pop', align === 'end' ? 'is-end' : ''].filter(Boolean).join(' ')}
-    style:top="{pos.top}px"
-    style:left="{pos.left}px"
-    onkeydown={onPopKey}
-    use:portal
-    in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}
-    out:scale={{ start: 0.96, opacity: 0, duration: dur(100), easing: cubicIn }}
-  >
-    {#if showSearch}
-      <label class="u-switch-search">
-        <Icon name="search" />
-        <input
-          bind:this={inputEl}
-          bind:value={query}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-activedescendant={rowCount > 0 ? `${listId}-${active}` : undefined}
-          aria-autocomplete="list"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder={searchPlaceholder}
-          oninput={() => (active = 0)}
-        />
-      </label>
-    {/if}
+  {#if isPopover && open}
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      bind:this={listEl}
-      id={listId}
-      class="u-switch-list"
-      role="listbox"
-      tabindex={showSearch ? -1 : 0}
-      aria-activedescendant={!showSearch && rowCount > 0 ? `${listId}-${active}` : undefined}
+      bind:this={popEl}
+      class="u-surface u-switch-pop"
+      onkeydown={onPopKey}
+      use:anchored={{ align, onclose: () => hide(false) }}
+      in:scale={{ start: 0.96, opacity: 0, duration: dur(150), easing: cubicOut }}
+      out:scale={{ start: 0.96, opacity: 0, duration: dur(100), easing: cubicIn }}
     >
-      {#each filtered as item, i (item.id)}
-        {@const selected = item.id === current}
-        <div
-          id="{listId}-{i}"
-          data-row={i}
-          role="option"
-          tabindex="-1"
-          aria-selected={selected}
-          class={['u-option', selected ? 'is-selected' : '', i === active ? 'is-highlighted' : '']
-            .filter(Boolean)
-            .join(' ')}
-          onpointermove={() => (active = i)}
-          onclick={() => choose(i)}
-          onkeydown={() => {}}
-        >
-          <span class="u-option-text">
-            <span class="u-option-label">{item.label}</span>
-            {#if item.sub}<span class="u-option-sub">{item.sub}</span>{/if}
-          </span>
-          {#if selected}
-            <Icon name="check" class="u-option-check" />
-          {/if}
-        </div>
-      {:else}
-        <div class="u-switch-empty">No matches for “{query}”</div>
-      {/each}
-    </div>
-    {#if onCreate}
-      <div class="u-surface-sep" role="separator"></div>
-      <div class="u-switch-foot">
-        <div
-          id="{listId}-{filtered.length}"
-          data-row={filtered.length}
-          role="option"
-          tabindex="-1"
-          aria-selected="false"
-          class={['u-option', 'is-action', active === filtered.length ? 'is-highlighted' : '']
-            .filter(Boolean)
-            .join(' ')}
-          onpointermove={() => (active = filtered.length)}
-          onclick={() => choose(filtered.length)}
-          onkeydown={() => {}}
-        >
-          <Icon name="plus" class="u-option-icon" />
-          <span class="u-option-label">{createLabel}</span>
-        </div>
+      {#if showSearch}
+        <label class="u-switch-search">
+          <Icon name="search" />
+          <input
+            bind:this={inputEl}
+            bind:value={query}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={rowCount > 0 ? `${listId}-${active}` : undefined}
+            aria-autocomplete="list"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder={searchPlaceholder}
+            oninput={() => (active = 0)}
+          />
+        </label>
+      {/if}
+      <div
+        bind:this={listEl}
+        id={listId}
+        class="u-switch-list"
+        role="listbox"
+        tabindex={showSearch ? -1 : 0}
+        aria-activedescendant={!showSearch && rowCount > 0 ? `${listId}-${active}` : undefined}
+      >
+        {#each filtered as item, i (item.id)}
+          {@const selected = item.id === current}
+          <div
+            id="{listId}-{i}"
+            data-row={i}
+            role="option"
+            tabindex="-1"
+            aria-selected={selected}
+            class={['u-option', selected ? 'is-selected' : '', i === active ? 'is-highlighted' : '']
+              .filter(Boolean)
+              .join(' ')}
+            onpointermove={() => (active = i)}
+            onclick={() => choose(i)}
+            onkeydown={() => {}}
+          >
+            <span class="u-option-text">
+              <span class="u-option-label">{item.label}</span>
+              {#if item.sub}<span class="u-option-sub">{item.sub}</span>{/if}
+            </span>
+            {#if selected}
+              <Icon name="check" class="u-option-check" />
+            {/if}
+          </div>
+        {:else}
+          <div class="u-switch-empty">No matches for “{query}”</div>
+        {/each}
       </div>
-    {/if}
-  </div>
-{/if}
+      {#if onCreate}
+        <div class="u-surface-sep" role="separator"></div>
+        <div class="u-switch-foot">
+          <div
+            id="{listId}-{filtered.length}"
+            data-row={filtered.length}
+            role="option"
+            tabindex="-1"
+            aria-selected="false"
+            class={['u-option', 'is-action', active === filtered.length ? 'is-highlighted' : '']
+              .filter(Boolean)
+              .join(' ')}
+            onpointermove={() => (active = filtered.length)}
+            onclick={() => choose(filtered.length)}
+            onkeydown={() => {}}
+          >
+            <Icon name="plus" class="u-option-icon" />
+            <span class="u-option-label">{createLabel}</span>
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/if}
+</div>

@@ -16,6 +16,7 @@ export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
 export * from './platform/motion.js';
 export { dragScroll } from './platform/dragscroll.js';
+export { anchored, topLayer, type AnchorOptions } from './platform/anchored.js';
 
 // Backend integration (kronos-http / kronos-auth / kronos-rbac)
 export * from './platform/api.js';
@@ -41,6 +42,7 @@ export { default as MultiSelect } from './components/MultiSelect.svelte';
 export { default as Checkbox } from './components/Checkbox.svelte';
 export { default as Switch } from './components/Switch.svelte';
 export { default as NumberInput } from './components/NumberInput.svelte';
+export { default as SortList } from './components/SortList.svelte';
 export { default as Slider } from './components/Slider.svelte';
 export { default as RadioGroup } from './components/RadioGroup.svelte';
 export { default as Calendar } from './components/Calendar.svelte';
@@ -75,7 +77,7 @@ export { default as Dropdown } from './components/Dropdown.svelte';
 // Layout & Platform Shell
 export { default as LoginPage } from './components/LoginPage.svelte';
 export { default as KronosShell, type ShellCrumb, type ShellLink } from './components/KronosShell.svelte';
-export { default as IconRail } from './components/IconRail.svelte';
+export { default as IconRail, type RailItem } from './components/IconRail.svelte';
 export { default as Sidebar } from './components/Sidebar.svelte';
 export { default as NavGroup } from './components/NavGroup.svelte';
 export { default as NavItem } from './components/NavItem.svelte';
@@ -202,12 +204,8 @@ export { default as StartCard } from './components/StartCard.svelte';
 export { default as LogoImage } from './components/LogoImage.svelte';
 export { default as Person } from './components/Person.svelte';
 export { default as PeoplePicker } from './components/PeoplePicker.svelte';
-export {
-  default as WidgetGrid,
-  type WidgetSpan,
-  type WidgetInstance,
-  type WidgetCatalogEntry
-} from './components/WidgetGrid.svelte';
+export { default as ScaledPreview } from './components/ScaledPreview.svelte';
+export { default as WidgetPicker, type WidgetOption } from './components/WidgetPicker.svelte';
 export { default as ServerCard } from './components/ServerCard.svelte';
 export { default as SubNav, type SubNavItem } from './components/SubNav.svelte';
 export { default as WorkspaceTile } from './components/WorkspaceTile.svelte';
@@ -216,5 +214,6 @@ export { default as ChartPanel } from './components/ChartPanel.svelte';
 export { default as BarGauge, type BarGaugeItem } from './components/BarGauge.svelte';
 export { default as ChoiceGrid, type ChoiceItem } from './components/ChoiceGrid.svelte';
 export { default as SectionDisclosure } from './components/SectionDisclosure.svelte';
+export { relativeTime } from './time.js';
 export { formatUnit } from './components/chart-kit.js';
 

@@ -949,7 +949,7 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 .u-logs-filter .u-input { height: var(--control-sm); }
 .u-logs-count { font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .u-logs-body { overflow: auto; padding: 4px 0; font-family: var(--font-mono); font-size: 13px; line-height: 20px; scrollbar-gutter: stable; }
-.u-log { display: grid; grid-template-columns: 96px 36px minmax(0, 112px) 1fr; gap: 12px; padding: 0 12px; white-space: pre; transition: background-color var(--dur-1) var(--ease-out); }
+.u-log { display: grid; grid-template-columns: 96px 42px minmax(0, 112px) 1fr; gap: 12px; padding: 0 12px; white-space: pre; transition: background-color var(--dur-1) var(--ease-out); }
 .u-log:hover { background: var(--hover); }
 .u-logs.is-wrap .u-log-msg { white-space: pre-wrap; word-break: break-word; }
 .u-log-msg { overflow: hidden; text-overflow: ellipsis; color: var(--ink); }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Dialog as BitsDialog } from 'bits-ui';
+  import { isToast, topLayer } from '../platform/anchored.js';
 
   interface Props {
     title: string;
@@ -23,6 +24,9 @@
     footer,
     children
   }: Props = $props();
+
+  let scrim = $state<HTMLElement | null>(null);
+  $effect(() => (scrim ? topLayer(scrim, { modal: true }).destroy : undefined));
 
   function handleOpenChange(next: boolean): void {
     open = next;
@@ -50,8 +54,8 @@
 {:else}
   <BitsDialog.Root {open} onOpenChange={handleOpenChange}>
     <BitsDialog.Portal>
-      <BitsDialog.Overlay class="u-scrim">
-        <BitsDialog.Content class="u-dialog" style={maxWidth ? `max-width: ${maxWidth}` : undefined}>
+      <BitsDialog.Overlay class="u-scrim" bind:ref={scrim}>
+        <BitsDialog.Content class="u-dialog" onInteractOutside={(e) => isToast(e.target) && e.preventDefault()} style={maxWidth ? `max-width: ${maxWidth}` : undefined}>
           <BitsDialog.Title class="u-dialog-title">{title}</BitsDialog.Title>
           {#if description}
             <BitsDialog.Description class="u-dialog-desc">{description}</BitsDialog.Description>

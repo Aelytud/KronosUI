@@ -16,7 +16,7 @@
   let {
     label,
     title = 'Drop files here or',
-    hint = 'YAML, JSON, or archives up to 10 MB',
+    hint,
     accept,
     multiple = true,
     files = [],

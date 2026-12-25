@@ -120,7 +120,7 @@
             Start
           </Button>
         {:else}
-          <Button size="sm" variant="warning" icon="refresh" disabled={busy} onclick={() => onpower('restart')}>
+          <Button size="sm" variant="secondary" icon="refresh" disabled={busy} onclick={() => onpower('restart')}>
             Restart
           </Button>
           <Button size="sm" variant="danger" icon="stop" disabled={busy} onclick={() => onpower('stop')}>

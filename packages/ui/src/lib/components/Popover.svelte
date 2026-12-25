@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import type { Snippet } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
@@ -31,27 +32,8 @@
   }
   function close(): void {
     open = false;
-    rootEl?.querySelector<HTMLElement>('button, [tabindex]')?.focus();
+    focusTrigger(rootEl);
   }
-
-  $effect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-      }
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
 <div
@@ -62,6 +44,7 @@
   {#if open}
     <div
       id={panelId}
+      use:anchored={{ align, onclose: () => (open = false) }}
       class="u-pop u-popover"
       role="dialog"
       aria-label={label}

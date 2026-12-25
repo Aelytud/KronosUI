@@ -45,13 +45,23 @@
     selectItem(next.value, true);
   }
 
+  let wide = $state(false);
+
   function measure(): void {
     if (!container) return;
+    wide = container.scrollWidth > container.clientWidth + 1;
     const btn = container.querySelector<HTMLButtonElement>(`[data-seg="${CSS.escape(activeValue)}"]`);
     if (!btn) return;
     const x = btn.offsetLeft;
     const w = btn.offsetWidth;
     const prev = untrack(() => thumb);
+    // A row that does not fit scrolls: keep the chosen one, and a bit of the next, in view.
+    if (wide) {
+      const left = Math.max(0, x - 24);
+      const right = x + w + 24 - container.clientWidth;
+      if (container.scrollLeft > left) container.scrollLeft = left;
+      else if (container.scrollLeft < right) container.scrollLeft = right;
+    }
     if (prev.ready && prev.x === x && prev.w === w) return;
     thumb = { x, w, ready: true, moved: prev.ready };
   }
@@ -75,7 +85,7 @@
 
 <div
   bind:this={container}
-  class={['u-seg', block ? 'is-block' : ''].filter(Boolean).join(' ')}
+  class={['u-seg', wide ? 'is-wide' : '', block ? 'is-block' : ''].filter(Boolean).join(' ')}
   role="radiogroup"
   tabindex="-1"
   onkeydown={handleKeydown}

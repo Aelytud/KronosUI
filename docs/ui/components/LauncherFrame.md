@@ -19,4 +19,5 @@ Frame of a start page (Autoland, Keto): no sidebar, a slim bar with the app on t
 | `actions` | `Snippet` | – | Buttons between the name and the account. |
 | `ground` | `Snippet` | – | Drawing at the foot of the sheet, usually an AsciiLayer. |
 | `groundHeight` | `string` | – |  |
+| `backdrop` | `Snippet` | – | Picture or colour behind the whole sheet; the bar on top turns translucent. |
 | `children` | `Snippet` | – |  |

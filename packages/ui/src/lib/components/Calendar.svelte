@@ -10,6 +10,10 @@
     offset?: number;
     hidePrev?: boolean;
     hideNext?: boolean;
+    /** For reading only: the days are no buttons. */
+    readonly?: boolean;
+    /** As wide as its place. */
+    wide?: boolean;
     onpick?: (date: Date) => void;
     onhover?: (date: Date | null) => void;
   }
@@ -23,6 +27,8 @@
     offset = 0,
     hidePrev = false,
     hideNext = false,
+    readonly = false,
+    wide = false,
     onpick,
     onhover
   }: Props = $props();
@@ -107,7 +113,7 @@
   }
 </script>
 
-<div class="u-cal">
+<div class={['u-cal', wide ? 'is-wide' : '', readonly ? 'is-readonly' : ''].filter(Boolean).join(' ')}>
   <div class="u-cal-head">
     {#if hidePrev}
       <span class="u-cal-nav-ph"></span>
@@ -150,25 +156,24 @@
       {:else}
         {@const wd = (cell.getDay() + 6) % 7}
         {@const meta = rangeMeta(cell)}
-        <button
-          type="button"
-          disabled={isDisabled(cell)}
-          class={[
-            'u-cal-day',
-            wd >= 5 ? 'is-weekend' : '',
-            sameDay(cell, today) ? 'is-today' : '',
-            meta.inRange ? 'is-in-range' : '',
-            meta.selected ? 'is-selected' : '',
-            meta.start ? 'is-start' : '',
-            meta.end ? 'is-end' : ''
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          onmouseenter={() => onhover?.(cell)}
-          onclick={() => onpick?.(cell)}
-        >
-          {cell.getDate()}
-        </button>
+        {@const look = [
+          'u-cal-day',
+          wd >= 5 ? 'is-weekend' : '',
+          sameDay(cell, today) ? 'is-today' : '',
+          meta.inRange ? 'is-in-range' : '',
+          meta.selected ? 'is-selected' : '',
+          meta.start ? 'is-start' : '',
+          meta.end ? 'is-end' : ''
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        {#if readonly}
+          <span class={look} aria-current={sameDay(cell, today) ? 'date' : undefined}>{cell.getDate()}</span>
+        {:else}
+          <button type="button" disabled={isDisabled(cell)} class={look} onmouseenter={() => onhover?.(cell)} onclick={() => onpick?.(cell)}>
+            {cell.getDate()}
+          </button>
+        {/if}
       {/if}
     {/each}
   </div>

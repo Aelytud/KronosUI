@@ -20,3 +20,5 @@ Month grid used by `DatePicker` and `DateRangePicker`: pick a day, or a range wi
 | `hideNext` | `boolean` | `false` |  |
 | `onpick` | `(date: Date) => void` | – |  |
 | `onhover` | `(date: Date \| null) => void` | – |  |
+| `readonly` | `boolean` | `false` | For reading only: the days are no buttons. |
+| `wide` | `boolean` | `false` | As wide as its place. |

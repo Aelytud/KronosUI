@@ -38,7 +38,7 @@
   const SEGMENTS = 28;
 
   function itemPct(item: BarGaugeItem): number {
-    const m = item.max ?? Math.max(1, ...items.map((x) => x.value));
+    const m = item.max ?? (item.unit === '%' ? 100 : null) ?? Math.max(1, ...items.map((x) => x.value));
     return m > 0 ? Math.min(100, Math.max(0, (item.value / m) * 100)) : 0;
   }
 

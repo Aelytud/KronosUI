@@ -14,6 +14,8 @@
     /** Accessible description of an item while editing. */
     handle: string;
     remove: string;
+    edit: string;
+    duplicate: string;
     resize: string;
     moved: (name: string, position: number, total: number) => string;
     resized: (name: string, w: number, h: number) => string;
@@ -23,6 +25,8 @@
   const DEFAULT_LABELS: DashboardGridLabels = {
     handle: 'Drag to move. Arrow keys move, Shift + arrow keys resize, Delete removes.',
     remove: 'Remove',
+    edit: 'Set up',
+    duplicate: 'Duplicate',
     resize: 'Resize',
     moved: (n, p, t) => `${n} moved to position ${p} of ${t}`,
     resized: (n, w, h) => `${n} resized to ${w} by ${h}`,
@@ -53,6 +57,12 @@
     onchange?: (items: T[]) => void;
     /** Shows a remove control in edit mode. The item is taken out of `items` either way. */
     onremove?: (item: T) => void;
+    /** Shows a button in edit mode that opens the settings of a card. */
+    onedit?: (item: T) => void;
+    /** Shows a button in edit mode that makes a copy; the key D does the same. The page adds the copy. */
+    onduplicate?: (item: T) => void;
+    /** Cards without settings get no such button. */
+    editable?: (item: T) => boolean;
     labels?: Partial<DashboardGridLabels>;
     item: Snippet<[T, { editing: boolean; w: number; h: number; stacked: boolean }]>;
     class?: string;
@@ -68,6 +78,9 @@
     name = (it: T) => it.id,
     onchange,
     onremove,
+    onedit,
+    onduplicate,
+    editable = () => true,
     labels: labelOverrides = {},
     item: renderItem,
     class: className = ''
@@ -76,6 +89,8 @@
   const labels = $derived({ ...DEFAULT_LABELS, ...labelOverrides });
   const uid = $props.id();
   const hintId = `${uid}-hint`;
+
+  const hint = $derived(onduplicate ? `${labels.handle} D makes a copy.` : labels.handle);
 
   let gridEl = $state<HTMLDivElement | null>(null);
   let width = $state(0);
@@ -222,6 +237,7 @@
     grabX: number;
     grabY: number;
     active: boolean;
+    radius: string;
     px: number;
     py: number;
   } | null>(null);
@@ -248,6 +264,8 @@
 
   function onMoveDown(e: PointerEvent, id: string): void {
     if (!editing || e.button !== 0 || !gridEl) return;
+    // A finger on a card scrolls the page; only the tab on its edge moves it.
+    if (e.pointerType === 'touch' && !(e.target as HTMLElement).closest('.u-dgrid-tab')) return;
     const el = (e.currentTarget as HTMLElement).closest<HTMLElement>('.u-dgrid-cell');
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -261,6 +279,7 @@
       grabX: e.clientX - r.left,
       grabY: e.clientY - r.top,
       active: false,
+      radius: getComputedStyle(e.currentTarget as HTMLElement).borderRadius,
       px: e.clientX - gr.left,
       py: e.clientY - gr.top
     };
@@ -374,6 +393,10 @@
       await tick();
       if (next) focusHandle(next.id);
       return;
+    } else if (e.key.toLowerCase() === 'd' && onduplicate && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      onduplicate(it);
+      return;
     } else handled = false;
     if (!handled) return;
     e.preventDefault();
@@ -386,6 +409,15 @@
     commit();
     await animateFrom(before);
     focusHandle(it.id);
+  }
+
+  /** The frame in edit mode is as round as the card under it. */
+  function roundLikeCard(node: HTMLElement): void {
+    let card = node.parentElement?.querySelector('.u-dgrid-content')?.firstElementChild ?? null;
+    for (let i = 0; card && i < 4; i++, card = card.firstElementChild) {
+      const radius = getComputedStyle(card).borderTopLeftRadius;
+      if (parseFloat(radius) > 0) return void (node.style.borderRadius = radius);
+    }
   }
 
   function focusHandle(id: string): void {
@@ -406,6 +438,7 @@
       <div
         class="u-dgrid-ghost"
         aria-hidden="true"
+        style:border-radius={drag.radius}
         style:grid-column={`${ghost.x + 1} / span ${ghost.w}`}
         style:grid-row={`${ghost.y + 1} / span ${ghost.h}`}
       ></div>
@@ -428,6 +461,7 @@
       data-id={it.id}
       style:grid-column={slot ? `${slot.x + 1} / span ${w}` : `span ${w}`}
       style:grid-row={slot ? `${slot.y + 1} / span ${s.h}` : `span ${s.h}`}
+      style:border-radius={isDragging ? drag?.radius : undefined}
       style:transform={off ? `translate(${off.dx}px, ${off.dy}px)` : undefined}
     >
       <div class="u-dgrid-content" inert={editing}>
@@ -436,6 +470,7 @@
 
       {#if editing}
         <div
+          use:roundLikeCard
           class="u-dgrid-handle"
           role="button"
           tabindex="0"
@@ -453,16 +488,17 @@
             {stacked ? s.h : `${w} × ${s.h}`}
           </span>
         </div>
-        {#if onremove}
-          <button
-            type="button"
-            class="u-dgrid-remove"
-            aria-label={`${labels.remove} ${name(it)}`}
-            onclick={() => remove(it.id)}
-          >
-            <Icon name="x" size={14} />
-          </button>
-        {/if}
+        <div class="u-dgrid-acts">
+          {#if onedit && editable(it)}
+            <button type="button" class="u-dgrid-act" title={labels.edit} aria-label={`${labels.edit} ${name(it)}`} onclick={() => onedit(it)}><Icon name="pencil" size={12} /></button>
+          {/if}
+          {#if onduplicate}
+            <button type="button" class="u-dgrid-act" title={labels.duplicate} aria-label={`${labels.duplicate} ${name(it)}`} onclick={() => onduplicate(it)}><Icon name="copy" size={12} /></button>
+          {/if}
+          {#if onremove}
+            <button type="button" class="u-dgrid-act is-danger" title={labels.remove} aria-label={`${labels.remove} ${name(it)}`} onclick={() => remove(it.id)}><Icon name="x" size={14} /></button>
+          {/if}
+        </div>
         <span
           class="u-dgrid-resize"
           role="presentation"
@@ -477,4 +513,4 @@
   {/each}
 </div>
 <div class="u-sr-only" aria-live="polite">{announcement}</div>
-<div class="u-sr-only" id={hintId}>{labels.handle}</div>
+<div class="u-sr-only" id={hintId}>{hint}</div>

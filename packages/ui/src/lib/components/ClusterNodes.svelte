@@ -163,8 +163,7 @@
         r.used ? `${r.used} in use` : null
       ]
         .filter(Boolean)
-        .join(' · '),
-      mono: true
+        .join(', ')
     }));
   }
 

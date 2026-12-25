@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anchored, focusTrigger } from '../platform/anchored.js';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
   import { reducedMotion } from '../platform/motion.js';
@@ -29,23 +30,8 @@
     setKronosTheme(id, cookieDomain);
     onchange?.(id);
     open = false;
+    focusTrigger(rootEl);
   }
-
-  $effect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (rootEl && e.target instanceof Node && !rootEl.contains(e.target)) open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open = false;
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
 <div bind:this={rootEl} class={['u-theme-menu', className].filter(Boolean).join(' ')}>
@@ -63,7 +49,8 @@
 
   {#if open}
     <div
-      class={['u-menu', 'u-theme-menu-pop', align === 'start' ? 'is-start' : 'is-end'].join(' ')}
+      use:anchored={{ align, gap: 8, onclose: () => (open = false) }}
+      class="u-menu u-theme-menu-pop"
       role="menu"
       in:scale={{ start: 0.96, opacity: 0, duration: dur(140), easing: cubicOut }}
       out:scale={{ start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn }}

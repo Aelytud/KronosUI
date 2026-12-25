@@ -21,7 +21,7 @@
   import Input from './Input.svelte';
   import PermissionMatrix from './PermissionMatrix.svelte';
   import Person from './Person.svelte';
-  import Skeleton from './Skeleton.svelte';
+  import ListSkeleton from './ListSkeleton.svelte';
 
   interface Props {
     api: ApiClient;
@@ -35,7 +35,7 @@
     api,
     canManage = false,
     title,
-    description = 'Create permission groups matching your Authentik group names 1:1. Users inherit the union of permissions from every matching group.',
+    description = 'Groups have the same names as in Authentik. People can do everything that any of their groups allows.',
     class: className = ''
   }: Props = $props();
 
@@ -230,14 +230,14 @@
 
   {#if loading}
     <div class="u-access-grid">
-      <div class="u-panel"><div class="u-panel-body"><Skeleton lines={6} /></div></div>
-      <div class="u-panel"><div class="u-panel-body"><Skeleton lines={10} /></div></div>
+      <div class="u-panel"><div class="u-panel-body"><ListSkeleton rows={4} value={false} /></div></div>
+      <div class="u-panel"><div class="u-panel-body"><ListSkeleton rows={5} /></div></div>
     </div>
   {:else if error}
     <ErrorState title="Could not load access configuration" description={error} onretry={load} />
   {:else}
     <div class="u-access-grid">
-      <aside class="u-panel u-access-sidebar">
+      <aside class="u-panel has-head u-access-sidebar">
         <div class="u-panel-head">
           <h3 class="u-panel-title">Groups <span class="u-access-count">{groups.length}</span></h3>
           <div class="u-access-head-acts">
@@ -279,7 +279,7 @@
         </div>
       </aside>
 
-      <section class="u-panel u-access-detail">
+      <section class="u-panel has-head u-access-detail">
         {#if selectedGroup}
           <div class="u-panel-head u-access-detail-head">
             <div class="u-access-title">

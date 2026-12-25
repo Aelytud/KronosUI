@@ -32,6 +32,9 @@
     {editing}
     name={(c) => c.title}
     onremove={() => {}}
+    onedit={(c) => (log = [`settings of ${c.id}`, ...log].slice(0, 5))}
+    onduplicate={(c) => (items = [...items, { ...c, id: `${c.id}-${items.length}` }])}
+    editable={(c) => c.id !== 'plugs'}
     onchange={(list) => (log = [list.map((c) => `${c.id}:${c.w}x${c.h}`).join(' '), ...log].slice(0, 5))}
   >
     {#snippet item(card, s)}

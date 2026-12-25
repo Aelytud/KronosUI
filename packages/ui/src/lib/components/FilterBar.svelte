@@ -37,6 +37,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
+  import Icon from './Icon.svelte';
   import Input from './Input.svelte';
   import Popover from './Popover.svelte';
   import Select from './Select.svelte';
@@ -126,7 +127,7 @@
         <span class="u-muted">{l.field}</span>
         <span>{OPS.find((o) => o.value === f.op)?.label}</span>
         <strong>{l.value}</strong>
-        <button type="button" class="u-filter-x" aria-label={`Remove filter ${l.field} ${f.op} ${l.value}`} onclick={() => remove(i)}>×</button>
+        <button type="button" class="u-filter-x" aria-label={`Remove filter ${l.field} ${f.op} ${l.value}`} onclick={() => remove(i)}><Icon name="x" size={12} /></button>
       </span>
     {/each}
     <Popover bind:open label="Add filter" width="300px">

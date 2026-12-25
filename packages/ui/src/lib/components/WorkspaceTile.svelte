@@ -78,7 +78,7 @@
   <footer class="u-ws-tile-foot">
     <div class="u-ws-tile-meta">
       <Status tone={statusTone} quiet>{statusLabel}</Status>
-      {#if resources}<span class="u-ws-tile-res u-mono">{resources}</span>{/if}
+      {#if resources}<span class="u-ws-tile-res">{resources}</span>{/if}
     </div>
     {#if onlaunch}
       <Button

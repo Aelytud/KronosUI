@@ -704,7 +704,7 @@ button.u-topbar-crumb.is-current {
 .u-acct-icon:hover .u-icon { animation: u-acct-spin 500ms var(--ease-out); }
 @keyframes u-acct-spin { 50% { transform: rotate(-12deg); } }
 
-.u-acct-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 70; padding: 6px; display: flex; flex-direction: column; transform-origin: bottom center; min-width: 236px; }
+.u-acct-pop { padding: 6px; display: flex; flex-direction: column; transform-origin: bottom center; min-width: 236px; }
 .u-acct.is-collapsed .u-acct-pop { position: fixed; left: calc(var(--sb-w) + var(--frame)); right: auto; bottom: calc(var(--frame) * 2); width: 248px; transform-origin: bottom left; }
 .u-acct-card { display: flex; align-items: center; gap: 12px; padding: 8px; }
 .u-acct-card .u-acct-name { font-size: 14px; }
@@ -748,14 +748,9 @@ button.u-topbar-crumb.is-current {
 .u-theme-menu-btn:hover, .u-theme-menu-btn.is-open { background: var(--bg-200); color: var(--ink); }
 .u-theme-menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .u-theme-menu-pop {
-  position: absolute;
-  top: calc(100% + 8px);
-  z-index: 80;
   width: 248px;
   padding: 6px;
 }
-.u-theme-menu-pop.is-end { right: 0; transform-origin: top right; }
-.u-theme-menu-pop.is-start { left: 0; transform-origin: top left; }
 
 .u-acct-theme > span:last-child { white-space: nowrap; }
 
@@ -764,7 +759,7 @@ button.u-topbar-crumb.is-current {
 .u-acct.is-topbar .u-acct-me { flex: none; width: var(--control-md); height: var(--control-md); padding: 0; justify-content: center; border-radius: 50%; }
 .u-acct.is-topbar .u-acct-me:hover .u-avatar, .u-acct.is-topbar.is-open .u-avatar { box-shadow: 0 0 0 2px var(--bg-000), 0 0 0 3.5px var(--ink-subtle); }
 .u-acct.is-topbar .u-avatar { transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
-.u-acct.is-topbar .u-acct-pop { left: auto; right: 0; bottom: auto; top: calc(100% + 8px); width: 264px; transform-origin: top right; }
+.u-acct.is-topbar .u-acct-pop { width: 264px; }
 
 /* ---------- Notifications (top bar) ---------- */
 .u-notif { position: relative; flex: none; }
@@ -778,7 +773,7 @@ button.u-topbar-crumb.is-current {
 .u-notif-count { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .u-notif-bell.is-urgent .u-notif-count { color: var(--danger); }
 
-.u-notif-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 70; width: 400px; padding: 0; display: flex; flex-direction: column; transform-origin: top right; overflow: hidden; }
+.u-notif-pop { width: 400px; padding: 0; display: flex; flex-direction: column; transform-origin: top right; overflow: hidden; }
 .u-notif-head { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .u-notif-title { flex: 1; font-size: 14px; font-weight: 600; }
 .u-notif-gear { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; color: var(--ink-muted); transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
@@ -972,7 +967,6 @@ button.u-brand-row:hover { background: var(--hover); }
 .u-brand-name { font-size: 14px; }
 .u-brand-menu.is-open { border-radius: var(--radius-md) var(--radius-md) 0 0; }
 .u-brand-panel {
-  position: absolute; top: calc(100% - 1px); left: 0; right: 0; z-index: 70;
   padding: 4px 6px 6px; border-top: 0;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: var(--bg-100);
@@ -1017,8 +1011,7 @@ button.u-brand-row:hover { background: var(--hover); }
 .u-acct.is-attached .u-acct-caret { transition: rotate var(--dur-2) var(--ease-out); }
 .u-acct.is-attached.is-open .u-acct-caret { rotate: 180deg; }
 .u-acct.is-attached .u-acct-pop {
-  position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); top: auto; z-index: 70; min-width: 0; width: auto;
-  margin: 0; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  min-width: 0; margin: 0; border-radius: var(--radius-md) var(--radius-md) 0 0;
   background: var(--bg-100);
   box-shadow: inset 1px 0 0 var(--line-strong), inset -1px 0 0 var(--line-strong), inset 0 1px 0 var(--line-strong), 0 -18px 36px -12px rgb(0 0 0 / 0.55);
   transform: none;

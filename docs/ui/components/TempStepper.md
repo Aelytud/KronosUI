@@ -15,4 +15,5 @@ A thermostat: colder, the target, warmer. Quick taps go out as one command, hold
 | `min` | `number` | `5` |  |
 | `max` | `number` | `30` |  |
 | `size` | `number` | `64` | Diameter of the two buttons. |
+| `cools` | `boolean` | `false` | The device can cool. Without it a target below the room says "Now 20.9°" instead of "Cooling from 20.9°". |
 | `onchange` | `(target: number) => void` | – |  |

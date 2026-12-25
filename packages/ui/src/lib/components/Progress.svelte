@@ -13,7 +13,8 @@
   let { value, max = 100, label, meta, live = false, color }: Props = $props();
   const pct = $derived(max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
   // Grafana bar-gauge style steps: the fill turns amber from 80 % and red from 95 %.
-  const tone = $derived(pct >= 95 ? 'danger' : pct >= 80 ? 'warning' : null);
+  // A colour that is given wins once the work is done: full is good news there.
+  const tone = $derived(color && pct >= 100 ? null : pct >= 95 ? 'danger' : pct >= 80 ? 'warning' : null);
   let ready = $state(false);
   $effect(() => {
     const id = requestAnimationFrame(() => (ready = true));

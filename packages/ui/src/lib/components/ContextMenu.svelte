@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { topLayer } from '../platform/anchored.js';
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
   import type { MenuItem } from '../platform/types.js';
@@ -27,9 +28,14 @@
   let returnFocus: HTMLElement | null = null;
   let pressTimer = 0;
 
-  async function show(target: HTMLElement, px: number, py: number): Promise<void> {
-    current = itemsFor ? itemsFor(target) : items;
-    if (current.length === 0) return;
+  /** Text fields keep the browser's own menu: paste, spelling. */
+  function entriesAt(target: HTMLElement): MenuItem[] {
+    if (disabled || target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return [];
+    return itemsFor ? itemsFor(target) : items;
+  }
+
+  async function show(entries: MenuItem[], px: number, py: number): Promise<void> {
+    current = entries;
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     x = px;
     y = py;
@@ -49,27 +55,28 @@
   }
 
   function onContext(e: MouseEvent): void {
-    if (disabled) return;
+    const entries = entriesAt(e.target as HTMLElement);
+    if (entries.length === 0) return;
     e.preventDefault();
-    void show(e.target as HTMLElement, e.clientX, e.clientY);
+    void show(entries, e.clientX, e.clientY);
   }
 
   function onKey(e: KeyboardEvent): void {
-    if (disabled) return;
     if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-      e.preventDefault();
       const t = e.target as HTMLElement;
+      const entries = entriesAt(t);
+      if (entries.length === 0) return;
+      e.preventDefault();
       const r = t.getBoundingClientRect();
-      void show(t, r.left + 8, r.bottom);
+      void show(entries, r.left + 8, r.bottom);
     }
   }
 
   function onTouchStart(e: TouchEvent): void {
-    if (disabled) return;
     const t = e.touches[0];
-    if (!t) return;
-    const target = e.target as HTMLElement;
-    pressTimer = window.setTimeout(() => void show(target, t.clientX, t.clientY), 500);
+    const entries = entriesAt(e.target as HTMLElement);
+    if (!t || entries.length === 0) return;
+    pressTimer = window.setTimeout(() => void show(entries, t.clientX, t.clientY), 500);
   }
   function cancelPress(): void {
     window.clearTimeout(pressTimer);
@@ -84,7 +91,7 @@
   function onMenuKey(e: KeyboardEvent): void {
     const rows = [...(menuEl?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled])') ?? [])];
     const at = rows.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape' || e.key === 'Tab') {
+    if (e.key === 'Tab') {
       e.preventDefault();
       hide();
     } else if (e.key === 'ArrowDown') {
@@ -104,20 +111,15 @@
 
   $effect(() => {
     if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (menuEl && e.target instanceof Node && !menuEl.contains(e.target)) hide(false);
-    };
     // Scrolling the page closes the menu, but not a scroll still settling from the click.
     const openedAt = performance.now();
     const onScroll = () => {
       if (performance.now() - openedAt > 200) hide(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
     window.addEventListener('scroll', onScroll, true);
     const onBlur = () => hide(false);
     window.addEventListener('blur', onBlur);
     return () => {
-      document.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('blur', onBlur);
     };
@@ -140,6 +142,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     bind:this={menuEl}
+    use:topLayer={{ root: menuEl, onclose: (why) => hide(why === 'escape') }}
     class="u-menu u-ctx-menu"
     role="menu"
     tabindex="-1"
