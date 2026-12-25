@@ -49,8 +49,6 @@ export function fbm(x: number, y: number): number {
 
 /** Width of a cell relative to its height, for round shapes on a 2:1 grid. */
 const A = 0.52;
-const RAMP = ' .:-=+*#%@';
-const ramp = (v: number) => RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * RAMP.length)))]!;
 const STROKES = ['-', '\\', '|', '/'];
 /** Stroke glyph for a direction in square units (y down). */
 function stroke(a: number): string {
@@ -68,7 +66,7 @@ function step(s: { t?: number }, t: number): number {
 }
 
 
-export type AsciiStyleId = 'grain' | 'weather' | 'hexdump' | 'contours' | 'wind' | 'hill' | 'sonar' | 'sand' | 'constellation' | 'mist' | 'rain' | 'snow' | 'stars' | 'ridges' | 'life' | 'weave';
+export type AsciiStyleId = 'constellation' | 'grain' | 'hexdump' | 'contours' | 'wind' | 'mist' | 'rain' | 'snow' | 'stars' | 'life';
 
 /** All styles, in gallery order. The interactive ones react to the pointer. */
 export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
@@ -120,33 +118,6 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
               if (v > 0.52 + hash(x * 2 + i, y * 4 + j) * 0.12) m |= bits[j]![i]!;
             }
           if (m) put(x, y, String.fromCharCode(0x2800 + m), 0.6);
-        }
-    }
-  },
-  {
-    id: 'weather',
-    name: 'Weather chart',
-    idea: 'Pressure lines around a few slow centres, with sparse wind ticks along them.',
-    frame(put, cols, rows, t) {
-      const centres = [0, 1, 2].map((i) => ({
-        x: cols * (0.25 + 0.5 * noise(i * 7.1, t * 0.03)),
-        y: rows * (0.2 + 0.6 * noise(i * 3.3 + 9, t * 0.025)),
-        s: i % 2 ? -1 : 1
-      }));
-      const p = (x: number, y: number) => {
-        let v = fbm(x * 0.03, y * 0.06) * 0.6;
-        for (const c of centres) v += c.s * Math.exp(-(((x - c.x) * A) ** 2 + (y - c.y) ** 2) / 260);
-        return v;
-      };
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          const h = p(x, y) * 7;
-          const f = h - Math.floor(h);
-          if (f < 0.07) put(x, y, Math.floor(h) % 4 === 0 ? ':' : '.', Math.floor(h) % 4 === 0 ? 0.7 : 0.45);
-          else if (x % 8 === 0 && y % 4 === 0) {
-            const gx = (p(x + 1, y) - p(x - 1, y)) / (2 * A), gy = (p(x, y + 1) - p(x, y - 1)) / 2;
-            if (Math.hypot(gx, gy) > 0.02) put(x, y, stroke(Math.atan2(gx, -gy)), 0.35);
-          }
         }
     }
   },
@@ -245,112 +216,6 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     }
   },
   {
-    id: 'hill',
-    name: 'Contours with a hill',
-    interactive: true,
-    idea: 'The contour map rises under the pointer; height lines wrap round it. A click drops a ripple.',
-    frame(put, cols, rows, t, _s, _r, ptr) {
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          const d2 = ((x - ptr.x) * A) ** 2 + (y - ptr.y) ** 2;
-          let h = fbm(x * 0.045 + t * 0.03, y * 0.09 - t * 0.02) * 9 + 2.6 * ptr.on * Math.exp(-d2 / 70);
-          for (const p of ptr.pings) {
-            const age = t - p.t;
-            const d = Math.hypot((x - p.x) * A, y - p.y);
-            h += 1.1 * Math.exp(-age * 0.9) * Math.exp(-((d - age * 13) ** 2) / 5);
-          }
-          const f = h - Math.floor(h);
-          if (f < 0.09) put(x, y, Math.floor(h) % 3 === 0 ? '#' : '.', Math.floor(h) % 3 === 0 ? 0.9 : 0.55);
-        }
-    }
-  },
-  {
-    id: 'sonar',
-    name: 'Sonar',
-    interactive: true,
-    idea: 'Click to send a ping. The ring lights the grid as it passes and finds hidden contacts.',
-    init: (cols, rows, rnd) => ({ c: Array.from({ length: 28 }, () => ({ x: rnd() * cols, y: rnd() * rows, hit: -99 })), auto: [] as { x: number; y: number; t: number }[], last: -99 }),
-    frame(put, cols, rows, t, s: { c: { x: number; y: number; hit: number }[]; auto: { x: number; y: number; t: number }[]; last: number }, rnd, ptr) {
-      const user = ptr.pings.length ? ptr.pings[ptr.pings.length - 1]!.t : -99;
-      if (t - Math.max(s.last, user) > 7) {
-        s.auto.push({ x: cols * (0.2 + rnd() * 0.6), y: rows * (0.2 + rnd() * 0.6), t });
-        s.last = t;
-      }
-      while (s.auto.length && t - s.auto[0]!.t > 8) s.auto.shift();
-      const pings = [...s.auto, ...ptr.pings];
-      for (let y = 0; y < rows; y += 2)
-        for (let x = 0; x < cols; x += 3) {
-          let g = 0;
-          for (const p of pings) {
-            const age = t - p.t;
-            const d = Math.hypot((x - p.x) * A, y - p.y);
-            g += Math.exp(-((d - age * 16) ** 2) / 3) * Math.exp(-age * 0.45);
-          }
-          put(x, y, g > 0.15 ? ramp(0.3 + g * 0.5) : '.', 0.12 + Math.min(1, g) * 0.6);
-        }
-      for (const c of s.c) {
-        for (const p of pings) {
-          const age = t - p.t;
-          if (Math.abs(Math.hypot((c.x - p.x) * A, c.y - p.y) - age * 16) < 1.5) c.hit = t;
-        }
-        const a = Math.exp(-(t - c.hit) * 0.5);
-        if (a > 0.03) put(Math.round(c.x), Math.round(c.y), '+', a);
-      }
-    }
-  },
-  {
-    id: 'sand',
-    name: 'Braille sand',
-    interactive: true,
-    idea: 'A still braille grain. Moving the pointer stirs it up, the wake spreads a little and settles again.',
-    init: () => ({}),
-    frame(put, cols, rows, t, s: { t?: number; e?: Float32Array; f?: Float32Array; c?: number; px?: number; py?: number }, _r, ptr) {
-      const dt = step(s, t);
-      if (!s.e || s.c !== cols * rows) {
-        s.e = new Float32Array(cols * rows);
-        s.f = new Float32Array(cols * rows);
-        s.c = cols * rows;
-      }
-      const e = s.e, f = s.f!;
-      const speed = Math.hypot(ptr.vx * A, ptr.vy);
-      const amt = ptr.on * Math.min(1, speed / 30) * dt * 6;
-      const px = s.px ?? ptr.x, py = s.py ?? ptr.y;
-      const n = Math.max(1, Math.ceil(Math.hypot(ptr.x - px, ptr.y - py)));
-      if (amt > 0.001)
-        for (let k = 0; k <= n; k++) {
-          const cx = px + ((ptr.x - px) * k) / n, cy = py + ((ptr.y - py) * k) / n;
-          for (let y = Math.floor(cy - 2); y <= cy + 2; y++)
-            for (let x = Math.floor(cx - 4); x <= cx + 4; x++) {
-              if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
-              const d2 = ((x - cx) * A) ** 2 + (y - cy) ** 2;
-              e[y * cols + x] = Math.min(1.4, e[y * cols + x]! + (amt / n) * 3 * Math.exp(-d2 / 2.5));
-            }
-        }
-      s.px = ptr.x;
-      s.py = ptr.y;
-      const decay = Math.exp(-dt * 0.9);
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          const i = y * cols + x;
-          const nb = (e[i - 1] ?? 0) + (e[i + 1] ?? 0) + (e[i - cols] ?? 0) + (e[i + cols] ?? 0);
-          f[i] = (e[i]! * 0.8 + nb * 0.05) * decay;
-        }
-      e.set(f);
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          const w = e[y * cols + x]!;
-          let m = 0;
-          for (let j = 0; j < 4; j++)
-            for (let i = 0; i < 2; i++) {
-              const sx = x * 2 + i, sy = y * 4 + j;
-              const dens = 0.05 + fbm(sx * 0.03 + t * 0.01, sy * 0.03) * 0.12 + w * 0.55;
-              if (hash(sx, sy) < dens) m |= BITS[j]![i]!;
-            }
-          if (m) put(x, y, braille(m), 0.45 + Math.min(0.55, w * 0.6));
-        }
-    }
-  },
-  {
     id: 'mist',
     name: 'Mist',
     idea: 'Thin banks of single braille dots that drift by. The quietest of all, for behind pictures and text.',
@@ -438,38 +303,6 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     }
   },
   {
-    id: 'ridges',
-    name: 'Ridges',
-    idea: 'Mountain ranges one behind the other as single lines; the near ones hide the far ones and pass faster.',
-    frame(put, cols, rows, t) {
-      const N = Math.max(5, Math.round(rows / 5));
-      const top = new Array<number>(cols * 2).fill(Infinity);
-      // From the front to the back, so what is already drawn covers what comes.
-      for (let k = N - 1; k >= 0; k--) {
-        const z = k / (N - 1);
-        const base = rows * (0.28 + 0.82 * z);
-        const high = rows * (0.2 + 0.14 * z);
-        const cells = new Map<number, number>();
-        let last = NaN;
-        for (let i = 0; i < cols * 2; i++) {
-          const u = i * (0.032 - 0.014 * z) + t * (0.03 + 0.16 * z) + k * 17.3;
-          const h = Math.max(0, fbm(u, k * 3.7) - 0.28) ** 1.4 * 1.9;
-          const at = Math.round((base - h * high) * 4);
-          const from = Number.isNaN(last) ? at : Math.min(at, last + Math.sign(at - last)), to = Number.isNaN(last) ? at : Math.max(at, last + Math.sign(at - last));
-          for (let s = from; s <= to; s++) {
-            if (s >= top[i]! || s < 0) continue;
-            const y = s >> 2;
-            const key = y * cols + (i >> 1);
-            cells.set(key, (cells.get(key) ?? 0) | BITS[s & 3]![i & 1]!);
-          }
-          last = at;
-          top[i] = Math.min(top[i]!, at);
-        }
-        for (const [key, m] of cells) put(key % cols, Math.floor(key / cols), braille(m), 0.25 + 0.65 * z);
-      }
-    }
-  },
-  {
     id: 'life',
     name: 'Game of life',
     interactive: true,
@@ -510,21 +343,6 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
           s.glow[at] = m ? Math.min(1, s.glow[at]! + 0.25) : s.glow[at]! * 0.86;
           if (m) put(x, y, braille(m), 0.3 + s.glow[at]! * 0.5);
           else if (s.glow[at]! > 0.12) put(x, y, '·', s.glow[at]! * 0.35);
-        }
-    }
-  },
-  {
-    id: 'weave',
-    name: 'Weave',
-    idea: 'The old one line maze of slashes. Slow waves turn single strokes over.',
-    frame(put, cols, rows, t) {
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x += 2) {
-          const own = hash(x, y);
-          const wave = noise(x * 0.03 + t * 0.09, y * 0.06 - t * 0.05);
-          const turned = own < wave;
-          const fresh = Math.max(0, 1 - Math.abs(own - wave) * 14);
-          put(x, y, turned ? '/' : '\\', 0.22 + 0.3 * wave + fresh * 0.45);
         }
     }
   }

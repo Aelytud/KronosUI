@@ -1,12 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { AsciiField, Button } from '$lib';
+  import { AsciiLayer, Button } from '$lib';
 
   const missing = $derived(page.status === 404);
 </script>
 
 <div class="err">
-  <AsciiField pattern="contours" animate fade="edges" />
+  <AsciiLayer variant="contours" />
   <div class="err-card">
     <span class="err-code">{page.status}</span>
     <h1>{missing ? 'Nothing at this address' : 'Something broke on our side'}</h1>

@@ -971,20 +971,6 @@ progress::-moz-progress-bar { background: var(--ink-muted); }
 .u-scrim .u-dialog:has(.u-keys) { max-width: 640px; }
 .u-kv dd .u-copy { margin: -3px -4px -3px 0; }
 
-/* ---------- ascii backdrop ---------- */
-.u-asciifield { --af-o: .085; position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; z-index: 0; color: var(--ink); }
-.u-asciifield pre { position: absolute; inset: 0; margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 14px; letter-spacing: 0; font-variant-ligatures: none; white-space: pre; }
-.u-af-base { opacity: var(--af-o); }
-.u-af-lens { opacity: 0; transition: opacity var(--dur-3) var(--ease-out); -webkit-mask-image: radial-gradient(160px circle at var(--mx, -999px) var(--my, -999px), #000 0, rgba(0,0,0,.5) 45%, transparent 100%); mask-image: radial-gradient(160px circle at var(--mx, -999px) var(--my, -999px), #000 0, rgba(0,0,0,.5) 45%, transparent 100%); }
-.u-asciifield.is-lit .u-af-lens { opacity: calc(var(--af-o) * 3.2); }
-.u-asciifield.is-fade-left { -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 75%); mask-image: linear-gradient(90deg, transparent 25%, #000 75%); }
-.u-asciifield.is-fade-right { -webkit-mask-image: linear-gradient(270deg, transparent 25%, #000 75%); mask-image: linear-gradient(270deg, transparent 25%, #000 75%); }
-.u-asciifield.is-fade-edges { -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 80%); mask-image: radial-gradient(ellipse at center, #000 35%, transparent 80%); }
-.u-asciifield.is-fade-bottom { -webkit-mask-image: linear-gradient(0deg, transparent, #000 70%); mask-image: linear-gradient(0deg, transparent, #000 70%); }
-[data-theme="light"] .u-asciifield { --af-o: .11; }
-.u-empty.has-backdrop { position: relative; max-width: none; isolation: isolate; }
-.u-empty.has-backdrop > :not(.u-asciifield) { position: relative; z-index: 1; max-width: 520px; }
-
 /* ---------- metric list ---------- */
 .u-metrics { display: flex; flex-direction: column; }
 .u-metric { display: grid; grid-template-columns: minmax(132px, 1fr) minmax(56px, 104px) minmax(128px, auto); align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }

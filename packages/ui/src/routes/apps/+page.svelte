@@ -3,7 +3,7 @@
   import { fade, fly } from 'svelte/transition';
   import {
     AppTile,
-    AsciiField,
+    AsciiLayer,
     Avatar,
     Icon,
     KronosLogo,
@@ -137,7 +137,7 @@
 <svelte:head><title>Apps · unyct</title></svelte:head>
 
 <div class="ap">
-  <div class="ap-field" aria-hidden="true"><AsciiField pattern="contours" fade="bottom" animate opacity={0.22} /></div>
+  <div class="ap-field" aria-hidden="true"><AsciiLayer variant="contours" /></div>
 
   <header class="ap-bar">
     <a href="/apps" class="ap-logo" aria-label="Apps home"><KronosLogo size={22} variant="wordmark" label="unyct" /></a>

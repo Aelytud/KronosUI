@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** Motifs for the moving ASCII background. */
-  export type AsciiBackdropVariant = 'plasma' | 'waves' | 'rain' | 'terrain' | 'orbit';
+  export type AsciiBackdropVariant = 'plasma' | 'waves' | 'rain' | 'orbit';
 </script>
 
 <script lang="ts">
@@ -79,14 +79,6 @@
           const head = ((t * drop.speed + drop.offset) % (rows + drop.len + 20)) - 10;
           const k = head - y;
           return k >= 0 && k < drop.len ? 1 - k / drop.len : 0;
-        }
-        case 'terrain': {
-          const v =
-            Math.sin(x * 0.05 + t * 0.15) * Math.cos(y * 0.11 - t * 0.1) +
-            0.6 * Math.sin((x * 0.09 - y * 0.07) + t * 0.22) +
-            0.35 * Math.cos(Math.hypot(x - cols * 0.7, (y - rows * 0.4) * 2) * 0.09 - t * 0.5);
-          const band = (v * 4 + 8) % 1;
-          return band < 0.14 ? 0.85 : band < 0.22 ? 0.35 : 0.04;
         }
         case 'orbit': {
           const cx = cols / 2;

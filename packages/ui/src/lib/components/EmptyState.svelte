@@ -1,7 +1,7 @@
 <script lang="ts">
   /*
    * "Nothing here yet": a title, one line saying what to do about it, and the action that does it.
-   * Text only. ASCII art belongs in backgrounds (AsciiBackdrop, AsciiField), not in place of a
+   * Text only. ASCII art belongs in backgrounds (AsciiBackdrop, AsciiLayer), not in place of a
    * picture or an icon inside the interface.
    */
   import type { Snippet } from 'svelte';

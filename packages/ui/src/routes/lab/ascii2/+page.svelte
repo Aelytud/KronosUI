@@ -21,7 +21,7 @@
   <header class="lab-head">
     <a href="/lab" class="lab-back">Lab</a>
     <h1>ASCII backgrounds</h1>
-    <p>The kit's background styles (AsciiLayer). Meant faintly, behind content; the last four react to the pointer, sonar and the hill also take clicks.</p>
+    <p>The kit's background styles (AsciiLayer). Meant faintly, behind content; some react to the pointer.</p>
   </header>
 
   <ul class="lab-grid">
