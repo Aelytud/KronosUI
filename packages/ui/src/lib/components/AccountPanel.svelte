@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
-  import { scale, slide } from 'svelte/transition';
+  import { scale } from 'svelte/transition';
   import { anchored } from '../platform/anchored.js';
   import { reducedMotion } from '../platform/motion.js';
   import { getKronosTheme, setKronosTheme } from '../platform/theme.svelte.js';
@@ -48,8 +48,15 @@
   const dur = (ms: number) => (reducedMotion() ? 0 : ms);
   /** In the full sidebar the menu is attached to the row and grows upward over the content. */
   const attached = $derived(!top && !collapsed);
-  /** The same movement as the menu under the logo, only upward: the stylesheet holds the rows at the foot. */
-  const unroll = (node: Element) => slide(node, { duration: dur(200), easing: cubicOut });
+  /**
+   * The same movement as the menu under the logo, only upward: the stylesheet holds the rows at the
+   * foot and only the upper edge moves. The lower padding stays, or the rows would drift with it.
+   */
+  function unroll(node: Element) {
+    const { height, paddingTop } = getComputedStyle(node);
+    const [h, p] = [Number.parseFloat(height), Number.parseFloat(paddingTop)];
+    return { duration: dur(200), easing: cubicOut, css: (t: number) => `overflow: hidden; min-height: 0; height: ${t * h}px; padding-top: ${t * p}px;` };
+  }
   function popIn(node: Element) {
     return attached ? unroll(node) : scale(node, { start: 0.96, opacity: 0, duration: dur(160), easing: cubicOut });
   }
@@ -61,7 +68,7 @@
     open = !open;
     if (open) {
       await tick();
-      popEl?.querySelector<HTMLElement>('[data-first]')?.focus();
+      popEl?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
     }
   }
 

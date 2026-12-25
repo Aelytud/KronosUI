@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reveal } from '../platform/motion.js';
   import { anchored, focusTrigger } from '../platform/anchored.js';
   import Calendar from './Calendar.svelte';
   import Icon from './Icon.svelte';
@@ -74,7 +75,7 @@
     {/if}
   </div>
   {#if error}
-    <span class="u-field-hint is-error">{error}</span>
+    <span class="u-field-hint is-error" transition:reveal={{ off: Boolean(hint) }}>{error}</span>
   {:else if hint}
     <span class="u-field-hint">{hint}</span>
   {/if}

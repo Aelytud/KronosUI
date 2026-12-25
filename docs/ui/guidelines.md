@@ -17,6 +17,7 @@
 | --- | --- |
 | `KpiStrip` / `.u-kpis` 4-column stat bars (e.g. "Online / Offline / Weak / Low battery" header strips) | `ResourceOverview` (Donuts), `MetricList` in a `Panel`, `CapacityBar`, or compact inline `PageHeader meta` |
 | Uppercase, letter-spaced micro labels (`uppercase`, `tracking-*`) | Sentence case `.u-type-label` (`13px 500 ink-muted`) |
+| A field in a form that appears or changes with a bare `{#if}` | `Reveal` (comes and goes) or `Swap` (one of several) |
 | Raw `<table>` or `<details>` in app Svelte files | `Table` / `KeyValue` and `SectionDisclosure` / `Accordion` |
 | Inline `style="display: flex; gap: 20px..."` or raw `px` layout spacing | `PageLayout` + `--space-*` tokens (`--space-1`..`--space-12`) |
 | Separate "Create X" item in the sidebar | Primary `Button` in `PageHeader` (`actions` snippet) |

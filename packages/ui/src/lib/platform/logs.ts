@@ -104,31 +104,6 @@ export function toggleLogTerm(query: string, kind: 'source' | 'level', value: st
   return [...parts.filter((p) => not || !p.startsWith(`${kind}:`)), term].join(' ');
 }
 
-export interface LogBucket {
-  from: number;
-  to: number;
-  counts: Record<LogLevel, number>;
-  total: number;
-}
-
-/** Lines per time slice, for the bars above the list. Lines without `at` are left out. */
-export function bucketLogs(lines: LogLine[], buckets = 60, range?: [number, number]): LogBucket[] {
-  const timed = lines.filter((l) => l.at !== undefined);
-  if (!timed.length) return [];
-  let min = range?.[0] ?? Infinity;
-  let max = range?.[1] ?? -Infinity;
-  if (!range) for (const l of timed) { min = Math.min(min, l.at!); max = Math.max(max, l.at!); }
-  const step = Math.max(1000, Math.ceil((max - min + 1) / buckets));
-  const out: LogBucket[] = Array.from({ length: buckets }, (_, i) => ({ from: min + i * step, to: min + (i + 1) * step, counts: { debug: 0, info: 0, warn: 0, error: 0 }, total: 0 }));
-  for (const l of timed) {
-    const b = out[Math.floor((l.at! - min) / step)];
-    if (!b) continue;
-    b.counts[levelOf(l)] += 1;
-    b.total += 1;
-  }
-  return out;
-}
-
 export function logsToText(lines: LogLine[]): string {
   return lines.map((l) => `${l.at ? new Date(l.at).toISOString() : l.time} ${levelOf(l).toUpperCase().padEnd(5)} ${l.source ?? 'system'} ${l.msg}`).join('\n');
 }

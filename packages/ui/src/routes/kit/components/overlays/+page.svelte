@@ -108,7 +108,7 @@
   </Drawer>
 {/each}
 <Drawer bind:open={aside} modal={false} phone="bottom" size="sm" title="Customize" description="The page behind shows it at once."><div class="stack">{@render fields()}</div></Drawer>
-<WidgetPicker bind:open={picker} bind:picked {editing} options={widgets} onsave={() => (picker = false)} canSave={name !== ''}>
+<WidgetPicker bind:open={picker} bind:picked {editing} options={widgets} onsave={() => (picker = false)} autosave onreset={() => (name = 'Living room')} canSave={name !== ''}>
   {#snippet preview(o)}<Panel title={o.label}><span class="u-muted">{o.w} × {o.h}</span></Panel>{/snippet}
   {#snippet live()}<Panel title={name}><span class="u-muted">21.5 °C</span></Panel>{/snippet}
   {#snippet form()}<Input label="Name" bind:value={name} /><Select label="Sensor" options={many} value="n2" /><p>The name is shown on the card.</p>{/snippet}

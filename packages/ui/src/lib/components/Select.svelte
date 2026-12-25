@@ -2,7 +2,7 @@
   import { anchored, focusTrigger } from '../platform/anchored.js';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { scale } from 'svelte/transition';
-  import { reducedMotion } from '../platform/motion.js';
+  import { reducedMotion, reveal } from '../platform/motion.js';
   import type { SelectOption } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
@@ -179,7 +179,7 @@
     {/if}
   </div>
   {#if error}
-    <span class="u-field-hint is-error">{error}</span>
+    <span class="u-field-hint is-error" transition:reveal={{ off: Boolean(hint) }}>{error}</span>
   {:else if hint}
     <span class="u-field-hint">{hint}</span>
   {/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LOG_LEVELS, bucketLogs, levelOf, logsToText, markLog, matchesLog, parseLogQuery, toggleLogTerm, type LogLevel } from '../platform/logs.js';
+  import { LOG_LEVELS, levelOf, logsToText, markLog, matchesLog, parseLogQuery, toggleLogTerm, type LogLevel } from '../platform/logs.js';
   import { pushToast } from '../platform/toast.svelte.js';
   import type { LogLine, MenuItem } from '../platform/types.js';
   import Button from './Button.svelte';
@@ -12,8 +12,8 @@
   /**
    * A live log with filters. The search field takes words, "phrases", -exclusions, /patterns/,
    * `level:` and `source:` (see platform/logs.ts); levels, sources and the time range are also
-   * one click away. A click on a source shows only that one, with Alt it leaves it out. Lines
-   * with `at` get bars over time; a click on a bar narrows the list to that slice.
+   * one click away. A click on a source shows only that one, with Alt it leaves it out.
+   * With `at` on the lines the time range can be chosen.
    */
   interface Props {
     lines: LogLine[];
@@ -22,7 +22,7 @@
     follow?: boolean;
     wrap?: boolean;
     defaultLevel?: 'all' | 'warn' | 'error';
-    /** Lowest level shown; bindable so a page can drive a histogram or URL from the same filter. */
+    /** Lowest level shown; bindable so a page can drive the URL from the same filter. */
     level?: 'all' | 'warn' | 'error';
     query?: string;
     hotkey?: string;
@@ -63,19 +63,16 @@
     { minutes: 1440, label: 'Last 24 hours' }
   ];
   let minutes = $state(0);
-  let slice = $state<[number, number] | null>(null);
   const timed = $derived(lines.some((l) => l.at !== undefined));
   const newest = $derived(lines.reduce((m, l) => Math.max(m, l.at ?? 0), 0));
-  const rangeItems = $derived<MenuItem[]>(RANGES.map((r) => ({ label: r.label, checked: !slice && minutes === r.minutes, onSelect: () => ((minutes = r.minutes), (slice = null)) })));
-  const clock = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const rangeLabel = $derived(slice ? `${clock(slice[0])} to ${clock(slice[1])}` : RANGES.find((r) => r.minutes === minutes)!.label);
+  const rangeItems = $derived<MenuItem[]>(RANGES.map((r) => ({ label: r.label, checked: minutes === r.minutes, onSelect: () => (minutes = r.minutes) })));
+  const rangeLabel = $derived(RANGES.find((r) => r.minutes === minutes)!.label);
 
   /** Everything but the level buttons, so their counts say what a click would bring. */
   const inText = $derived(lines.filter((l) => matchesLog(l, parsed)));
   const inTime = $derived(
     inText.filter((l) => {
-      if (l.at === undefined) return !slice && !minutes;
-      if (slice) return l.at >= slice[0] && l.at < slice[1];
+      if (l.at === undefined) return !minutes;
       return !minutes || l.at >= newest - minutes * 60_000;
     })
   );
@@ -87,9 +84,6 @@
   const floor = $derived(level === 'error' ? 3 : level === 'warn' ? 2 : 0);
   const visibleLines = $derived(inTime.filter((l) => !hidden.includes(levelOf(l)) && LOG_LEVELS.indexOf(levelOf(l)) >= floor));
 
-  const bars = $derived(timed ? bucketLogs(inText.filter((l) => !hidden.includes(levelOf(l)) && (!minutes || (l.at ?? 0) >= newest - minutes * 60_000)), 72) : []);
-  const barMax = $derived(Math.max(1, ...bars.map((b) => b.total)));
-
   const sources = $derived.by(() => {
     const m = new Map<string, number>();
     for (const l of lines) m.set(l.source ?? 'system', (m.get(l.source ?? 'system') ?? 0) + 1);
@@ -100,12 +94,11 @@
     return t ? (t.not ? 'out' : 'only') : undefined;
   }
   const sourceTerms = $derived(parsed.terms.filter((t) => t.kind === 'source').length);
-  const filtered = $derived(Boolean(query.trim() || hidden.length || minutes || slice || level !== 'all'));
+  const filtered = $derived(Boolean(query.trim() || hidden.length || minutes || level !== 'all'));
   function reset(): void {
     query = '';
     hidden = [];
     minutes = 0;
-    slice = null;
     level = 'all';
   }
 
@@ -230,29 +223,6 @@
     </span>
     {#if filtered}<button type="button" class="u-link-btn" onclick={reset}>Clear filters</button>{/if}
   </div>
-
-  {#if bars.length > 1 && lines.length > 1}
-    <div class="u-logs-bars" role="group" aria-label="Lines over time">
-      {#each bars as b (b.from)}
-        <button
-          type="button"
-          tabindex={b.total ? 0 : -1}
-          disabled={!b.total}
-          aria-pressed={slice?.[0] === b.from}
-          aria-label="{b.total} lines from {clock(b.from)}"
-          title="{clock(b.from)}: {b.total} {b.total === 1 ? 'line' : 'lines'}{b.counts.error ? `, ${b.counts.error} errors` : ''}{b.counts.warn ? `, ${b.counts.warn} warnings` : ''}"
-          class:is-dim={slice !== null && slice[0] !== b.from}
-          onclick={() => ((slice = slice?.[0] === b.from ? null : [b.from, b.to]), (follow = slice === null))}
-        >
-          <i style:height="{(b.total / barMax) * 100}%">
-            {#if b.counts.error}<b class="is-error" style:flex-grow={b.counts.error}></b>{/if}
-            {#if b.counts.warn}<b class="is-warn" style:flex-grow={b.counts.warn}></b>{/if}
-            {#if b.counts.info + b.counts.debug}<b style:flex-grow={b.counts.info + b.counts.debug}></b>{/if}
-          </i>
-        </button>
-      {/each}
-    </div>
-  {/if}
 
   <div class="u-logs-wrap">
   <div bind:this={bodyEl} class="u-logs-body" style:height={height === 'fill' ? undefined : `${height}px`} onscroll={onScroll}>

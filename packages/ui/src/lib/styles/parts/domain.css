@@ -623,3 +623,7 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 
 /* Rows dragged with the mouse (dragScroll). */
 .is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
+
+/* Reveal and Swap: fields that come and go keep the spacing of the stack they stand in. */
+.u-reveal, .u-swap-in { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+.u-swap { display: block; flex: none; gap: inherit; min-width: 0; }

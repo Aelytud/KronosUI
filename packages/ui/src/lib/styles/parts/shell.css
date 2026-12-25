@@ -706,6 +706,8 @@ button.u-topbar-crumb.is-current {
 
 .u-acct-pop { padding: 6px; display: flex; flex-direction: column; transform-origin: bottom center; min-width: 236px; }
 .u-acct.is-collapsed .u-acct-pop { position: fixed; left: calc(var(--sb-w) + var(--frame)); right: auto; bottom: calc(var(--frame) * 2); width: 248px; transform-origin: bottom left; }
+/* The component moves it; the usual entrance of a menu on top of that would shrink the rows. */
+.u-acct .u-acct-pop { animation: none; }
 .u-acct-card { display: flex; align-items: center; gap: 12px; padding: 8px; }
 .u-acct-card .u-acct-name { font-size: 14px; }
 .u-acct-pop > .u-menu-sep { margin: 6px -6px; }

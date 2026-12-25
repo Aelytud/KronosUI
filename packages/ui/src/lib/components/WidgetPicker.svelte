@@ -39,6 +39,11 @@
     /** Fields of the chosen option. */
     form: Snippet<[T]>;
     canSave?: boolean;
+    /** While editing, every change already counts: "Done" instead of "Save", and `onsave` is not called. */
+    autosave?: boolean;
+    /** Puts the settings of the card back to how a new one starts. Shows the button for it while editing. */
+    onreset?: (option: T) => void;
+    canReset?: boolean;
     /** As on the DashboardGrid the cards go to. */
     rowHeight?: number;
     gap?: number;
@@ -57,6 +62,9 @@
     live,
     form,
     canSave = true,
+    autosave = false,
+    onreset,
+    canReset = true,
     rowHeight = 56,
     gap = 16,
     addLabel = 'Add',
@@ -113,7 +121,12 @@
   {#snippet footer()}
     {#if picked}
       {#if !editing}<button type="button" class="u-flow-link u-wpick-back" onclick={() => (picked = null)}><Icon name="chevron-left" size={14} />Choose another</button>{/if}
-      <Button variant="primary" disabled={!canSave} onclick={() => picked && onsave(picked)}>{editing ? 'Save' : addLabel}</Button>
+      {#if editing && onreset}<span class="u-wpick-reset"><Button variant="ghost" icon="undo" disabled={!canReset} onclick={() => picked && onreset(picked)}>Reset settings</Button></span>{/if}
+      {#if editing && autosave}
+        <Button variant="primary" onclick={() => (open = false)}>Done</Button>
+      {:else}
+        <Button variant="primary" disabled={!canSave} onclick={() => picked && onsave(picked)}>{editing ? 'Save' : addLabel}</Button>
+      {/if}
     {:else}
       <Button variant="ghost" onclick={() => (open = false)}>Close</Button>
     {/if}

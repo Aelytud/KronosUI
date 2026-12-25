@@ -19,6 +19,8 @@ Drawer to add a card to a [DashboardGrid](DashboardGrid.md) or to change one: ch
 | `live` (required) | `Snippet<[option]>` | – | The card with the values of the form. |
 | `form` (required) | `Snippet<[option]>` | – | Fields of the chosen option. |
 | `canSave` | `boolean` | `true` |  |
+| `autosave` | `boolean` | `false` | While editing every change already counts: "Done" instead of "Save", and `onsave` is not called. |
+| `onreset`, `canReset` | `(option) => void`, `boolean` | –, `true` | Button "Reset settings" while editing. |
 | `addLabel` | `string` | `'Add'` |  |
 | `onpick` | `(option) => void` | – | Set the form back to its defaults here. |
 | `onsave` (required) | `(option) => void` | – | Close it by setting `open` to `false`. |

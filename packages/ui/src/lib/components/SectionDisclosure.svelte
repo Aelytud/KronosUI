@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { reducedMotion, reveal } from '../platform/motion.js';
   import Icon from './Icon.svelte';
 
   /**
@@ -39,7 +41,7 @@
       {/if}
     </div>
     {#if !open && summary.length > 0}
-      <span class="u-disc-summary">{summary.join(' · ')}</span>
+      <span class="u-disc-summary" in:fade={{ duration: reducedMotion() ? 0 : 180 }}>{summary.join(' · ')}</span>
     {/if}
     <span class="u-disc-action">
       <span>{open ? 'Hide' : 'Show'}</span>
@@ -48,7 +50,7 @@
   </button>
 
   {#if open && children}
-    <div class="u-disc-body">
+    <div class="u-disc-body" transition:reveal>
       {@render children()}
     </div>
   {/if}

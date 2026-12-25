@@ -214,6 +214,8 @@ export { default as SessionDock, type SessionDockItem } from './components/Sessi
 export { default as ChartPanel } from './components/ChartPanel.svelte';
 export { default as BarGauge, type BarGaugeItem } from './components/BarGauge.svelte';
 export { default as ChoiceGrid, type ChoiceItem } from './components/ChoiceGrid.svelte';
+export { default as Reveal } from './components/Reveal.svelte';
+export { default as Swap } from './components/Swap.svelte';
 export { default as SectionDisclosure } from './components/SectionDisclosure.svelte';
 export { relativeTime } from './time.js';
 export { formatUnit } from './components/chart-kit.js';

@@ -1,10 +1,12 @@
 <script lang="ts">
   import {
-    Accordion, Button, Card, Inspector, KeyValue, PageHeader, PageLayout, Panel, ResourceOverview, Section, SectionDisclosure, StatTile, Status, Tree, TreeRow, CapacityBar, Input
+    Accordion, Button, Card, Inspector, KeyValue, PageHeader, PageLayout, Panel, ResourceOverview, Reveal, Section, Swap, SectionDisclosure, StatTile, Status, Tree, TreeRow, CapacityBar, Input, Segmented, Switch
   } from '$lib';
   import Case from '../../../../demo/gallery/Case.svelte';
   import Spec from '../../../../demo/gallery/Spec.svelte';
   import { LONG, menu, noop, wave } from '../../../../demo/gallery/data.js';
+  let shown = $state(false);
+  let side = $state('a');
   const kv = [{ label: 'Address', value: '10.0.10.21', mono: true, copy: true }, { label: 'Cores', value: 4 }, { label: 'Image', value: LONG }];
 </script>
 
@@ -32,6 +34,8 @@
   <Case label="long" w={180}><StatTile label={LONG} value="1,204,332" unit="requests" sub={LONG} /></Case>
 </Spec>
 <Spec name="Section"><Case label="default" w={420}><Section title="Network" aside="2 cards">Text below the title.</Section></Case></Spec>
+<Spec name="Reveal"><Case label="comes and goes" w={460}><div class="u-reveal" style="gap: var(--space-4)"><Switch label="Own port" bind:checked={shown} /><Reveal when={shown}><Input label="Port" value="25565" /><Input label="Name" value="game" /></Reveal><Button>Below</Button></div></Case></Spec>
+<Spec name="Swap"><Case label="one of two" w={460}><div class="u-reveal" style="gap: var(--space-4)"><Segmented bind:value={side} items={[{ value: 'a', label: 'One field' }, { value: 'b', label: 'Three fields' }]} /><Swap key={side}>{#if side === 'a'}<Input label="Only" value="" />{:else}<Input label="First" value="" /><Input label="Second" value="" /><Input label="Third" value="" />{/if}</Swap><Button>Below</Button></div></Case></Spec>
 <Spec name="SectionDisclosure"><Case label="closed" w={460}><SectionDisclosure title="Network" description="Address and ports" summary={['Shared address', 'Port 22']}><Input label="Port" /></SectionDisclosure></Case><Case label="open" w={460}><SectionDisclosure open title="Network" description="Address and ports"><Input label="Port" /></SectionDisclosure></Case><Case label="hover" w={460} force="hover"><SectionDisclosure title="Network" /></Case></Spec>
 <Spec name="Accordion"><Case label="default" w={460}><Accordion items={[{ title: 'What is backed up?', content: LONG, open: true }, { title: 'How often?', meta: 'daily', content: 'Every night.' }, { title: LONG, content: 'Text' }]} /></Case><Case label="focus" w={460} force="focus"><Accordion items={[{ title: 'One', content: 'Text' }, { title: 'Two', content: 'Text' }]} /></Case></Spec>
 <Spec name="KeyValue"><Case label="default" w={420}><KeyValue items={kv} /></Case><Case label="narrow" w={240}><KeyValue items={kv} /></Case></Spec>

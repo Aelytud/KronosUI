@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reveal } from '../platform/motion.js';
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
@@ -91,7 +92,7 @@
     {/if}
   </div>
   {#if error}
-    <span class="u-field-hint is-error">{error}</span>
+    <span class="u-field-hint is-error" transition:reveal={{ off: Boolean(hint) }}>{error}</span>
   {:else if hint}
     <span class="u-field-hint">{hint}</span>
   {/if}
