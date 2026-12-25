@@ -44,4 +44,4 @@ Helm chart `oci://ghcr.io/aelytud/charts/{{app}}`; images `ghcr.io/aelytud/{{app
 
 ## License
 
-Apache-2.0
+PolyForm Noncommercial 1.0.0: free to use, not for commercial purposes

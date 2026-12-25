@@ -102,3 +102,7 @@ The release steps are in [`docs/platform/delivery.md`](docs/platform/delivery.md
 
 - Themes: `true-dark` (default), `light`, `dark` set via `data-theme` on `<html>`.
 - Run `npx kronos-lint src` in any app to enforce Kronos guidelines (no raw hex colors outside `tokens.json`, no `transition: all`, no `uppercase` / `tracking-`, no `outline: none`, max `z-index: 50`, no menus placed by hand).
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, not for commercial purposes
