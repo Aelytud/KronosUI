@@ -48,8 +48,12 @@ export function matchBrandIcon(app: { name: string; url?: string | null; slug?: 
   return null;
 }
 
+/** The icon pack knows these by a colour of their website; the logo itself is black or white. */
+const BLACK_AND_WHITE = new Set(['zedindustries']);
+
 /** Brand colour, lighter where it would be lost on a dark background, or null for black and white marks. */
 export function brandColor(icon: BrandIcon, theme: 'light' | 'dark'): string | null {
+  if (BLACK_AND_WHITE.has(icon.slug)) return null;
   const n = parseInt(icon.hex.slice(1), 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;

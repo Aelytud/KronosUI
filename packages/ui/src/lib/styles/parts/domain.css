@@ -120,7 +120,8 @@ a.u-ef-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 /* ---------- LogoImage ---------- */
 .u-logo { display: inline-grid; place-items: center; flex: none; color: var(--ink); }
 .u-logo.is-boxed { background: var(--bg-100); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.u-logo img { display: block; object-fit: contain; }
+/* Its size is given; a limit in percent would depend on the box that is as wide as the logo. */
+.u-logo img { display: block; max-width: none; object-fit: contain; }
 .u-logo img.is-inverted { filter: invert(1) brightness(0.92); }
 .u-logo > .u-icon { color: var(--ink-muted); }
 

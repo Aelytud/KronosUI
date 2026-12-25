@@ -20,9 +20,11 @@
     speed?: number;
     /** Follow the pointer (smoothed) and pass it to the style; clicks become pings. */
     interactive?: boolean;
+    /** Behind a page that scrolls: the drawing moves up with it, slower than the page. */
+    drift?: boolean;
     class?: string;
   }
-  let { variant, cell = 13, ink, strength = 0.2, speed, interactive = false, class: className = '' }: Props = $props();
+  let { variant, cell = 13, ink, strength = 0.2, speed, interactive = false, drift = false, class: className = '' }: Props = $props();
   const style = $derived(asciiStyle(variant));
 
   let host: HTMLDivElement;
@@ -38,6 +40,23 @@
       return (seed - 1) / 2147483646;
     };
     let visible = true;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** Drawn below the edge, to be scrolled into view. */
+    let reserve = 0;
+    let offset = 0;
+    /** Never reaches the end of the drawing, however long the page is. */
+    function place(scrolled: number): void {
+      offset = reserve ? reserve * (1 - Math.exp((-Math.max(0, scrolled) * 0.3) / reserve)) : 0;
+      canvas.style.transform = reserve ? `translate3d(0, ${-offset}px, 0)` : '';
+    }
+    let scroller: Element | null = null;
+    function onScroll(e: Event): void {
+      const el = e.target === document ? document.scrollingElement : (e.target as Element);
+      // The page itself, not a list or a drawer on it.
+      if (!el || (el !== document.scrollingElement && (el.clientHeight < host.clientHeight * 0.6 || el.clientWidth < host.clientWidth * 0.6 || el.closest('dialog, [role=dialog]')))) return;
+      scroller = el;
+      place(el.scrollTop);
+    }
     let raf = 0;
     let last = 0;
     let t = 0;
@@ -51,7 +70,7 @@
     let snapped = false;
     function local(e: PointerEvent): { x: number; y: number; inside: boolean } {
       const r = host.getBoundingClientRect();
-      const x = (e.clientX - r.left) / cw, y = (e.clientY - r.top) / ch;
+      const x = (e.clientX - r.left) / cw, y = (e.clientY - r.top + offset) / ch;
       return { x, y, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom };
     }
     function onMove(e: PointerEvent): void {
@@ -86,7 +105,9 @@
     function resize(): void {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       // The size in the layout: inside a scaled preview the one on the screen is smaller.
-      const r = { width: host.clientWidth, height: host.clientHeight };
+      reserve = drift && !still ? Math.round(host.clientHeight * 0.5) : 0;
+      const r = { width: host.clientWidth, height: host.clientHeight + reserve };
+      place(scroller?.isConnected ? scroller.scrollTop : (document.scrollingElement?.scrollTop ?? 0));
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       cw = ctx.measureText('M').width;
       ch = Math.round(cell * 1.18);
@@ -133,8 +154,7 @@
     }
 
     resize();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    if (still) {
       t = 3;
       draw();
     } else raf = requestAnimationFrame(loop);
@@ -144,7 +164,8 @@
       draw();
     });
     ro.observe(host);
-    if (interactive && !reduced) {
+    if (drift && !still) window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    if (interactive && !still) {
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerdown', onDown, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
@@ -153,6 +174,7 @@
     io.observe(host);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       document.documentElement.removeEventListener('pointerleave', onLeave);

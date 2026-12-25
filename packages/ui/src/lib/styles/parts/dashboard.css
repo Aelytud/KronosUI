@@ -8,6 +8,8 @@
 .u-dgrid-cell { position: relative; min-width: 0; min-height: 0; display: flex; }
 .u-dgrid-content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .u-dgrid-content > * { flex: 1; min-height: 0; }
+/* Moving cards must not mark their text: a marked text would be dragged along as a ghost. */
+.u-dgrid.is-editing, .u-dgrid.is-editing * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 .u-dgrid.is-editing .u-dgrid-content { opacity: .72; transition: opacity var(--dur-2) var(--ease-out); }
 
 .u-dgrid-handle { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: center; padding: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: grab; touch-action: pan-x pan-y; user-select: none; container-type: inline-size; transition: box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }

@@ -343,7 +343,7 @@ a.u-crumb:hover { color: var(--ink); }
 .u-rail-item.is-active::before { content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); box-shadow: 0 0 12px 2px var(--glow); }
 .u-rail-alert { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 1px; background: var(--warning); }
 .u-rail-foot { margin-top: auto; }
-.u-logo { width: 22px; height: 22px; }
+svg.u-logo { width: 22px; height: 22px; }
 .u-sidebar.is-secondary { background: var(--bg-000); border-right: 0; }
 
 /* ---------- segmented ---------- */

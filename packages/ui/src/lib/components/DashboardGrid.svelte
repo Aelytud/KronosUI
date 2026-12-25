@@ -596,14 +596,21 @@
     }
   }
 
+  // Text that was marked before would still be dragged.
+  $effect(() => {
+    if (editing) window.getSelection()?.removeAllRanges();
+  });
+
   function focusHandle(id: string): void {
     gridEl?.querySelector<HTMLElement>(`.u-dgrid-cell[data-id="${CSS.escape(id)}"] .u-dgrid-handle`)?.focus();
   }
 </script>
 
 <svelte:window onkeydowncapture={onWindowKey} />
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={gridEl}
+  ondragstart={(e) => editing && e.preventDefault()}
   class={['u-dgrid', editing ? 'is-editing' : '', stacked ? 'is-stacked' : '', className].filter(Boolean).join(' ')}
   style:--dgrid-cols={cols}
   style:--dgrid-row={`${rowHeight}px`}
