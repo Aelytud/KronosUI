@@ -85,7 +85,8 @@
 
     function resize(): void {
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      const r = host.getBoundingClientRect();
+      // The size in the layout: inside a scaled preview the one on the screen is smaller.
+      const r = { width: host.clientWidth, height: host.clientHeight };
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       cw = ctx.measureText('M').width;
       ch = Math.round(cell * 1.18);

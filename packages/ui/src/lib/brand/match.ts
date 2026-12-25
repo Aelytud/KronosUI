@@ -48,14 +48,19 @@ export function matchBrandIcon(app: { name: string; url?: string | null; slug?: 
   return null;
 }
 
-/** Brand colour, or null when it would disappear on the given background (black or white marks). */
+/** Brand colour, lighter where it would be lost on a dark background, or null for black and white marks. */
 export function brandColor(icon: BrandIcon, theme: 'light' | 'dark'): string | null {
   const n = parseInt(icon.hex.slice(1), 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  if (theme === 'dark' && lum < 0.3) return null;
+  if (theme === 'dark' && lum < 0.3) {
+    // A dark blue is still a blue: lighter, it can be seen and recognised. Greys have no colour to keep.
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 60) return null;
+    const mix = (0.36 - lum) / (1 - lum);
+    return '#' + [r, g, b].map((v) => Math.round(v + (255 - v) * mix).toString(16).padStart(2, '0')).join('');
+  }
   if (theme === 'light' && lum > 0.85) return null;
   return icon.hex;
 }

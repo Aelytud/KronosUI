@@ -8,6 +8,13 @@
     minH?: number;
     maxW?: number;
     maxH?: number;
+    /** Place on a `free` grid; without one the card takes the first free place. */
+    x?: number;
+    y?: number;
+    /** Place in the single column of a phone, where it was changed there. */
+    order?: number;
+    /** The card is as high as what it holds; only its width can be changed. */
+    auto?: boolean;
   }
 
   export interface DashboardGridLabels {
@@ -18,6 +25,8 @@
     duplicate: string;
     resize: string;
     moved: (name: string, position: number, total: number) => string;
+    /** On a free grid; column and row count from 1. */
+    placed: (name: string, column: number, row: number) => string;
     resized: (name: string, w: number, h: number) => string;
     removed: (name: string) => string;
   }
@@ -29,6 +38,7 @@
     duplicate: 'Duplicate',
     resize: 'Resize',
     moved: (n, p, t) => `${n} moved to position ${p} of ${t}`,
+    placed: (n, c, r) => `${n} moved to column ${c}, row ${r}`,
     resized: (n, w, h) => `${n} resized to ${w} by ${h}`,
     removed: (n) => `${n} removed`
   };
@@ -37,6 +47,7 @@
 <script lang="ts" generics="T extends DashboardItem">
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
+  import { placeCards, readingOrder, type GridSlot } from '../platform/grid.js';
   import { reducedMotion } from '../platform/motion.js';
   import Icon from './Icon.svelte';
 
@@ -50,6 +61,13 @@
     gap?: number;
     /** Below this container width every card takes the full width. */
     stackBelow?: number;
+    /**
+     * Every card has a place of its own (`x`, `y`) and stays there, the others make room. Without
+     * it the cards follow each other in the order of `items`.
+     */
+    free?: boolean;
+    /** On a free grid cards move up into empty space. Switched off, holes stay as they are left. */
+    gravity?: boolean;
     editing?: boolean;
     /** Accessible name of an item (defaults to its id). */
     name?: (item: T) => string;
@@ -63,6 +81,8 @@
     onduplicate?: (item: T) => void;
     /** Cards without settings get no such button. */
     editable?: (item: T) => boolean;
+    /** Cards that exist only once get no copy button. */
+    copyable?: (item: T) => boolean;
     labels?: Partial<DashboardGridLabels>;
     item: Snippet<[T, { editing: boolean; w: number; h: number; stacked: boolean }]>;
     class?: string;
@@ -74,6 +94,8 @@
     rowHeight = 56,
     gap = 16,
     stackBelow = 720,
+    free = false,
+    gravity = true,
     editing = false,
     name = (it: T) => it.id,
     onchange,
@@ -81,6 +103,7 @@
     onedit,
     onduplicate,
     editable = () => true,
+    copyable = () => true,
     labels: labelOverrides = {},
     item: renderItem,
     class: className = ''
@@ -104,16 +127,22 @@
   }
   function sizeOf(it: T): { w: number; h: number } {
     const w = clamp(it.w ?? Math.min(4, columns), it.minW ?? 1, Math.min(it.maxW ?? columns, columns));
-    const h = clamp(it.h ?? 3, it.minH ?? 1, it.maxH ?? 24);
+    const h = it.auto ? (measured[it.id] ?? it.h ?? 3) : clamp(it.h ?? 3, it.minH ?? 1, it.maxH ?? 24);
     return { w, h };
   }
 
-  interface Slot {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
+  /** Rows that cards with `auto` need for what they hold. */
+  let measured = $state<Record<string, number>>({});
+  function measure(node: HTMLElement, id: string) {
+    const ro = new ResizeObserver(() => {
+      const px = node.offsetHeight;
+      if (px > 0) measured[id] = Math.max(1, Math.ceil((px + gap) / (rowHeight + gap)));
+    });
+    ro.observe(node);
+    return { destroy: () => ro.disconnect() };
   }
+
+  type Slot = GridSlot;
 
   /**
    * Dense packing, the same rule as CSS `grid-auto-flow: dense`: each card takes the
@@ -149,7 +178,36 @@
     return out;
   }
 
-  const layout = $derived(pack(items, cols));
+  let drag = $state<{
+    id: string;
+    pointer: number;
+    startX: number;
+    startY: number;
+    grabX: number;
+    grabY: number;
+    active: boolean;
+    radius: string;
+    px: number;
+    py: number;
+    /** Last place of the pointer in the window, for when the page scrolls under it. */
+    cx: number;
+    cy: number;
+  } | null>(null);
+  let resize = $state<{ id: string; pointer: number; startX: number; startY: number; w: number; h: number } | null>(
+    null
+  );
+  const moving = $derived(Boolean(drag?.active) || resize !== null);
+  /** The layout while a card is dragged or resized. */
+  let trial = $state.raw<Map<string, Slot> | null>(null);
+
+  const isFree = $derived(free && !stacked);
+  /** The single column reads the free grid from the top, until someone sorts it there. */
+  const inColumn = (list: T[]): T[] => list.toSorted((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || readingOrder(a, b) || 0);
+  /** Cards in the order in which they are read; it holds still while one of them is moving. */
+  const ordered = $derived(!free || moving ? items : stacked ? inColumn(items) : items.toSorted((a, b) => readingOrder(a, b)));
+  const place = (list: T[], first?: string) => placeCards(list.map((it) => ({ id: it.id, x: it.x, y: it.y, ...sizeOf(it) })), columns, { gravity, first });
+
+  const layout = $derived(isFree ? (trial ?? place(items)) : pack(ordered, cols));
   const totalRows = $derived(Math.max(0, ...[...layout.values()].map((r) => r.y + r.h)));
 
   function unit(): { col: number; row: number } {
@@ -199,6 +257,45 @@
     onchange?.(items);
   }
 
+  // ---------- Free grid: a move is tried on the layout it began with, so nothing drifts ----------
+  let base: T[] = [];
+  /** Writes down where everything stands. */
+  const settled = (list: T[], at: Map<string, Slot>): T[] => list.map((it) => {
+    const s = at.get(it.id);
+    if (!s || (it.x === s.x && it.y === s.y && (!it.auto || it.h === s.h))) return it;
+    return { ...it, x: s.x, y: s.y, ...(it.auto ? { h: s.h } : {}) };
+  });
+  function begin(): void {
+    base = isFree ? settled(items, layout) : free ? ordered : items;
+    if (free) items = base;
+  }
+  /** Tries a place or size for one card. */
+  function attempt(id: string, to: { x?: number; y?: number; w?: number; h?: number }): void {
+    const list = base.map((it) => (it.id === id ? { ...it, ...to } : it));
+    const next = place(list, id);
+    const now = trial ?? layout;
+    if ([...next].every(([k, s]) => { const o = now.get(k); return o && o.x === s.x && o.y === s.y && o.w === s.w && o.h === s.h; })) return;
+    const before = snapshot();
+    trial = next;
+    items = list;
+    void animateFrom(before, id);
+  }
+  function finish(): void {
+    if (trial) items = settled(items, trial);
+    trial = null;
+    if (free && stacked) items = items.map((it, order) => (it.order === order ? it : { ...it, order }));
+    commit();
+  }
+  /** Escape: everything goes back to where it was. */
+  function cancel(): void {
+    const before = snapshot();
+    items = base;
+    trial = null;
+    drag = null;
+    resize = null;
+    void animateFrom(before);
+  }
+
   function moveTo(from: number, to: number): void {
     if (from === to || to < 0 || to >= items.length) return;
     const copy = [...items];
@@ -212,7 +309,7 @@
     items = items.map((it) => {
       if (it.id !== id) return it;
       const nw = clamp(w, it.minW ?? 1, Math.min(it.maxW ?? columns, columns));
-      const nh = clamp(h, it.minH ?? 1, it.maxH ?? 24);
+      const nh = it.auto ? sizeOf(it).h : clamp(h, it.minH ?? 1, it.maxH ?? 24);
       return nw === sizeOf(it).w && nh === sizeOf(it).h ? it : { ...it, w: nw, h: nh };
     });
   }
@@ -229,18 +326,6 @@
   }
 
   // ---------- Pointer: move ----------
-  let drag = $state<{
-    id: string;
-    pointer: number;
-    startX: number;
-    startY: number;
-    grabX: number;
-    grabY: number;
-    active: boolean;
-    radius: string;
-    px: number;
-    py: number;
-  } | null>(null);
 
   function inside(r: Slot | undefined, c: number, row: number): boolean {
     return !!r && c >= r.x && c < r.x + r.w && row >= r.y && row < r.y + r.h;
@@ -281,7 +366,9 @@
       active: false,
       radius: getComputedStyle(e.currentTarget as HTMLElement).borderRadius,
       px: e.clientX - gr.left,
-      py: e.clientY - gr.top
+      py: e.clientY - gr.top,
+      cx: e.clientX,
+      cy: e.clientY
     };
   }
 
@@ -289,14 +376,46 @@
     if (!drag || e.pointerId !== drag.pointer || !gridEl) return;
     if (!drag.active) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
+      begin();
       drag.active = true;
+      scrollFrame = requestAnimationFrame(scrollAtEdge);
     }
+    drag.cx = e.clientX;
+    drag.cy = e.clientY;
+    follow();
+  }
+
+  /** Close to the upper or lower edge the page scrolls along. */
+  let scrollFrame = 0;
+  $effect(() => () => cancelAnimationFrame(scrollFrame));
+  function scrollAtEdge(): void {
+    if (!drag?.active || !gridEl) return;
+    const EDGE = 72;
+    let box: HTMLElement | null = gridEl.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    const r = box?.getBoundingClientRect();
+    const top = Math.max(0, r?.top ?? 0), bottom = Math.min(window.innerHeight, r?.bottom ?? window.innerHeight);
+    const by = drag.cy < top + EDGE ? drag.cy - top - EDGE : drag.cy > bottom - EDGE ? drag.cy - bottom + EDGE : 0;
+    if (by) {
+      (box ?? document.scrollingElement)?.scrollBy(0, clamp(by * 0.22, -18, 18));
+      follow();
+    }
+    scrollFrame = requestAnimationFrame(scrollAtEdge);
+  }
+
+  function follow(): void {
+    if (!drag || !gridEl) return;
     const gr = gridEl.getBoundingClientRect();
-    drag.px = e.clientX - gr.left;
-    drag.py = e.clientY - gr.top;
+    drag.px = drag.cx - gr.left;
+    drag.py = drag.cy - gr.top;
 
     const id = drag.id;
     const u = unit();
+    if (isFree) {
+      const x = clamp(Math.round((drag.px - drag.grabX) / u.col), 0, columns - (layout.get(id)?.w ?? 1));
+      attempt(id, { x, y: Math.max(0, Math.round((drag.py - drag.grabY) / u.row)) });
+      return;
+    }
     const c = Math.floor(drag.px / u.col);
     const row = Math.floor(drag.py / u.row);
     if (inside(layout.get(id), c, row)) return;
@@ -333,19 +452,21 @@
       });
     }
     const it = items.find((x) => x.id === id);
-    if (it) announcement = labels.moved(name(it), items.indexOf(it) + 1, items.length);
-    commit();
+    finish();
+    if (it) announcement = said(it);
+  }
+  function said(it: T): string {
+    const s = layout.get(it.id);
+    return isFree && s ? labels.placed(name(it), s.x + 1, s.y + 1) : labels.moved(name(it), ordered.findIndex((x) => x.id === it.id) + 1, items.length);
   }
 
   // ---------- Pointer: resize ----------
-  let resize = $state<{ id: string; pointer: number; startX: number; startY: number; w: number; h: number } | null>(
-    null
-  );
 
   function onResizeDown(e: PointerEvent, it: T): void {
     if (!editing || e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    begin();
     const s = sizeOf(it);
     resize = { id: it.id, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, w: s.w, h: s.h };
   }
@@ -355,6 +476,12 @@
     const u = unit();
     const w = stacked ? resize.w : resize.w + Math.round((e.clientX - resize.startX) / u.col);
     const h = resize.h + Math.round((e.clientY - resize.startY) / u.row);
+    if (isFree) {
+      const it = base.find((x) => x.id === resize?.id);
+      const room = columns - (layout.get(resize.id)?.x ?? 0);
+      if (it) attempt(it.id, { w: clamp(w, it.minW ?? 1, Math.min(it.maxW ?? columns, room)), ...(it.auto ? {} : { h: clamp(h, it.minH ?? 1, it.maxH ?? 24) }) });
+      return;
+    }
     const before = snapshot();
     setSize(resize.id, w, h);
     void animateFrom(before, resize.id);
@@ -368,13 +495,62 @@
       const s = sizeOf(it);
       announcement = labels.resized(name(it), s.w, s.h);
     }
-    commit();
+    finish();
   }
 
   // ---------- Keyboard ----------
+  function nudge(e: KeyboardEvent, id: string): void {
+    const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    begin();
+    const it = base.find((x) => x.id === id);
+    const slot = layout.get(id);
+    if (!it || !slot) return;
+    if (e.shiftKey) {
+      const w = clamp(slot.w + dx, it.minW ?? 1, Math.min(it.maxW ?? columns, isFree ? columns - slot.x : columns));
+      const h = it.auto ? slot.h : clamp(slot.h + dy, it.minH ?? 1, it.maxH ?? 24);
+      if (isFree) attempt(id, { w, h });
+      else setSize(id, stacked ? sizeOf(it).w : w, h);
+      announcement = labels.resized(name(it), w, h);
+    } else if (!isFree) {
+      const at = base.indexOf(it);
+      const before = snapshot();
+      moveTo(at, e.key === 'Home' ? 0 : e.key === 'End' ? base.length - 1 : at + (dx || dy));
+      void animateFrom(before);
+    } else if (dx) attempt(id, { x: clamp(slot.x + dx, 0, columns - slot.w) });
+    else {
+      // Next to a tall card one row changes nothing yet: go on until the card really moves.
+      const step = e.key === 'Home' || e.key === 'ArrowUp' ? -1 : 1;
+      const far = e.key === 'Home' || e.key === 'End';
+      for (let y = far ? (step < 0 ? 0 : totalRows) : slot.y + step; y >= 0 && y <= totalRows + 1; y += step) {
+        attempt(id, { y });
+        const now = layout.get(id);
+        if (far || (now && now.y !== slot.y)) break;
+      }
+    }
+    finish();
+    const now = items.find((x) => x.id === id);
+    if (now && !e.shiftKey) announcement = said(now);
+    void tick().then(() => {
+      focusHandle(id);
+      document.activeElement?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function onWindowKey(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !moving) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cancel();
+  }
+
   async function onKey(e: KeyboardEvent, it: T): Promise<void> {
     if (!editing) return;
-    const idx = items.indexOf(it);
+    if (free && e.key.startsWith('Arrow') || free && (e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      nudge(e, it.id);
+      return;
+    }
+    const idx = ordered.indexOf(it);
     const s = sizeOf(it);
     const before = snapshot();
     let handled = true;
@@ -388,12 +564,12 @@
     else if (e.key === 'End') moveTo(idx, items.length - 1);
     else if ((e.key === 'Delete' || e.key === 'Backspace') && onremove) {
       e.preventDefault();
-      const next = items[idx + 1] ?? items[idx - 1];
+      const next = ordered[idx + 1] ?? ordered[idx - 1];
       remove(it.id);
       await tick();
       if (next) focusHandle(next.id);
       return;
-    } else if (e.key.toLowerCase() === 'd' && onduplicate && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (e.key.toLowerCase() === 'd' && onduplicate && copyable(it) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       onduplicate(it);
       return;
@@ -425,6 +601,7 @@
   }
 </script>
 
+<svelte:window onkeydowncapture={onWindowKey} />
 <div
   bind:this={gridEl}
   class={['u-dgrid', editing ? 'is-editing' : '', stacked ? 'is-stacked' : '', className].filter(Boolean).join(' ')}
@@ -444,7 +621,7 @@
       ></div>
     {/if}
   {/if}
-  {#each items as it (it.id)}
+  {#each ordered as it (it.id)}
     {@const s = sizeOf(it)}
     {@const slot = layout.get(it.id)}
     {@const w = Math.min(s.w, cols)}
@@ -465,7 +642,11 @@
       style:transform={off ? `translate(${off.dx}px, ${off.dy}px)` : undefined}
     >
       <div class="u-dgrid-content" inert={editing}>
-        {@render renderItem(it, { editing, w, h: s.h, stacked })}
+        {#if it.auto}
+          <div class="u-dgrid-auto" use:measure={it.id}>{@render renderItem(it, { editing, w, h: s.h, stacked })}</div>
+        {:else}
+          {@render renderItem(it, { editing, w, h: s.h, stacked })}
+        {/if}
       </div>
 
       {#if editing}
@@ -485,29 +666,29 @@
         >
           <span class="u-dgrid-tab u-num" aria-hidden="true">
             <span class="u-dgrid-grip"></span>
-            {stacked ? s.h : `${w} × ${s.h}`}
+            {it.auto ? (stacked ? '' : w) : stacked ? s.h : `${w} × ${s.h}`}
           </span>
         </div>
         <div class="u-dgrid-acts">
           {#if onedit && editable(it)}
             <button type="button" class="u-dgrid-act" title={labels.edit} aria-label={`${labels.edit} ${name(it)}`} onclick={() => onedit(it)}><Icon name="pencil" size={12} /></button>
           {/if}
-          {#if onduplicate}
+          {#if onduplicate && copyable(it)}
             <button type="button" class="u-dgrid-act" title={labels.duplicate} aria-label={`${labels.duplicate} ${name(it)}`} onclick={() => onduplicate(it)}><Icon name="copy" size={12} /></button>
           {/if}
           {#if onremove}
             <button type="button" class="u-dgrid-act is-danger" title={labels.remove} aria-label={`${labels.remove} ${name(it)}`} onclick={() => remove(it.id)}><Icon name="x" size={14} /></button>
           {/if}
         </div>
-        <span
-          class="u-dgrid-resize"
+        {#if !it.auto || !stacked}<span
+          class={['u-dgrid-resize', it.auto ? 'is-wide' : ''].filter(Boolean).join(' ')}
           role="presentation"
           title={labels.resize}
           onpointerdown={(e) => onResizeDown(e, it)}
           onpointermove={onResizeMove}
           onpointerup={onResizeUp}
           onpointercancel={onResizeUp}
-        ></span>
+        ></span>{/if}
       {/if}
     </div>
   {/each}

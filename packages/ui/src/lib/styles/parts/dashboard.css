@@ -27,6 +27,9 @@
 .u-dgrid-act.is-danger:hover { color: var(--danger); }
 .u-dgrid-resize { position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; }
 .u-dgrid-resize::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--ink-muted); border-bottom: 2px solid var(--ink-muted); border-bottom-right-radius: 2px; }
+.u-dgrid-resize.is-wide { cursor: ew-resize; }
+/* As high as what it holds, so its size can be measured. */
+.u-dgrid-content > .u-dgrid-auto { flex: none; }
 .u-dgrid.is-stacked .u-dgrid-resize { cursor: ns-resize; }
 
 .u-dgrid-cell.is-dragging { z-index: 10; border-radius: var(--radius-md); box-shadow: 0 12px 32px color-mix(in srgb, black 24%, transparent); }

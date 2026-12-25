@@ -8,6 +8,8 @@
     mark(id: string): '' | 'lit' | 'dim';
     /** Order of the node's column, for the staggered entrance. */
     column(x: number): number;
+    /** Moves the view just enough to show the whole node. */
+    reveal(id: string): void;
   }
   const KEY = Symbol('kronos-topology');
   export function getTopologyContext(): TopologyContext | undefined {
@@ -37,6 +39,8 @@
     controls?: Snippet;
     /** Extra buttons after the built-in controls (e.g. expand all). */
     extraControls?: Snippet;
+    /** Called for a press on the empty map and for Escape, to take the selection back. */
+    onclear?: () => void;
     children?: Snippet;
   }
 
@@ -56,6 +60,7 @@
     minimap = true,
     controls,
     extraControls,
+    onclear,
     children
   }: Props = $props();
 
@@ -114,7 +119,12 @@
   let hoverId = $state<string | null>(null);
   const columns = $derived([...new Set([...nodes.values()].map((n) => Math.round(n.x)))].sort((a, b) => a - b));
 
-  // Hovering a node lights its way up to the root and its direct children; the rest steps back.
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(hoverTimer));
+  /** Only a look at another node lets the rest step back; a selection alone leaves the map readable. */
+  const isLooking = $derived(hoverId !== null && hoverId !== activeNodeId);
+
+  // A node lights its way up to the root and its direct children.
   const lit = $derived.by(() => {
     const focus = hoverId ?? activeNodeId;
     if (!focus) return null;
@@ -154,12 +164,15 @@
       return () => nodes.delete(id);
     },
     hover(id) {
-      hoverId = id;
+      // The pointer only passing over nodes on its way must not make the map flicker.
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => (hoverId = id), id === null ? 90 : 130);
     },
     mark(id) {
       if (!lit) return '';
-      return lit.ids.has(id) ? 'lit' : 'dim';
+      return lit.ids.has(id) ? 'lit' : isLooking ? 'dim' : '';
     },
+    reveal,
     column(x) {
       const i = columns.indexOf(Math.round(x));
       return i < 0 ? 0 : i;
@@ -181,6 +194,7 @@
    */
   function fitView(all = false, instant = false): void {
     if (vw <= 0 || vh <= 0 || width <= 0 || height <= 0) return;
+    touched = false;
     const availW = Math.max(120, vw - PAD.x);
     const availH = Math.max(120, vh - PAD.top - PAD.bottom);
     const fit = Math.min(1.1, availW / width, availH / height);
@@ -194,6 +208,24 @@
       },
       instant
     );
+  }
+
+  /** The reader moved the map; from then on it is not fitted again on its own. */
+  let touched = false;
+
+  function reveal(id: string): void {
+    const n = nodes.get(id);
+    if (!n || vw <= 0 || vh <= 0) return;
+    const z = target.zoom;
+    /** How far a stretch has to move to lie inside; one that does not fit shows its beginning. */
+    const shift = (at: number, size: number, from: number, to: number) => (at < from || size > to - from ? from - at : Math.min(0, to - (at + size)));
+    // The chosen node brings its branch along, as long as all of it has room.
+    const branch = id === activeNodeId && lit ? [...lit.ids].flatMap((k) => nodes.get(k) ?? []) : [n];
+    const box = branch.reduce((a, c) => ({ x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), r: Math.max(a.r, c.x + c.w), b: Math.max(a.b, c.y + c.h) }), { x: n.x, y: n.y, r: n.x + n.w, b: n.y + n.h });
+    const isWide = (box.r - box.x) * z > vw - 48, isTall = (box.b - box.y) * z > vh - 88;
+    const dx = isWide ? shift(n.x * z + target.panX, n.w * z, 24, vw - 24) : shift(box.x * z + target.panX, (box.r - box.x) * z, 24, vw - 24);
+    const dy = isTall ? shift(n.y * z + target.panY, n.h * z, 24, vh - 64) : shift(box.y * z + target.panY, (box.b - box.y) * z, 24, vh - 64);
+    if (dx || dy) go({ panX: target.panX + dx, panY: target.panY + dy });
   }
 
   /** Glides so a node sits in the middle of the view, zooming in to a readable size if needed. */
@@ -219,10 +251,24 @@
     }
   });
 
+  // A panel beside the map takes room away or gives it back: a map nobody moved is
+  // fitted to it again, and the chosen node stays in sight.
+  $effect(() => {
+    void vw;
+    void vh;
+    const id = activeNodeId;
+    untrack(() => {
+      if (fittedKey === '') return;
+      if (!touched) fitView();
+      if (id) reveal(id);
+    });
+  });
+
   function zoomBy(factor: number, cx = vw / 2, cy = vh / 2): void {
     const prev = target.zoom;
     const next = clampZoom(prev * factor);
     if (next === prev) return;
+    touched = true;
     const ratio = next / prev;
     go({ zoom: next, panX: cx - (cx - target.panX) * ratio, panY: cy - (cy - target.panY) * ratio });
   }
@@ -242,12 +288,13 @@
     if (!panning) return;
     const dx = e.clientX - dragStart.x;
     const dy = e.clientY - dragStart.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) dragStart.moved = true;
+    if (Math.abs(dx) + Math.abs(dy) > 3) dragStart.moved = touched = true;
     go({ panX: dragStart.panX + dx, panY: dragStart.panY + dy }, true);
   }
   function onPointerUp(e: PointerEvent): void {
     if (!panning) return;
     panning = false;
+    if (!dragStart.moved && e.type === 'pointerup') onclear?.();
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
@@ -268,6 +315,7 @@
       const factor = Math.exp(-e.deltaY * (e.ctrlKey && !mouseWheel ? 0.01 : 0.0016));
       zoomBy(factor, cx, cy);
     } else {
+      touched = true;
       go({ panX: target.panX - e.deltaX, panY: target.panY - e.deltaY }, true);
     }
   }
@@ -290,7 +338,9 @@
     else if (k === 'ArrowRight') go({ panX: target.panX - s });
     else if (k === 'ArrowUp') go({ panY: target.panY + s });
     else if (k === 'ArrowDown') go({ panY: target.panY - s });
+    else if (k === 'Escape' && activeNodeId && onclear) onclear();
     else return;
+    if (k.startsWith('Arrow')) touched = true;
     e.preventDefault();
   }
 
@@ -336,7 +386,7 @@
   function linkState(link: TopoLink): '' | 'is-hot' | 'is-dim' {
     if (hoveredLink?.link === link) return 'is-hot';
     if (!lit) return '';
-    return lit.links.has(link) ? 'is-hot' : 'is-dim';
+    return lit.links.has(link) ? 'is-hot' : isLooking ? 'is-dim' : '';
   }
 
   /* ------------------------------------------------------------- minimap */
@@ -353,6 +403,7 @@
   function miniPan(e: PointerEvent): void {
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
+    touched = true;
     const wx = (e.clientX - r.left - 6) / miniScale;
     const wy = (e.clientY - r.top - 6) / miniScale;
     go({ panX: vw / 2 - wx * target.zoom, panY: vh / 2 - wy * target.zoom }, miniDrag);
@@ -390,7 +441,7 @@
     style:transform-origin="0 0"
   >
     {#each zones as zone}
-      <div class={['u-zone', zone.id && lit ? (lit.ids.has(zone.id) ? 'is-lit' : 'is-dim') : ''].filter(Boolean).join(' ')} style:left="{zone.x}px" style:top="{zone.y}px" style:width="{zone.w}px" style:height="{zone.h}px">
+      <div class={['u-zone', zone.id && lit ? (lit.ids.has(zone.id) ? 'is-lit' : isLooking ? 'is-dim' : '') : ''].filter(Boolean).join(' ')} style:left="{zone.x}px" style:top="{zone.y}px" style:width="{zone.w}px" style:height="{zone.h}px">
         <span class="u-zone-label">{zone.label}</span>
       </div>
     {/each}

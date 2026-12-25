@@ -68,7 +68,7 @@ function step(s: { t?: number }, t: number): number {
 }
 
 
-export type AsciiStyleId = 'grain' | 'weather' | 'hexdump' | 'contours' | 'wind' | 'hill' | 'sonar' | 'sand' | 'constellation';
+export type AsciiStyleId = 'grain' | 'weather' | 'hexdump' | 'contours' | 'wind' | 'hill' | 'sonar' | 'sand' | 'constellation' | 'mist' | 'rain' | 'snow' | 'stars' | 'ridges' | 'life' | 'weave';
 
 /** All styles, in gallery order. The interactive ones react to the pointer. */
 export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
@@ -347,6 +347,184 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
               if (hash(sx, sy) < dens) m |= BITS[j]![i]!;
             }
           if (m) put(x, y, braille(m), 0.45 + Math.min(0.55, w * 0.6));
+        }
+    }
+  },
+  {
+    id: 'mist',
+    name: 'Mist',
+    idea: 'Thin banks of single braille dots that drift by. The quietest of all, for behind pictures and text.',
+    frame(put, cols, rows, t) {
+      for (let y = 0; y < rows; y++)
+        for (let x = 0; x < cols; x++) {
+          const bank = fbm(x * 0.018 + t * 0.03, y * 0.055 - t * 0.008);
+          const thick = Math.max(0, bank - 0.5) * 2.4;
+          if (thick <= 0) continue;
+          let m = 0;
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (hash(x * 2 + i, y * 4 + j) < thick * 0.42) m |= BITS[j]![i]!;
+          if (m) put(x, y, braille(m), Math.min(1, 0.25 + thick * 1.5));
+        }
+    }
+  },
+  {
+    id: 'rain',
+    name: 'Rain',
+    idea: 'Slanted streaks at three distances; near ones fall faster and leave a small splash.',
+    init: (cols, rows, rnd) => Array.from({ length: Math.round((cols * rows) / 55) }, () => ({ x: rnd() * cols, y: rnd() * rows, z: rnd() })),
+    frame(put, cols, rows, t, drops: { x: number; y: number; z: number }[]) {
+      for (const d of drops) {
+        const speed = 7 + d.z * 13;
+        const run = d.y + t * speed;
+        const turn = Math.floor(run / (rows + 6));
+        const y = run - turn * (rows + 6);
+        // Every fall begins somewhere else.
+        const x = (d.x + hash(turn, d.x) * cols + y * 0.22) % cols;
+        const len = 1 + Math.round(d.z * 3);
+        for (let k = 0; k < len; k++) put(Math.round(x - k * 0.22), Math.floor(y) - k, d.z > 0.6 ? '|' : ':', (0.2 + d.z * 0.6) * (1 - k / (len + 1)));
+        if (d.z > 0.6 && y > rows - 2) for (const s of [-2, 2]) put(Math.round(x) + s, rows - 2, '.', 0.6);
+      }
+    }
+  },
+  {
+    id: 'snow',
+    name: 'Snow',
+    interactive: true,
+    idea: 'Flakes that sway on their way down. The pointer blows them aside.',
+    init: (cols, rows, rnd) => ({ p: Array.from({ length: Math.round((cols * rows) / 42) }, () => ({ x: rnd() * cols, y: rnd() * rows, z: rnd(), f: rnd() * 6.28 })) }),
+    frame(put, cols, rows, t, s: { t?: number; p: { x: number; y: number; z: number; f: number }[] }, rnd, ptr) {
+      const dt = step(s, t);
+      for (const q of s.p) {
+        q.y += (1.1 + q.z * 2.4) * dt;
+        q.x += (Math.sin(t * 0.7 + q.f) * 1.1 + 0.4) * dt;
+        const a = (q.x - ptr.x) * A, b = q.y - ptr.y;
+        const near = ptr.on * Math.exp(-(a * a + b * b) / 30);
+        if (near > 0.02) {
+          q.x += (ptr.vx * 0.5 + a * 4) * near * dt;
+          q.y += (ptr.vy * 0.5 + b * 2) * near * dt;
+        }
+        if (q.y >= rows) {
+          q.y = -1;
+          q.x = rnd() * cols;
+        }
+        if (q.x < 0) q.x += cols;
+        else if (q.x >= cols) q.x -= cols;
+        put(Math.round(q.x), Math.round(q.y), q.z > 0.82 ? '*' : q.z > 0.4 ? '·' : '.', 0.2 + q.z * 0.65);
+      }
+    }
+  },
+  {
+    id: 'stars',
+    name: 'Night sky',
+    idea: 'Still stars that twinkle, a denser band across the sky and now and then a shooting star.',
+    init: (cols, rows, rnd) =>
+      Array.from({ length: Math.round((cols * rows) / 26) }, () => {
+        const x = rnd() * cols;
+        // Half of them lie in the band.
+        const y = rnd() < 0.5 ? rows * (0.75 - (0.5 * x) / cols) + (rnd() + rnd() + rnd() - 1.5) * rows * 0.22 : rnd() * rows;
+        return { x: Math.round(x), y: Math.round(y), z: rnd() ** 2, f: rnd() * 6.28 };
+      }),
+    frame(put, cols, rows, t, stars: { x: number; y: number; z: number; f: number }[]) {
+      for (const s of stars) put(s.x, s.y, s.z > 0.85 ? '+' : s.z > 0.5 ? '*' : '.', (0.15 + s.z * 0.6) * (0.7 + 0.3 * Math.sin(t * (0.5 + s.z) + s.f)));
+      const every = 11;
+      const n = Math.floor(t / every);
+      const age = t - n * every;
+      if (age > 1.4) return;
+      const x0 = cols * (0.15 + 0.6 * hash(n, 3)), y0 = rows * 0.45 * hash(n, 8);
+      const tail = 12;
+      for (let k = 0; k < tail; k++) {
+        const u = age * 42 - k;
+        if (u > 0) put(Math.round(x0 + u), Math.round(y0 + u * 0.24), k ? '-' : '*', (1 - k / tail) * Math.sin((age / 1.4) * Math.PI));
+      }
+    }
+  },
+  {
+    id: 'ridges',
+    name: 'Ridges',
+    idea: 'Mountain ranges one behind the other as single lines; the near ones hide the far ones and pass faster.',
+    frame(put, cols, rows, t) {
+      const N = Math.max(5, Math.round(rows / 5));
+      const top = new Array<number>(cols * 2).fill(Infinity);
+      // From the front to the back, so what is already drawn covers what comes.
+      for (let k = N - 1; k >= 0; k--) {
+        const z = k / (N - 1);
+        const base = rows * (0.28 + 0.82 * z);
+        const high = rows * (0.2 + 0.14 * z);
+        const cells = new Map<number, number>();
+        let last = NaN;
+        for (let i = 0; i < cols * 2; i++) {
+          const u = i * (0.032 - 0.014 * z) + t * (0.03 + 0.16 * z) + k * 17.3;
+          const h = Math.max(0, fbm(u, k * 3.7) - 0.28) ** 1.4 * 1.9;
+          const at = Math.round((base - h * high) * 4);
+          const from = Number.isNaN(last) ? at : Math.min(at, last + Math.sign(at - last)), to = Number.isNaN(last) ? at : Math.max(at, last + Math.sign(at - last));
+          for (let s = from; s <= to; s++) {
+            if (s >= top[i]! || s < 0) continue;
+            const y = s >> 2;
+            const key = y * cols + (i >> 1);
+            cells.set(key, (cells.get(key) ?? 0) | BITS[s & 3]![i & 1]!);
+          }
+          last = at;
+          top[i] = Math.min(top[i]!, at);
+        }
+        for (const [key, m] of cells) put(key % cols, Math.floor(key / cols), braille(m), 0.25 + 0.65 * z);
+      }
+    }
+  },
+  {
+    id: 'life',
+    name: 'Game of life',
+    interactive: true,
+    idea: "Conway's cells, eight to a character. They fade when they die, and the pointer brings new ones to life.",
+    init(cols, rows, rnd) {
+      const w = cols * 2, h = rows * 4;
+      return { w, h, c: Uint8Array.from({ length: w * h }, () => (rnd() < 0.16 ? 1 : 0)), glow: new Float32Array(cols * rows), next: 0 };
+    },
+    frame(put, cols, rows, t, s: { w: number; h: number; c: Uint8Array; glow: Float32Array; next: number }, rnd, ptr) {
+      const { w, h } = s;
+      if (t >= s.next) {
+        s.next = t + 0.16;
+        const out = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          const up = ((y + h - 1) % h) * w, me = y * w, down = ((y + 1) % h) * w;
+          for (let x = 0; x < w; x++) {
+            const l = (x + w - 1) % w, r = (x + 1) % w;
+            const n = s.c[up + l]! + s.c[up + x]! + s.c[up + r]! + s.c[me + l]! + s.c[me + r]! + s.c[down + l]! + s.c[down + x]! + s.c[down + r]!;
+            out[me + x] = n === 3 || (n === 2 && s.c[me + x]) ? 1 : 0;
+          }
+        }
+        const sow = (cx: number, cy: number) => {
+          for (let k = 0; k < 14; k++) {
+            const x = Math.floor(cx + (rnd() - 0.5) * 8), y = Math.floor(cy + (rnd() - 0.5) * 8);
+            if (x >= 0 && y >= 0 && x < w && y < h) out[y * w + x] = 1;
+          }
+        };
+        // A little fresh life, or everything ends in still blocks.
+        if (rnd() < 0.3) sow(rnd() * w, rnd() * h);
+        if (ptr.on > 0.4 && Math.hypot(ptr.vx, ptr.vy) > 2) sow(ptr.x * 2, ptr.y * 4);
+        s.c = out;
+      }
+      for (let y = 0; y < rows; y++)
+        for (let x = 0; x < cols; x++) {
+          let m = 0;
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (s.c[(y * 4 + j) * w + x * 2 + i]) m |= BITS[j]![i]!;
+          const at = y * cols + x;
+          s.glow[at] = m ? Math.min(1, s.glow[at]! + 0.25) : s.glow[at]! * 0.86;
+          if (m) put(x, y, braille(m), 0.3 + s.glow[at]! * 0.5);
+          else if (s.glow[at]! > 0.12) put(x, y, '·', s.glow[at]! * 0.35);
+        }
+    }
+  },
+  {
+    id: 'weave',
+    name: 'Weave',
+    idea: 'The old one line maze of slashes. Slow waves turn single strokes over.',
+    frame(put, cols, rows, t) {
+      for (let y = 0; y < rows; y++)
+        for (let x = 0; x < cols; x += 2) {
+          const own = hash(x, y);
+          const wave = noise(x * 0.03 + t * 0.09, y * 0.06 - t * 0.05);
+          const turned = own < wave;
+          const fresh = Math.max(0, 1 - Math.abs(own - wave) * 14);
+          put(x, y, turned ? '/' : '\\', 0.22 + 0.3 * wave + fresh * 0.45);
         }
     }
   }

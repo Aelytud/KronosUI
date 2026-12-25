@@ -48,11 +48,13 @@
   const dur = (ms: number) => (reducedMotion() ? 0 : ms);
   /** In the full sidebar the menu is attached to the row and grows upward over the content. */
   const attached = $derived(!top && !collapsed);
+  /** The same movement as the menu under the logo, only upward: the stylesheet holds the rows at the foot. */
+  const unroll = (node: Element) => slide(node, { duration: dur(200), easing: cubicOut });
   function popIn(node: Element) {
-    return attached ? slide(node, { duration: dur(200), easing: cubicOut }) : scale(node, { start: 0.96, opacity: 0, duration: dur(160), easing: cubicOut });
+    return attached ? unroll(node) : scale(node, { start: 0.96, opacity: 0, duration: dur(160), easing: cubicOut });
   }
   function popOut(node: Element) {
-    return attached ? slide(node, { duration: dur(140), easing: cubicIn }) : scale(node, { start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn });
+    return attached ? unroll(node) : scale(node, { start: 0.97, opacity: 0, duration: dur(100), easing: cubicIn });
   }
 
   async function toggle(): Promise<void> {

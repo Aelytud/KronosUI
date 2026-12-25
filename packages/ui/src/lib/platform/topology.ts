@@ -140,9 +140,9 @@ export function layoutTree(nodes: TreeInput[], opts: TreeLayoutOptions = {}): Tr
         });
       }
     }
-    // A tall card centred on its children could reach above the row cursor; that is fine,
-    // rows below are placed after it, so only its own branch shares the space.
     pos[n.id] = { x, y: top, h };
+    // An expanded card can be taller than everything it leads to; the next branch starts below it.
+    nextY = Math.max(nextY, top + h + rowGap);
     return top + anchor;
   }
 

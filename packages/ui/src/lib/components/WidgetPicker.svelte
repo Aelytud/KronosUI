@@ -39,6 +39,9 @@
     /** Fields of the chosen option. */
     form: Snippet<[T]>;
     canSave?: boolean;
+    /** As on the DashboardGrid the cards go to. */
+    rowHeight?: number;
+    gap?: number;
     addLabel?: string;
     onpick?: (option: T) => void;
     onsave: (option: T) => void;
@@ -54,6 +57,8 @@
     live,
     form,
     canSave = true,
+    rowHeight = 56,
+    gap = 16,
     addLabel = 'Add',
     onpick,
     onsave
@@ -88,7 +93,7 @@
           {#each g.items as o (o.kind)}
             <li>
               <button type="button" class="u-wpick-tile" onclick={() => pick(o)}>
-                <span class="u-wpick-stage"><ScaledPreview w={o.w} h={o.h} maxWidth={272} maxHeight={150}>{@render preview(o)}</ScaledPreview></span>
+                <span class="u-wpick-stage"><ScaledPreview w={o.w} h={o.h} maxWidth={272} maxHeight={150} {rowHeight} {gap}>{@render preview(o)}</ScaledPreview></span>
                 <span class="u-wpick-name">{o.label}</span>
                 <span class="u-wpick-desc">{o.description}</span>
               </button>
@@ -101,7 +106,7 @@
     <div class="u-wpick-edit">
       <div class="u-wpick-form">{@render form(picked)}</div>
       <div class="u-wpick-stage is-live" aria-label="Preview">
-        <ScaledPreview w={picked.w} h={picked.h} maxWidth={420} maxHeight={380}>{@render live(picked)}</ScaledPreview>
+        <ScaledPreview w={picked.w} h={picked.h} maxWidth={420} maxHeight={380} {rowHeight} {gap}>{@render live(picked)}</ScaledPreview>
       </div>
     </div>
   {/if}

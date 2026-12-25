@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
   import type { RailIconName, TopoNodeKind } from '../platform/types.js';
   import Icon from './Icon.svelte';
   import { getTopologyContext } from './Topology.svelte';
@@ -92,6 +93,12 @@
   const key = $derived(id ?? name);
   const h = $derived(topoNodeHeight(details.length, expanded));
   $effect(() => topo?.register(key, { x, y, w: TOPO_NODE.w, h, tone: status?.tone }));
+  // An opened card shows all of its rows, also at the edge of the map.
+  let wasExpanded = untrack(() => expanded);
+  $effect(() => {
+    if (expanded && !wasExpanded) void tick().then(() => topo?.reveal(key));
+    wasExpanded = expanded;
+  });
   const mark = $derived(topo?.mark(key) ?? '');
   const col = $derived(topo?.column(x) ?? 0);
   const alert = $derived(status?.tone === 'warning' || status?.tone === 'danger');
@@ -114,12 +121,12 @@
   style:top="{y}px"
   style:height="{h}px"
   style:--col={col}
-  onmouseenter={() => topo?.hover(key)}
-  onmouseleave={() => topo?.hover(null)}
+  onpointerenter={(e) => e.pointerType === 'mouse' && topo?.hover(key)}
+  onpointerleave={() => topo?.hover(null)}
 >
   <div class="u-node-inner">
     <div class="u-node-head">
-      <button type="button" class="u-node-main" {onclick} onfocus={() => topo?.hover(key)} onblur={() => topo?.hover(null)} aria-pressed={selected}>
+      <button type="button" class="u-node-main" {onclick} onfocus={(e) => e.currentTarget.matches(':focus-visible') && topo?.hover(key)} onblur={() => topo?.hover(null)} aria-pressed={selected}>
         <span class="u-node-icon"><Icon name={icon ?? KIND_ICON[kind]} /></span>
         <span class="u-node-text">
           <span class="u-node-name">

@@ -14,6 +14,7 @@ export * from './platform/apps.js';
 export * from './platform/logs.js';
 export { flipChildren } from './platform/flip.js';
 export * from './platform/topology.js';
+export { placeCards, readingOrder, type GridCard, type GridSlot, type GridPlaceOptions } from './platform/grid.js';
 export * from './platform/motion.js';
 export { dragScroll } from './platform/dragscroll.js';
 export { anchored, topLayer, type AnchorOptions } from './platform/anchored.js';
