@@ -29,6 +29,9 @@ pub struct Principal {
     pub username: String,
     pub display_name: Option<String>,
     pub email: Option<String>,
+    /// Language of the account at the identity provider (`locale` claim), e.g. `de` or `de-DE`.
+    #[serde(default)]
+    pub locale: Option<String>,
     pub groups: Vec<String>,
     /// Application roles derived from `groups` via `auth.roles`.
     pub roles: BTreeSet<String>,
@@ -53,6 +56,7 @@ impl Principal {
             username: username.into(),
             display_name: None,
             email: None,
+            locale: None,
             groups,
             roles,
             permissions: BTreeSet::new(),

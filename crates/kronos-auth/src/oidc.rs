@@ -453,6 +453,10 @@ impl Oidc {
             role_map,
         );
         principal.email = email;
+        principal.locale = claims
+            .locale()
+            .map(|l| l.as_ref().to_string())
+            .filter(|l| !l.is_empty());
         principal.display_name = claims
             .name()
             .and_then(|n| n.get(None))
