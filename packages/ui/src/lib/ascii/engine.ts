@@ -26,7 +26,12 @@ export interface AsciiStyle {
   /** One line on what the approach is. */
   idea: string;
   init?: (cols: number, rows: number, rnd: () => number) => unknown;
-  frame: (put: Put, cols: number, rows: number, t: number, state: any, rnd: () => number, ptr: Pointer) => void;
+  frame: (put: Put, cols: number, rows: number, t: number, state: any, rnd: () => number, ptr: Pointer, top: number) => void;
+  /**
+   * Computes every cell from its place, so it goes on forever: `top` is the row of the page the first row stands for.
+   * The others keep to their grid and are repeated down a long page.
+   */
+  endless?: boolean;
   /** Reacts to the pointer. */
   interactive?: boolean;
 }
@@ -107,15 +112,16 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'grain',
     name: 'Braille fine grain',
     idea: 'Braille cells give 2×4 sub-pixels per character: a soft, high-resolution grain.',
-    frame(put, cols, rows, t) {
+    endless: true,
+    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
       const bits = [[0x1, 0x8], [0x2, 0x10], [0x4, 0x20], [0x40, 0x80]];
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           let m = 0;
           for (let j = 0; j < 4; j++)
             for (let i = 0; i < 2; i++) {
-              const v = fbm((x * 2 + i) * 0.035 + t * 0.05, (y * 4 + j) * 0.035 - t * 0.03);
-              if (v > 0.52 + hash(x * 2 + i, y * 4 + j) * 0.12) m |= bits[j]![i]!;
+              const v = fbm((x * 2 + i) * 0.035 + t * 0.05, ((y + top) * 4 + j) * 0.035 - t * 0.03);
+              if (v > 0.52 + hash(x * 2 + i, (y + top) * 4 + j) * 0.12) m |= bits[j]![i]!;
             }
           if (m) put(x, y, String.fromCharCode(0x2800 + m), 0.6);
         }
@@ -125,18 +131,19 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'hexdump',
     name: 'Hex dump, scanned',
     idea: 'Memory dump blocks across the page, scrolling slowly. Bytes change and glow briefly; a diagonal band reads them.',
-    frame(put, cols, rows, t) {
+    endless: true,
+    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
       const HEXD = '0123456789abcdef';
       const scroll = t * 0.9;
       const off = Math.floor(scroll);
       const BLOCK = 78;
       for (let y = 0; y < rows; y++) {
-        const line = y + off;
+        const line = y + top + off;
         for (let bx = 0; bx * BLOCK < cols; bx++) {
           const x0 = bx * BLOCK + 2;
           const base = (bx * 0x4000 + line * 16) >>> 0;
           const addr = base.toString(16).padStart(6, '0');
-          const band = (x: number) => 0.35 + 0.65 * Math.max(0, Math.sin((x * 0.5 + y - t * 14) * 0.05)) ** 6;
+          const band = (x: number) => 0.35 + 0.65 * Math.max(0, Math.sin((x * 0.5 + y + top - t * 14) * 0.05)) ** 6;
           for (let i = 0; i < 6; i++) put(x0 + i, y, addr[i]!, 0.22 * band(x0 + i));
           for (let b = 0; b < 16; b++) {
             const x = x0 + 8 + b * 3 + (b >= 8 ? 1 : 0);
@@ -161,13 +168,14 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'contours',
     name: 'Braille contours',
     idea: 'Height lines drawn with braille sub-pixels: a contour map at four times the resolution.',
-    frame(put, cols, rows, t) {
+    endless: true,
+    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           let m = 0;
           for (let j = 0; j < 4; j++)
             for (let i = 0; i < 2; i++) {
-              const h = fbm((x * 2 + i) * 0.022 + t * 0.02, (y * 4 + j) * 0.022 - t * 0.015) * 10;
+              const h = fbm((x * 2 + i) * 0.022 + t * 0.02, ((y + top) * 4 + j) * 0.022 - t * 0.015) * 10;
               if (h - Math.floor(h) < 0.1) m |= BITS[j]![i]!;
             }
           if (m) put(x, y, braille(m), 0.7);
@@ -219,14 +227,15 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'mist',
     name: 'Mist',
     idea: 'Thin banks of single braille dots that drift by. The quietest of all, for behind pictures and text.',
-    frame(put, cols, rows, t) {
+    endless: true,
+    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
-          const bank = fbm(x * 0.018 + t * 0.03, y * 0.055 - t * 0.008);
+          const bank = fbm(x * 0.018 + t * 0.03, (y + top) * 0.055 - t * 0.008);
           const thick = Math.max(0, bank - 0.5) * 2.4;
           if (thick <= 0) continue;
           let m = 0;
-          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (hash(x * 2 + i, y * 4 + j) < thick * 0.42) m |= BITS[j]![i]!;
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (hash(x * 2 + i, (y + top) * 4 + j) < thick * 0.42) m |= BITS[j]![i]!;
           if (m) put(x, y, braille(m), Math.min(1, 0.25 + thick * 1.5));
         }
     }
