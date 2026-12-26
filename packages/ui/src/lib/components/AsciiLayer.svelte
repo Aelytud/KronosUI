@@ -20,7 +20,7 @@
     speed?: number;
     /** Follow the pointer (smoothed) and pass it to the style; clicks become pings. */
     interactive?: boolean;
-    /** Behind a page that scrolls: the drawing scrolls along with it, one to one. */
+    /** Behind a page that scrolls: the drawing glides up with it, slower than the page. */
     drift?: boolean;
     class?: string;
   }
@@ -42,54 +42,44 @@
     let visible = true;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     /*
-     * With `drift` the drawing is part of the page: it scrolls along one to one. The browser moves the canvas
-     * itself (a scroll timeline), in step with the text; a script would always be a frame or more behind. The
-     * canvas reaches past both edges and is moved on, and drawn again, before the end of it comes into view.
-     * Browsers without scroll timelines keep the drawing in place.
+     * With `drift` the drawing glides up as the page scrolls, slower than the page. The browser moves the canvas
+     * itself (a scroll timeline) and nothing is drawn meanwhile: a script that follows the page, or a drawing in
+     * the middle of it, makes the scrolling stutter. Browsers without scroll timelines keep it in place.
      */
-    const moves = drift && !still && 'ScrollTimeline' in window;
-    const FAR = 1_000_000;
-    let margin = 0;
-    /** Row of the page the first row of the canvas stands for. */
-    let top = 0;
+    const glides = drift && !still && 'ScrollTimeline' in window;
+    const PACE = 0.3;
+    /** Drawn below the edge, to be scrolled into view. */
+    let reserve = 0;
     let scroller: Element | null = null;
     let ride: Animation | null = null;
     let scrolledAt = -1e9;
-    const scrolled = (): number => (scroller?.isConnected ? Math.max(0, scroller.scrollTop) : 0);
-
-    /** Puts the canvas where the page is; true if it has to be drawn again. */
-    function place(force = false): boolean {
-      if (!moves) return false;
-      const y = scrolled();
-      const above = y - top * ch;
-      const below = rows * ch - host.clientHeight - above;
-      if (!force && (above > margin / 2 || top === 0) && above >= 0 && below > margin / 2) return false;
-      top = Math.max(0, Math.floor((y - margin) / ch));
-      const frames = [{ transform: `translateY(${top * ch}px)` }, { transform: `translateY(${top * ch - FAR}px)` }];
-      if (ride) (ride.effect as KeyframeEffect).setKeyframes(frames);
-      else if (scroller) {
-        const Timeline = (window as unknown as { ScrollTimeline: new (o: { source: Element; axis: string }) => AnimationTimeline }).ScrollTimeline;
-        ride = canvas.animate(frames, { fill: 'both', timeline: new Timeline({ source: scroller, axis: 'y' }), rangeStart: '0px', rangeEnd: `${FAR}px` } as KeyframeAnimationOptions);
-      }
-      return true;
-    }
-    function follow(el: Element | null): void {
-      if (el === scroller) return;
+    /** How far the drawing has gone: it gets slower and never reaches its end, however long the page is. */
+    const gone = (y: number): number => (reserve ? reserve * (1 - Math.exp((-Math.max(0, y) * PACE) / reserve)) : 0);
+    const offset = (): number => (ride && scroller?.isConnected ? gone(scroller.scrollTop) : 0);
+    function glide(): void {
       ride?.cancel();
       ride = null;
+      if (!glides || !scroller || !reserve) return;
+      // In px of the page, so it does not jump when the page grows.
+      const far = (reserve / PACE) * 6;
+      const steps = 48;
+      const frames = Array.from({ length: steps + 1 }, (_, i) => ({ transform: `translateY(${-gone((far * i) / steps)}px)` }));
+      const Timeline = (window as unknown as { ScrollTimeline: new (o: { source: Element; axis: string }) => AnimationTimeline }).ScrollTimeline;
+      ride = canvas.animate(frames, { fill: 'both', timeline: new Timeline({ source: scroller, axis: 'y' }), rangeStart: '0px', rangeEnd: `${far}px` } as KeyframeAnimationOptions);
+    }
+    function follow(el: Element): void {
+      if (el === scroller) return;
       scroller = el;
-      place(true);
-      draw();
+      glide();
     }
     /** The page itself, not a list or a drawer on it. */
     const isPage = (el: Element): boolean =>
       el === document.scrollingElement || (el.clientHeight >= host.clientHeight * 0.6 && el.clientWidth >= host.clientWidth * 0.6 && !el.closest('dialog, [role=dialog]'));
     function onScroll(e: Event): void {
-      const el = e.target === document ? document.scrollingElement : (e.target as Element);
-      if (!el || !isPage(el)) return;
       scrolledAt = performance.now();
-      if (el !== scroller) follow(el);
-      else if (place()) draw();
+      if (!glides) return;
+      const el = e.target === document ? document.scrollingElement : (e.target as Element);
+      if (el && el !== scroller && isPage(el)) follow(el);
     }
     /** Finds what scrolls before it does, or the first step would be a jump. */
     function onReach(e: Event): void {
@@ -108,27 +98,25 @@
      * velocity is smoothed too. Styles never see a jump.
      */
     const ptr: Pointer = { x: 0, y: 0, vx: 0, vy: 0, on: 0, pings: [] };
-    let target = { x: 0, y: 0, inside: false, moved: -1e9 }; // y from the edge of the layer, the page may scroll below it
+    let target = { x: 0, y: 0, inside: false, moved: -1e9 };
     let snapped = false;
     function local(e: PointerEvent): { x: number; y: number; inside: boolean } {
       const r = host.getBoundingClientRect();
-      const x = (e.clientX - r.left) / cw, y = (e.clientY - r.top) / ch;
+      const x = (e.clientX - r.left) / cw, y = (e.clientY - r.top + offset()) / ch;
       return { x, y, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom };
     }
-    /** Rows the page is scrolled by. */
-    const shift = (): number => (moves ? scrolled() / ch : 0);
     function onMove(e: PointerEvent): void {
       const l = local(e);
       target = { ...l, moved: performance.now() };
       if (!snapped && l.inside) {
         ptr.x = l.x;
-        ptr.y = l.y + shift();
+        ptr.y = l.y;
         snapped = true;
       }
     }
     function onDown(e: PointerEvent): void {
       const l = local(e);
-      if (l.inside) ptr.pings.push({ x: l.x, y: l.y + shift(), t });
+      if (l.inside) ptr.pings.push({ x: l.x, y: l.y, t });
     }
     function onLeave(): void {
       target.inside = false;
@@ -137,7 +125,7 @@
       const k = 1 - Math.exp(-dt * 9);
       const px = ptr.x, py = ptr.y;
       ptr.x += (target.x - ptr.x) * k;
-      ptr.y += (target.y + shift() - ptr.y) * k;
+      ptr.y += (target.y - ptr.y) * k;
       const kv = 1 - Math.exp(-dt * 6);
       ptr.vx += ((ptr.x - px) / Math.max(dt, 1e-3) - ptr.vx) * kv;
       ptr.vy += ((ptr.y - py) / Math.max(dt, 1e-3) - ptr.vy) * kv;
@@ -149,8 +137,8 @@
     function resize(): void {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       // The size in the layout: inside a scaled preview the one on the screen is smaller.
-      margin = moves ? Math.max(320, Math.round(host.clientHeight * 0.4)) : 0;
-      const r = { width: host.clientWidth, height: host.clientHeight + 2 * margin };
+      reserve = glides ? Math.round(host.clientHeight * 0.5) : 0;
+      const r = { width: host.clientWidth, height: host.clientHeight + reserve };
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       cw = ctx.measureText('M').width;
       ch = Math.round(cell * 1.18);
@@ -162,7 +150,7 @@
       canvas.style.height = `${r.height}px`;
       seed = 7;
       state = style.init?.(cols, rows, rnd);
-      place(true);
+      glide();
     }
 
     function draw(): void {
@@ -171,13 +159,8 @@
       ctx.font = `${cell}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
       ctx.textBaseline = 'top';
       ctx.fillStyle = getComputedStyle(host).color; // follows the theme and a changed ink
-      const repeats = moves && !style.endless;
-      const wrap = (y: number): number => (((y - top) % rows) + rows) % rows;
-      const turn = repeats ? Math.floor(ptr.y / rows) * rows : style.endless ? top : 0;
-      const at: Pointer = turn ? { ...ptr, y: ptr.y - turn, pings: ptr.pings.map((p) => ({ ...p, y: p.y - turn })) } : ptr;
       style.frame(
         (x, y, c, a = 1) => {
-          if (repeats) y = wrap(y);
           if (c === ' ' || x < 0 || y < 0 || x >= cols || y >= rows) return;
           ctx.globalAlpha = Math.max(0, Math.min(1, a)) * strength;
           ctx.fillText(c, x * cw, y * ch);
@@ -187,17 +170,15 @@
         t,
         state,
         rnd,
-        at,
-        top
+        ptr
       );
       ctx.globalAlpha = 1;
     }
 
     function loop(now: number): void {
       raf = requestAnimationFrame(loop);
-      // While the page scrolls the browser gets all the time there is.
-      if (!visible || now - last < (interactive ? 33 : 66) || now - scrolledAt < 140) return;
-      if (moves && scroller && !scroller.isConnected) follow(null);
+      // While anything scrolls the browser gets all the time there is.
+      if (!visible || now - last < (interactive ? 33 : 66) || now - scrolledAt < 200) return;
       const dt = last ? Math.min(0.2, (now - last) / 1000) : 0.066;
       last = now;
       t += dt * (speed ?? (variant === 'contours' ? 0.78 : 1));
@@ -217,11 +198,8 @@
     });
     ro.observe(host);
     const REACH = ['pointerover', 'wheel', 'touchstart', 'keydown'];
-    if (moves) {
-      if (document.scrollingElement && document.scrollingElement.scrollHeight > document.scrollingElement.clientHeight + 1) follow(document.scrollingElement);
-      window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-      for (const name of REACH) window.addEventListener(name, onReach, { capture: true, passive: true });
-    }
+    if (!still) window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    if (glides) for (const name of REACH) window.addEventListener(name, onReach, { capture: true, passive: true });
     if (interactive && !still) {
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerdown', onDown, { passive: true });

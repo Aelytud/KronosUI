@@ -26,26 +26,33 @@ export interface AsciiStyle {
   /** One line on what the approach is. */
   idea: string;
   init?: (cols: number, rows: number, rnd: () => number) => unknown;
-  frame: (put: Put, cols: number, rows: number, t: number, state: any, rnd: () => number, ptr: Pointer, top: number) => void;
-  /**
-   * Computes every cell from its place, so it goes on forever: `top` is the row of the page the first row stands for.
-   * The others keep to their grid and are repeated down a long page.
-   */
-  endless?: boolean;
+  frame: (put: Put, cols: number, rows: number, t: number, state: any, rnd: () => number, ptr: Pointer) => void;
   /** Reacts to the pointer. */
   interactive?: boolean;
 }
 
-/** Cheap smooth 2D value noise. */
 export function hash(x: number, y: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
+/** `hash` of whole numbers from a table that repeats after 512: a frame asks for hundreds of thousands. */
+const SIDE = 512;
+let table: Float32Array | null = null;
+function lattice(): Float32Array {
+  if (table) return table;
+  table = new Float32Array(SIDE * SIDE);
+  for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) table[y * SIDE + x] = hash(x, y);
+  return table;
+}
+const speck = (x: number, y: number): number => lattice()[(y & (SIDE - 1)) * SIDE + (x & (SIDE - 1))]!;
+/** Cheap smooth 2D value noise. */
 export function noise(x: number, y: number): number {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  const g = lattice(), M = SIDE - 1;
+  const r0 = (yi & M) * SIDE, r1 = ((yi + 1) & M) * SIDE, x0 = xi & M, x1 = (xi + 1) & M;
+  const a = g[r0 + x0]!, b = g[r0 + x1]!, c = g[r1 + x0]!, d = g[r1 + x1]!;
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function fbm(x: number, y: number): number {
@@ -112,16 +119,15 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'grain',
     name: 'Braille fine grain',
     idea: 'Braille cells give 2×4 sub-pixels per character: a soft, high-resolution grain.',
-    endless: true,
-    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
+    frame(put, cols, rows, t) {
       const bits = [[0x1, 0x8], [0x2, 0x10], [0x4, 0x20], [0x40, 0x80]];
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           let m = 0;
           for (let j = 0; j < 4; j++)
             for (let i = 0; i < 2; i++) {
-              const v = fbm((x * 2 + i) * 0.035 + t * 0.05, ((y + top) * 4 + j) * 0.035 - t * 0.03);
-              if (v > 0.52 + hash(x * 2 + i, (y + top) * 4 + j) * 0.12) m |= bits[j]![i]!;
+              const v = fbm((x * 2 + i) * 0.035 + t * 0.05, (y * 4 + j) * 0.035 - t * 0.03);
+              if (v > 0.52 + speck(x * 2 + i, y * 4 + j) * 0.12) m |= bits[j]![i]!;
             }
           if (m) put(x, y, String.fromCharCode(0x2800 + m), 0.6);
         }
@@ -131,19 +137,18 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'hexdump',
     name: 'Hex dump, scanned',
     idea: 'Memory dump blocks across the page, scrolling slowly. Bytes change and glow briefly; a diagonal band reads them.',
-    endless: true,
-    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
+    frame(put, cols, rows, t) {
       const HEXD = '0123456789abcdef';
       const scroll = t * 0.9;
       const off = Math.floor(scroll);
       const BLOCK = 78;
       for (let y = 0; y < rows; y++) {
-        const line = y + top + off;
+        const line = y + off;
         for (let bx = 0; bx * BLOCK < cols; bx++) {
           const x0 = bx * BLOCK + 2;
           const base = (bx * 0x4000 + line * 16) >>> 0;
           const addr = base.toString(16).padStart(6, '0');
-          const band = (x: number) => 0.35 + 0.65 * Math.max(0, Math.sin((x * 0.5 + y + top - t * 14) * 0.05)) ** 6;
+          const band = (x: number) => 0.35 + 0.65 * Math.max(0, Math.sin((x * 0.5 + y - t * 14) * 0.05)) ** 6;
           for (let i = 0; i < 6; i++) put(x0 + i, y, addr[i]!, 0.22 * band(x0 + i));
           for (let b = 0; b < 16; b++) {
             const x = x0 + 8 + b * 3 + (b >= 8 ? 1 : 0);
@@ -168,14 +173,13 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'contours',
     name: 'Braille contours',
     idea: 'Height lines drawn with braille sub-pixels: a contour map at four times the resolution.',
-    endless: true,
-    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
+    frame(put, cols, rows, t) {
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           let m = 0;
           for (let j = 0; j < 4; j++)
             for (let i = 0; i < 2; i++) {
-              const h = fbm((x * 2 + i) * 0.022 + t * 0.02, ((y + top) * 4 + j) * 0.022 - t * 0.015) * 10;
+              const h = fbm((x * 2 + i) * 0.022 + t * 0.02, (y * 4 + j) * 0.022 - t * 0.015) * 10;
               if (h - Math.floor(h) < 0.1) m |= BITS[j]![i]!;
             }
           if (m) put(x, y, braille(m), 0.7);
@@ -227,15 +231,14 @@ export const ASCII_STYLES: (AsciiStyle & { id: AsciiStyleId })[] = [
     id: 'mist',
     name: 'Mist',
     idea: 'Thin banks of single braille dots that drift by. The quietest of all, for behind pictures and text.',
-    endless: true,
-    frame(put, cols, rows, t, _state, _rnd, _ptr, top) {
+    frame(put, cols, rows, t) {
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
-          const bank = fbm(x * 0.018 + t * 0.03, (y + top) * 0.055 - t * 0.008);
+          const bank = fbm(x * 0.018 + t * 0.03, y * 0.055 - t * 0.008);
           const thick = Math.max(0, bank - 0.5) * 2.4;
           if (thick <= 0) continue;
           let m = 0;
-          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (hash(x * 2 + i, (y + top) * 4 + j) < thick * 0.42) m |= BITS[j]![i]!;
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (speck(x * 2 + i, y * 4 + j) < thick * 0.42) m |= BITS[j]![i]!;
           if (m) put(x, y, braille(m), Math.min(1, 0.25 + thick * 1.5));
         }
     }
