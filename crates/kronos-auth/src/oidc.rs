@@ -626,7 +626,8 @@ pub(crate) fn sanitize_return_to(raw: Option<&str>) -> String {
             if p.starts_with('/')
                 && !p.starts_with("//")
                 && !p.starts_with("/\\")
-                && !p.contains(['\r', '\n']) =>
+                // Browsers drop tabs and line breaks: "/\t/host" would become "//host".
+                && !p.contains(|c: char| c.is_control()) =>
         {
             p.to_string()
         }
@@ -644,6 +645,8 @@ mod tests {
         assert_eq!(sanitize_return_to(Some("//evil.test")), "/");
         assert_eq!(sanitize_return_to(Some("/\\evil.test")), "/");
         assert_eq!(sanitize_return_to(Some("https://evil.test")), "/");
+        assert_eq!(sanitize_return_to(Some("/\t/evil.test")), "/");
+        assert_eq!(sanitize_return_to(Some("/\n/evil.test")), "/");
         assert_eq!(sanitize_return_to(None), "/");
     }
 

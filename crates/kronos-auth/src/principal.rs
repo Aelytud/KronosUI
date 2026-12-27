@@ -39,6 +39,10 @@ pub struct Principal {
     #[serde(default)]
     pub permissions: BTreeSet<String>,
     pub method: AuthMethod,
+    /// What an API token is limited to; `permissions` already respects it. For applications that
+    /// also grant rights elsewhere, e.g. on a single item.
+    #[serde(skip)]
+    pub token_scopes: Option<BTreeSet<String>>,
 }
 
 impl Principal {
@@ -61,6 +65,7 @@ impl Principal {
             roles,
             permissions: BTreeSet::new(),
             method,
+            token_scopes: None,
         }
     }
 

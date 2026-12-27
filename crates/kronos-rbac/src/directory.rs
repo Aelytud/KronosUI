@@ -4,11 +4,12 @@
 //! The application signs in as itself (client credentials grant of its OIDC client) and reads one
 //! userinfo claim: `{ "users": [{ uid, username, name, email, groups, access }], "groups": [name] }`.
 
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
-use kronos_auth::OidcConfig;
+use chrono::Utc;
+use kronos_auth::{OidcConfig, Principal, Standing};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,6 +19,8 @@ use tracing::warn;
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Several parts of a page ask at the same time; they share one answer.
 const FRESH: Duration = Duration::from_secs(10);
+/// How often the directory is read again while people use the application.
+const RECHECK: Duration = Duration::from_secs(60);
 
 /// Where the directory comes from. Off by default: it needs a scope mapping at the provider.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
@@ -62,10 +65,19 @@ pub struct DirectoryData {
     pub groups: Vec<String>,
 }
 
+/// The last answer, for checks that must not wait for the provider.
+#[derive(Default)]
+struct Known {
+    /// Unix seconds when it was asked for, and the answer.
+    answer: Option<(i64, Arc<DirectoryData>)>,
+    tried: Option<Instant>,
+}
+
 struct Inner {
     config: DirectoryConfig,
     oidc: OidcConfig,
     last: Mutex<Option<(Instant, Arc<DirectoryData>)>>,
+    known: RwLock<Known>,
 }
 
 /// Reads the directory on demand and keeps the last answer.
@@ -90,6 +102,7 @@ impl Directory {
                 config: config.clone(),
                 oidc: oidc.clone(),
                 last: Mutex::new(None),
+                known: RwLock::default(),
             }),
         })
     }
@@ -103,9 +116,15 @@ impl Directory {
         {
             return Some(data.clone());
         }
+        let asked = Utc::now().timestamp();
         match self.fetch().await {
             Ok(data) => {
                 let data = Arc::new(data);
+                self.inner
+                    .known
+                    .write()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .answer = Some((asked, data.clone()));
                 *last = Some((Instant::now(), data.clone()));
                 Some(data)
             }
@@ -116,11 +135,47 @@ impl Directory {
         }
     }
 
+    /// Whether someone may still use the application, and with which groups. Answers from the
+    /// last directory and never waits; a new one is fetched beside it every [`RECHECK`].
+    pub fn standing(&self, principal: &Principal, signed_in_at: Option<i64>) -> Standing {
+        let due = |known: &Known| known.tried.is_none_or(|at| at.elapsed() >= RECHECK);
+        let (answer, stale) = {
+            let known = self
+                .inner
+                .known
+                .read()
+                .unwrap_or_else(PoisonError::into_inner);
+            (known.answer.clone(), due(&known))
+        };
+        if stale {
+            let mut known = self
+                .inner
+                .known
+                .write()
+                .unwrap_or_else(PoisonError::into_inner);
+            if due(&known) {
+                known.tried = Some(Instant::now());
+                let directory = self.clone();
+                tokio::spawn(async move { directory.get().await });
+            }
+        }
+        match answer {
+            // A sign-in knows better than an answer from before it.
+            Some((asked, data)) if signed_in_at.is_none_or(|at| asked > at) => {
+                standing(&data, principal)
+            }
+            _ => Standing::Unknown,
+        }
+    }
+
     async fn fetch(&self) -> anyhow::Result<DirectoryData> {
         let Inner { config, oidc, .. } = &*self.inner;
         let issuer = oidc.issuer_url.as_ref().context("no OIDC issuer")?;
         let secret = oidc.client_secret.as_deref().context("no client secret")?;
-        let http = reqwest::Client::builder().timeout(TIMEOUT).build()?;
+        let http = reqwest::Client::builder()
+            .timeout(TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
+            .build()?;
 
         let discovery: Value = http
             .get(format!(
@@ -168,6 +223,24 @@ impl Directory {
     }
 }
 
+fn standing(data: &DirectoryData, principal: &Principal) -> Standing {
+    if let Some(user) = data.users.iter().find(|u| u.uid == principal.subject) {
+        return if user.access {
+            Standing::Member {
+                groups: user.groups.clone(),
+            }
+        } else {
+            Standing::Gone
+        };
+    }
+    // An empty list, or the name under another uid, points to a different setup of the provider
+    // and not to someone who left: nobody is locked out over that.
+    if data.users.is_empty() || data.users.iter().any(|u| u.username == principal.username) {
+        return Standing::Unknown;
+    }
+    Standing::Gone
+}
+
 fn parse(info: &Value, claim: &str) -> anyhow::Result<DirectoryData> {
     let raw = info
         .get(claim)
@@ -209,6 +282,64 @@ mod tests {
     fn a_missing_or_wrong_claim_is_an_error() {
         assert!(parse(&json!({ "sub": "x" }), "directory").is_err());
         assert!(parse(&json!({ "directory": ["x"] }), "directory").is_err());
+    }
+
+    fn person(uid: &str, username: &str) -> Principal {
+        Principal::new(
+            uid,
+            username,
+            vec!["old".to_string()],
+            kronos_auth::AuthMethod::Oidc,
+            &std::collections::BTreeMap::new(),
+        )
+    }
+
+    #[test]
+    fn tells_who_left_and_never_locks_out_by_mistake() {
+        let data = parse(
+            &json!({ "directory": { "groups": [], "users": [
+                { "uid": "1", "username": "alex", "groups": ["family"], "access": true },
+                { "uid": "2", "username": "sam", "groups": ["family"], "access": false }
+            ]}}),
+            "directory",
+        )
+        .unwrap();
+        let groups = vec!["family".to_string()];
+        assert_eq!(
+            standing(&data, &person("1", "alex")),
+            Standing::Member { groups }
+        );
+        assert_eq!(standing(&data, &person("2", "sam")), Standing::Gone);
+        assert_eq!(standing(&data, &person("3", "kim")), Standing::Gone);
+        assert_eq!(standing(&data, &person("other", "alex")), Standing::Unknown);
+        assert_eq!(
+            standing(&DirectoryData::default(), &person("1", "alex")),
+            Standing::Unknown
+        );
+    }
+
+    #[tokio::test]
+    async fn an_answer_from_before_the_sign_in_does_not_count() {
+        let on = DirectoryConfig {
+            enabled: true,
+            ..Default::default()
+        };
+        let directory = Directory::new(&on, &OidcConfig::default()).unwrap();
+        let kim = person("3", "kim");
+        assert_eq!(directory.standing(&kim, None), Standing::Unknown);
+        let users = vec![DirectoryUser {
+            uid: "1".into(),
+            username: "alex".into(),
+            ..Default::default()
+        }];
+        let data = DirectoryData {
+            users,
+            groups: Vec::new(),
+        };
+        directory.inner.known.write().unwrap().answer = Some((1000, Arc::new(data)));
+        assert_eq!(directory.standing(&kim, Some(1000)), Standing::Unknown);
+        assert_eq!(directory.standing(&kim, Some(999)), Standing::Gone);
+        assert_eq!(directory.standing(&kim, None), Standing::Gone);
     }
 
     #[test]

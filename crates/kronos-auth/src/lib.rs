@@ -59,9 +59,27 @@ use crate::oidc::Oidc;
 #[derive(Debug, Clone)]
 pub struct OidcAccessToken(pub String);
 
+/// What the identity provider says about a person now, after the sign-in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Standing {
+    /// Nothing newer than the sign-in is known; what the session or token says counts.
+    Unknown,
+    /// Deactivated, deleted, or without access to this application.
+    Gone,
+    Member {
+        groups: Vec<String>,
+    },
+}
+
 /// Resolves application-defined fine-grained permissions for an authenticated [`Principal`].
 #[async_trait::async_trait]
 pub trait PermissionResolver: Send + Sync {
+    /// Asked for sessions and API tokens, which carry the groups of the day they were made.
+    /// `signed_in_at` (unix seconds) is the sign-in of a session.
+    async fn standing(&self, _principal: &Principal, _signed_in_at: Option<i64>) -> Standing {
+        Standing::Unknown
+    }
+
     async fn resolve_permissions(&self, principal: &Principal) -> anyhow::Result<BTreeSet<String>>;
 }
 
@@ -223,13 +241,14 @@ impl Auth {
     ) -> Result<Option<Principal>, ApiError> {
         let jar = CookieJar::from_headers(headers);
         let mut discard = None;
-        let Some((mut principal, _, token_scopes)) =
-            resolve(self, headers, peer, &jar, &mut discard).await?
-        else {
+        let Some(mut found) = resolve(self, headers, peer, &jar, &mut discard).await? else {
             return Ok(None);
         };
-        apply_permissions(self, &mut principal, token_scopes).await?;
-        Ok(Some(principal))
+        if !still_welcome(self, &mut found).await {
+            return Ok(None);
+        }
+        apply_permissions(self, &mut found.principal, found.scopes).await?;
+        Ok(Some(found.principal))
     }
 
     /// Whether `name` is a cookie owned by kronos-auth (session chunks, OIDC transaction).
@@ -292,14 +311,18 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
         .map(|ci| ci.0.ip());
     let resolved = resolve(&auth, req.headers(), peer, &jar, &mut jar_out).await;
     match resolved {
-        Ok(Some((mut principal, access_token, token_scopes))) => {
-            if let Err(err) = apply_permissions(&auth, &mut principal, token_scopes).await {
-                return err.into_response();
+        Ok(Some(mut found)) => {
+            // Someone who lost access counts as signed out, so the sign-in page still works.
+            if still_welcome(&auth, &mut found).await {
+                if let Err(err) = apply_permissions(&auth, &mut found.principal, found.scopes).await
+                {
+                    return err.into_response();
+                }
+                if let Some(token) = found.access_token {
+                    req.extensions_mut().insert(OidcAccessToken(token));
+                }
+                req.extensions_mut().insert(found.principal);
             }
-            if let Some(token) = access_token {
-                req.extensions_mut().insert(OidcAccessToken(token));
-            }
-            req.extensions_mut().insert(principal);
         }
         Ok(None) => {}
         Err(err) => return err.into_response(),
@@ -309,6 +332,52 @@ async fn authenticate(State(auth): State<Auth>, mut req: Request, next: Next) ->
     match jar_out {
         Some(jar) => (jar, resp).into_response(),
         None => resp,
+    }
+}
+
+/// Who a request comes from, before permissions are resolved.
+struct Resolved {
+    principal: Principal,
+    access_token: Option<String>,
+    /// Limits of an API token.
+    scopes: Option<Vec<String>>,
+    /// Sign-in of a session, unix seconds.
+    signed_in_at: Option<i64>,
+}
+
+impl Resolved {
+    fn new(principal: Principal) -> Self {
+        Self {
+            principal,
+            access_token: None,
+            scopes: None,
+            signed_in_at: None,
+        }
+    }
+}
+
+/// Brings the groups of a session or API token up to date; `false` when the person lost access.
+async fn still_welcome(auth: &Auth, found: &mut Resolved) -> bool {
+    let principal = &mut found.principal;
+    let Some(resolver) = &auth.inner.permission_resolver else {
+        return true;
+    };
+    if !matches!(principal.method, AuthMethod::Oidc | AuthMethod::ApiToken) {
+        return true;
+    }
+    match resolver.standing(principal, found.signed_in_at).await {
+        Standing::Unknown => true,
+        Standing::Gone => {
+            tracing::info!(username = %principal.username, "access has ended at the identity provider");
+            false
+        }
+        Standing::Member { groups } => {
+            if groups != principal.groups {
+                principal.roles = roles_for(&groups, auth.role_map());
+                principal.groups = groups;
+            }
+            true
+        }
     }
 }
 
@@ -327,13 +396,14 @@ async fn apply_permissions(
     if let Some(allowed) = token_scopes {
         let allowed_set: BTreeSet<String> = allowed.into_iter().collect();
         if principal.permissions.contains("*") {
-            principal.permissions = allowed_set;
+            principal.permissions.clone_from(&allowed_set);
         } else {
             principal.permissions.retain(|p| allowed_set.contains(p));
         }
         if !principal.has_permission("*") && !principal.has_permission("rbac.manage") {
             principal.roles.remove("admin");
         }
+        principal.token_scopes = Some(allowed_set);
     } else if principal.has_permission("*") || principal.has_permission("rbac.manage") {
         principal.roles.insert("admin".to_string());
     }
@@ -346,7 +416,7 @@ async fn resolve(
     peer: Option<IpAddr>,
     jar: &CookieJar,
     jar_out: &mut Option<CookieJar>,
-) -> Result<Option<(Principal, Option<String>, Option<Vec<String>>)>, ApiError> {
+) -> Result<Option<Resolved>, ApiError> {
     let inner = &auth.inner;
 
     // 1. Session cookie (oidc / local)
@@ -379,7 +449,11 @@ async fn resolve(
                             *jar_out = Some(j);
                         }
                     }
-                    return Ok(Some((session.principal, token, None)));
+                    return Ok(Some(Resolved {
+                        access_token: token,
+                        signed_in_at: Some(session.issued_at),
+                        ..Resolved::new(session.principal)
+                    }));
                 }
                 Err(err) => {
                     tracing::info!(error = %err, "OIDC token refresh failed; ending session");
@@ -395,8 +469,11 @@ async fn resolve(
                 Err(err) => tracing::warn!(error = %err, "failed to renew session cookie"),
             }
         }
-        let token = session.tokens.map(|t| t.access_token);
-        return Ok(Some((session.principal, token, None)));
+        return Ok(Some(Resolved {
+            access_token: session.tokens.map(|t| t.access_token),
+            signed_in_at: Some(session.issued_at),
+            ..Resolved::new(session.principal)
+        }));
     }
 
     // 2. API token
@@ -419,17 +496,20 @@ async fn resolve(
             auth.role_map(),
         );
         principal.display_name = identity.display_name;
-        return Ok(Some((principal, None, identity.scopes)));
+        return Ok(Some(Resolved {
+            scopes: identity.scopes,
+            ..Resolved::new(principal)
+        }));
     }
 
     // 3. Forward auth (fail-closed: missing peer address = untrusted)
     if let Some(forward) = &inner.forward {
         let peer = peer.unwrap_or(IpAddr::from([0, 0, 0, 0]));
         if let Some(principal) = forward.authenticate(peer, headers, auth.role_map())? {
-            return Ok(Some((principal, None, None)));
+            return Ok(Some(Resolved::new(principal)));
         }
     }
 
     // 4. Dev
-    Ok(inner.dev.clone().map(|p| (p, None, None)))
+    Ok(inner.dev.clone().map(Resolved::new))
 }

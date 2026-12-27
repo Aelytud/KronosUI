@@ -303,9 +303,14 @@ struct OriginGuard {
 /// CSRF defence for cookie-authenticated requests (OWASP "verify origin"):
 /// state-changing requests carrying cookies must come from an allowed origin. Browsers always
 /// send `Origin` (or `Sec-Fetch-Site`) on such requests; non-browser clients are unaffected.
+/// Opening a WebSocket is a GET, but no CORS check protects it, so it counts as well.
 async fn origin_guard(State(guard): State<OriginGuard>, req: Request, next: Next) -> Response {
     let unsafe_method = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
-    if unsafe_method && req.headers().contains_key(header::COOKIE) {
+    let websocket = req
+        .headers()
+        .get(header::UPGRADE)
+        .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"websocket"));
+    if (unsafe_method || websocket) && req.headers().contains_key(header::COOKIE) {
         let headers = req.headers();
         let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
         let fetch_site = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok());
@@ -388,6 +393,25 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(no_cookie.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn origin_guard_covers_websockets_but_not_plain_reads() {
+        let app = test_app(Some("https://app.example.com"));
+        for (origin, upgrade, status) in [
+            ("https://app.example.com", true, StatusCode::OK),
+            ("https://other.example.com", true, StatusCode::FORBIDDEN),
+            ("https://other.example.com", false, StatusCode::OK),
+        ] {
+            let mut req = post_req(Some(origin), true);
+            *req.method_mut() = Method::GET;
+            if upgrade {
+                req.headers_mut()
+                    .insert(header::UPGRADE, HeaderValue::from_static("WebSocket"));
+            }
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), status, "{origin} {upgrade}");
+        }
     }
 
     #[tokio::test]

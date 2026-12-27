@@ -460,3 +460,68 @@ fn config_validation() {
     local_cfg().validate(&mut v, false);
     assert!(v.is_ok());
 }
+
+/// The directory says who may still use the app; tokens keep the groups of the day they were made.
+struct LeaverResolver;
+
+#[async_trait]
+impl kronos_auth::PermissionResolver for LeaverResolver {
+    async fn standing(&self, p: &Principal, _signed_in_at: Option<i64>) -> kronos_auth::Standing {
+        match p.username.as_str() {
+            "gone" => kronos_auth::Standing::Gone,
+            "demoted" => kronos_auth::Standing::Member {
+                groups: vec!["users".into()],
+            },
+            _ => kronos_auth::Standing::Unknown,
+        }
+    }
+
+    async fn resolve_permissions(
+        &self,
+        _: &Principal,
+    ) -> anyhow::Result<std::collections::BTreeSet<String>> {
+        Ok(std::collections::BTreeSet::new())
+    }
+}
+
+#[tokio::test]
+async fn tokens_lose_what_their_owner_lost() {
+    let names = ["gone", "demoted", "admin"];
+    let mut tokens = Vec::new();
+    let mut raw = Vec::new();
+    for name in names {
+        let (token, hash) = kronos_auth::generate_api_token();
+        raw.push(token);
+        tokens.push((
+            hash,
+            ApiTokenIdentity {
+                subject: format!("uid-{name}"),
+                username: name.into(),
+                display_name: None,
+                groups: vec!["admins".into()],
+                scopes: None,
+            },
+        ));
+    }
+    let mut cfg = local_cfg();
+    cfg.roles.insert("admin".into(), vec!["admins".into()]);
+    let server = server_cfg();
+    let auth = Auth::builder(cfg, &server)
+        .api_tokens(Arc::new(ScopedTokenVerifier { tokens }))
+        .permission_resolver(Arc::new(LeaverResolver))
+        .build()
+        .unwrap();
+    let router = Server::new(server).app(auth.install(api()));
+    for (token, status) in raw.iter().zip([
+        StatusCode::UNAUTHORIZED,
+        StatusCode::FORBIDDEN,
+        StatusCode::OK,
+    ]) {
+        let req = Request::get("/api/v1/admin")
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        let resp = router.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), status);
+    }
+}

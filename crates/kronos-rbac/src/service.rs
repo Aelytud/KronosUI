@@ -6,7 +6,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 use axum::http::StatusCode;
 use chrono::Utc;
-use kronos_auth::{PermissionResolver, Principal};
+use kronos_auth::{PermissionResolver, Principal, Standing};
 use kronos_http::ApiError;
 use tokio::sync::RwLock;
 use tracing::{info, warn};
@@ -320,6 +320,12 @@ impl RbacService {
 
 #[async_trait]
 impl PermissionResolver for RbacService {
+    async fn standing(&self, principal: &Principal, signed_in_at: Option<i64>) -> Standing {
+        self.directory().map_or(Standing::Unknown, |directory| {
+            directory.standing(principal, signed_in_at)
+        })
+    }
+
     async fn resolve_permissions(&self, principal: &Principal) -> Result<BTreeSet<String>> {
         let key = Self::cache_key(principal);
         {
