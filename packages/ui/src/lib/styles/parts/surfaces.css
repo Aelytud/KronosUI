@@ -608,8 +608,9 @@ button.u-log-src:hover { color: var(--ink); text-decoration: underline; text-und
 .u-term-line .is-i { font-style: italic; }
 .u-term-line .is-u { text-decoration: underline; text-underline-offset: 2px; }
 @keyframes u-term-in { from { opacity: 0; } }
-.u-term-jump { position: absolute; right: 16px; bottom: 56px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--term-fg); color: var(--term-bg); font: 500 12px var(--font-sans); cursor: pointer; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .7); animation: u-pop-in 200ms var(--ease-out); }
-.u-term-jump:hover { background: #fff; }
+.u-term-jump { position: absolute; right: 16px; bottom: 56px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--term-bg), #fff 11%); color: var(--term-fg); font: 500 12px var(--font-sans); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 8px 20px -8px rgb(0 0 0 / .7); animation: u-pop-in 200ms var(--ease-out); }
+.u-term-jump:hover { background: color-mix(in srgb, var(--term-bg), #fff 18%); }
+.u-term-jump:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .u-term:not(:has(.u-term-input)) .u-term-jump { bottom: 16px; }
 .u-term-input { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-top: 1px solid var(--term-line); background: rgb(255 255 255 / .025); cursor: text; }
 .u-term-input:focus-within { background: rgb(255 255 255 / .045); }
