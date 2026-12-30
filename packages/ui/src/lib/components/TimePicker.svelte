@@ -48,8 +48,9 @@
     void tick().then(() => {
       const on = col.querySelector<HTMLElement>('.is-on');
       if (!on) return;
-      const by = on.getBoundingClientRect().top - col.getBoundingClientRect().top;
-      col.scrollTop += by - (col.clientHeight - on.offsetHeight) / 2;
+      // Offsets, not rectangles: the panel is still growing into place.
+      const top = on.offsetTop - (col.firstElementChild as HTMLElement).offsetTop;
+      col.scrollTo({ top: top - (col.clientHeight - on.offsetHeight) / 2, behavior: 'instant' });
     });
   }
 
