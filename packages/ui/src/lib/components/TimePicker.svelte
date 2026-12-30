@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { anchored, focusTrigger } from '../platform/anchored.js';
   import Button from './Button.svelte';
   import Icon from './Icon.svelte';
@@ -32,13 +33,25 @@
     for (let m = 0; m < 60; m += Math.max(1, step)) {
       out.push(String(m).padStart(2, '0'));
     }
-    return out;
+    // A time saved with a finer step stays visible and can be picked again.
+    if (/^[0-5]\d$/.test(parts.m) && !out.includes(parts.m)) out.push(parts.m);
+    return out.sort();
   });
 
   const parts = $derived.by(() => {
     const [h, m] = value.split(':');
     return { h: h ?? '09', m: m ?? '00' };
   });
+
+  /** Opens the column at the chosen value. Waits until the panel is painted, before that nothing scrolls. */
+  function atChosen(col: HTMLElement): void {
+    void tick().then(() => {
+      const on = col.querySelector<HTMLElement>('.is-on');
+      if (!on) return;
+      const by = on.getBoundingClientRect().top - col.getBoundingClientRect().top;
+      col.scrollTop += by - (col.clientHeight - on.offsetHeight) / 2;
+    });
+  }
 
   function updatePart(nextH: string, nextM: string): void {
     const formatted = `${nextH}:${nextM}`;
@@ -73,22 +86,24 @@
           <span>Minute</span>
         </div>
         <div class="u-time">
-          <div class="u-time-col">
+          <div class="u-time-col" use:atChosen>
             {#each hours as h}
               <button
                 type="button"
                 class={['u-time-opt', parts.h === h ? 'is-on' : ''].filter(Boolean).join(' ')}
+                aria-pressed={parts.h === h}
                 onclick={() => updatePart(h, parts.m)}
               >
                 {h}
               </button>
             {/each}
           </div>
-          <div class="u-time-col">
+          <div class="u-time-col" use:atChosen>
             {#each minutes as m}
               <button
                 type="button"
                 class={['u-time-opt', parts.m === m ? 'is-on' : ''].filter(Boolean).join(' ')}
+                aria-pressed={parts.m === m}
                 onclick={() => updatePart(parts.h, m)}
               >
                 {m}
