@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { registerHotkey } from '../platform/hotkeys.svelte.js';
+  import { stepValue } from '../platform/step.js';
   import type { IconName } from '../platform/types.js';
   import Icon from './Icon.svelte';
 
@@ -33,6 +34,11 @@
     suffix,
     large = false,
     disabled = false,
+    readonly = false,
+    type,
+    step,
+    min,
+    max,
     id,
     class: className = '',
     ...rest
@@ -41,6 +47,47 @@
   const fallbackId = $props.id();
   const inputId = $derived(id ?? `k-in-${fallbackId}`);
   let inputEl = $state<HTMLInputElement | null>(null);
+
+  const steps = $derived(type === 'number');
+
+  /** As if it was typed, so that bindings and handlers of the page hear about it. */
+  function move(direction: 1 | -1): void {
+    if (!inputEl || disabled || readonly) return;
+    const next = String(stepValue(inputEl.value, direction, { step, min, max }));
+    if (next === inputEl.value) return;
+    inputEl.value = next;
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // One step on press, more while it is held.
+  let held: ReturnType<typeof setTimeout> | undefined;
+  let before = '';
+  function press(e: PointerEvent, direction: 1 | -1): void {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    before = inputEl?.value ?? '';
+    move(direction);
+    const again = (): void => {
+      move(direction);
+      held = setTimeout(again, 70);
+    };
+    clearTimeout(held);
+    held = setTimeout(again, 420);
+  }
+  function release(): void {
+    if (held === undefined) return;
+    clearTimeout(held);
+    held = undefined;
+    if (inputEl && inputEl.value !== before) inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  $effect(() => () => clearTimeout(held));
+
+  function arrows(e: KeyboardEvent): void {
+    if (!steps || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    move(e.key === 'ArrowUp' ? 1 : -1);
+  }
 
   $effect(() => {
     if (!hotkey) return;
@@ -64,9 +111,12 @@
       {/if}
     </label>
   {/if}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
+    onkeydown={arrows}
     class={[
       'u-input',
+      steps ? 'has-steps' : '',
       error ? 'is-error' : '',
       disabled ? 'is-disabled' : ''
     ]
@@ -80,6 +130,11 @@
       bind:this={inputEl}
       id={inputId}
       bind:value
+      {type}
+      {step}
+      {min}
+      {max}
+      {readonly}
       {disabled}
       class={mono ? 'is-mono' : ''}
       aria-invalid={error ? 'true' : undefined}
@@ -89,6 +144,24 @@
       <span class="u-input-suffix">{suffix}</span>
     {:else if suffix}
       <span class="u-input-suffix">{@render suffix()}</span>
+    {/if}
+    {#if steps && !readonly}
+      <!-- The arrow keys do the same, so these are only for the pointer. -->
+      <span class="u-steps" aria-hidden="true">
+        {#each [1, -1] as const as direction (direction)}
+          <button
+            type="button"
+            tabindex="-1"
+            {disabled}
+            onpointerdown={(e) => press(e, direction)}
+            onpointerup={release}
+            onpointercancel={release}
+            onlostpointercapture={release}
+          >
+            <Icon name={direction > 0 ? 'chevron-up' : 'chevron-down'} size={12} />
+          </button>
+        {/each}
+      </span>
     {/if}
   </div>
   {#if error}
